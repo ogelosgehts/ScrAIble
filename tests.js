@@ -126,11 +126,27 @@ test("Mischen", "Behält alle Steine und ist etwa gleichverteilt", () => {
 
 // ---------- Wertung ----------
 
+test("Tisch", "Umlegen: Freies bleibt frei, Volles rückt auf oder tauscht", () => {
+  const lage = text => [...text.replace(" ", "")].map(z => z === "." ? null : z);
+  const faelle = [
+    ["ABCDEFG .......", 0, 2, "BCADEFG ......."],  // volles Bänkchen rückt auf
+    ["ABCDEFG .......", 2, 9, "AB.DEFG ..C...."],  // auf den Tisch, nichts rückt
+    ["AB.DEFG ..C....", 0, 2, ".BADEFG ..C...."],  // in eine Lücke
+    ["AB.DEFG ..C....", 9, 5, "ABDEFCG ......."], // zurück, die nächste Lücke schließt sich
+    ["AB.DEFG ..C....", 0, 9, "CB.DEFG ..A...."],  // auf dem Tisch tauschen beide
+    ["A...... BC.....", 7, 8, "A...... CB....."]
+  ];
+  for (const [vorher, von, nach, nachher] of faelle) gleich(r.umlegen(lage(vorher), von, nach), lage(nachher), vorher);
+});
+
 const wertung = (name, liegend, zug, punkte, woerter) => test("Wertung", name, () => {
   const { nimm, brett } = lage(...liegend);
   const e = r.pruefeEntwurf(brett, legen(nimm, brett, ...zug));
   gleich([e.gueltig, e.punkte], [true, punkte]);
   if (woerter) gleich(e.woerter.map(w => [w.wort, w.punkte]), woerter);
+  // Die Einzelschritte der Animation müssen dieselbe Summe ergeben.
+  for (const w of e.woerter) gleich(w.felder.reduce((s, f) => s + f.punkte, 0) * w.faktor, w.punkte, `${w.wort}:`);
+  for (const w of e.woerter) gleich(w.felder.map(f => f.buchstabe).join(""), w.wort);
 });
 const nurWertung = (name, liegend, zug, punkte) => test("Wertung", `${name} (nur Wertung)`, () => {
   const { nimm, brett } = lage(...liegend);
@@ -151,20 +167,20 @@ nurWertung("WARTEND ab E5, T liegt = 36", [["T", "H5", "w"]], ["WARTEND", "E5", 
 
 // ---------- Platzierung ----------
 
-const ungueltig = (name, liegend, felder, code, imGrund = "") => test("Platzierung", name, () => {
+const ungueltig = (name, liegend, felder, code, betrifft = []) => test("Platzierung", name, () => {
   const { nimm, brett } = lage(...liegend);
   const e = r.pruefeEntwurf(brett, felder.map(([z, feld]) => ({ stein: nimm(z), feld, buchstabe: z })));
   gleich([e.gueltig, e.code, e.punkte], [false, code, 0]);
-  if (!e.grund.includes(imGrund)) throw new Error(`Grund nennt "${imGrund}" nicht: ${e.grund}`);
+  gleich(e.felder, betrifft, "Betroffene Felder:");
 });
 const HAUS = [["HAUS", "H8", "w"]];
 
-ungueltig("HAUS ab A1: Mitte nicht bedeckt", [], [["H", "A1"], ["A", "B1"], ["U", "C1"], ["S", "D1"]], "mitte", "H8");
+ungueltig("HAUS ab A1: Mitte nicht bedeckt", [], [["H", "A1"], ["A", "B1"], ["U", "C1"], ["S", "D1"]], "mitte", ["H8"]);
 ungueltig("Nur E auf H8: weniger als 2 Buchstaben", [], [["E", "H8"]], "zukurz");
 ungueltig("H auf H8, A auf I9: nicht in einer Reihe", [], [["H", "H8"], ["A", "I9"]], "reihe");
-ungueltig("H auf H8, A auf J8: Lücke auf I8", [], [["H", "H8"], ["A", "J8"]], "luecke", "I8");
+ungueltig("H auf H8, A auf J8: Lücke auf I8", [], [["H", "H8"], ["A", "J8"]], "luecke", ["I8"]);
 ungueltig("TOR ab A1 bei HAUS: keine Berührung", HAUS, [["T", "A1"], ["O", "B1"], ["R", "C1"]], "beruehrung");
-ungueltig("E auf H8 bei HAUS: Feld ist belegt", HAUS, [["E", "H8"]], "belegt", "H8");
+ungueltig("E auf H8 bei HAUS: Feld ist belegt", HAUS, [["E", "H8"]], "belegt", ["H8"]);
 ungueltig("Kein Stein gelegt", HAUS, [], "leer");
 ungueltig("Nur schräg daneben berührt nicht", HAUS, [["E", "G7"], ["R", "F7"]], "beruehrung");
 
@@ -175,13 +191,32 @@ test("Spielende", "Beutel leer, Person 1 fertig, Person 2 hält X und A: +9 und 
   // Brett ist aufgefüllt, aber oben frei. E neben D auf H1 ergibt DE.
   gleich(Boolean(s.brett.I1), false);
   s = lege(s, "E", "I1", "w");
-  s = tu(tu(s, "zugLegen", 0), "akzeptieren", 1);
+  s = tu(s, "zugLegen", 0);
   gleich([s.phase, s.abrechnung], ["ende", [9, -9]]);
   gleich(s.spieler[1].punkte, -9);
 });
+test("Spielende", "Auch das letzte Wort lässt sich anzweifeln", () => {
+  const start = partie({ steine: ["E", "XA"], beutel: 0, brett: [["D", "H1"]] });
+  const ende = tu(lege(start, "E", "I1", "w"), "zugLegen", 0);
+  const offen = tu(ende, "anzweifeln", 1);
+  gleich([offen.phase, offen.amZug, offen.abrechnung, offen.spieler[1].punkte], ["nachschlagen", 1, null, 0]);
+  // Gilt es doch, endet die Partie wie zuvor, abzüglich der Strafe.
+  const gilt = tu(offen, "urteil", "ipad", { gueltig: true });
+  gleich([gilt.phase, gilt.abrechnung, gilt.spieler[0].punkte, gilt.spieler[1].punkte], ["ende", [9, -9], ende.spieler[0].punkte, -14]);
+  gleich(tu(offen, "zweifelZurueckziehen", 1).abrechnung, [9, -9]);
+  const nicht = tu(offen, "urteil", "ipad", { gueltig: false });
+  gleich([nicht.phase, nicht.amZug, nicht.spieler[0].punkte, nicht.spieler[0].steine, nicht.brett.I1], ["legen", 1, 0, start.spieler[0].steine, undefined]);
+  // Mitten im Nachschlagen gesichert: Nach dem Laden ist die Partie zu Ende und wieder anzweifelbar.
+  const { stand } = p.ausDatei(p.alsDatei(offen).text, neu);
+  gleich([stand.phase, stand.abrechnung], ["ende", [9, -9]]);
+  tu(stand, "anzweifeln", 1);
+});
 test("Spielende", "Beide passen zweimal, E gegen Q: −1 und −10", () => {
   let s = partie({ steine: ["E", "Q"], beutel: 0 });
-  for (const wer of [0, 1, 0, 1]) s = tu(s, "passen", wer);
+  for (const wer of [0, 1, 0, 1]) {
+    gleich(p.fuerSmartphone(s, wer).passenBeendet, s.passenInFolge === 3);
+    s = tu(s, "passen", wer);
+  }
   gleich([s.phase, s.abrechnung], ["ende", [-1, -10]]);
 });
 test("Spielende", "Passen, Passen, Tauschen, Passen: läuft weiter", () => {
@@ -227,12 +262,34 @@ test("Auslosung", "Wer näher am Anfang liegt, beginnt, nie Gleichstand", () => 
 
 // ---------- Ablauf ----------
 
-test("Ablauf", "Nachgezogen wird erst nach dem Akzeptieren", () => {
-  let s = lege(partie({ steine: ["HAUSENT", null] }), "HAUS", "H8", "w");
-  s = tu(s, "zugLegen", 0);
-  gleich([s.phase, s.spieler[0].steine.length], ["pruefen", 3]);
-  s = tu(s, "akzeptieren", 1);
+test("Ablauf", "Ein gelegtes Wort zählt sofort, ohne Zustimmung", () => {
+  const s = tu(lege(partie({ steine: ["HAUSENT", null] }), "HAUS", "H8", "w"), "zugLegen", 0);
   gleich([s.phase, s.amZug, s.zugNr, s.spieler[0].steine.length, s.spieler[0].punkte], ["legen", 1, 2, 7, 10]);
+  gleich([p.fuerSmartphone(s, 0).anzweifelbar, p.fuerSmartphone(s, 1).anzweifelbar], [false, true]);
+});
+test("Ablauf", "Anzweifeln geht bis zum eigenen Zug, auch mit angefangenem Entwurf", () => {
+  const s = tu(lege(partie({ steine: ["HAUSENT", "ERNTEXY"] }), "HAUS", "H8", "w"), "zugLegen", 0);
+  abgelehnt(s, "anzweifeln", 0);
+  abgelehnt(s, "anzweifeln", "ipad");
+  const entwurf = lege(s, "ER", "L8", "s");
+  const t = tu(entwurf, "anzweifeln", 1);
+  abgelehnt(t, "anzweifeln", 1);
+  abgelehnt(t, "zweifelZurueckziehen", 0);
+  // Der Entwurf bleibt liegen, nur ein abgelehntes Wort räumt ihn ab.
+  for (const weiter of [tu(t, "zweifelZurueckziehen", 1), tu(t, "urteil", "ipad", { gueltig: true })]) {
+    gleich([weiter.phase, weiter.amZug, weiter.entwurf.length], ["legen", 1, 2]);
+  }
+  gleich(tu(t, "zweifelZurueckziehen", 1).offen.wer, 0, "Weiter anzweifelbar:");
+  const nicht = tu(t, "urteil", "ipad", { gueltig: false });
+  gleich([nicht.phase, nicht.entwurf, nicht.spieler[1].steine.length], ["legen", [], 7]);
+  // Sobald die andere Person selbst gezogen hat, ist das Wort endgültig.
+  for (const danach of [tu(s, "passen", 1), tu(s, "tauschen", 1, { steine: [s.spieler[1].steine[0]] }), tu(s, "beenden", "ipad")]) {
+    gleich(danach.offen, null);
+    abgelehnt(danach, "anzweifeln", 1);
+  }
+  const eigenes = tu(entwurf, "zugLegen", 1);
+  gleich(eigenes.offen.wer, 1);
+  abgelehnt(eigenes, "anzweifeln", 1);
 });
 test("Ablauf", "Gültiges Wort angezweifelt: 5 Punkte Strafe, abschaltbar", () => {
   for (const [an, punkte] of [[true, -5], [false, 0]]) {
@@ -245,9 +302,11 @@ test("Ablauf", "Gültiges Wort angezweifelt: 5 Punkte Strafe, abschaltbar", () =
 test("Ablauf", "Ungültiges Wort: Steine zurück, 0 Punkte, Zug verbraucht", () => {
   const start = partie({ steine: ["HAUSENT", null] });
   let s = tu(tu(lege(start, "HAUS", "H8", "w"), "zugLegen", 0), "anzweifeln", 1);
+  gleich(s.beutel.length, start.beutel.length - 4);
   s = tu(s, "urteil", "ipad", { gueltig: false });
-  gleich([s.spieler[0].punkte, s.amZug, s.zugNr, Object.keys(s.brett).length], [0, 1, 2, 0]);
+  gleich([s.spieler[0].punkte, s.amZug, s.zugNr, s.offen, Object.keys(s.brett).length], [0, 1, 2, null, 0]);
   gleich([...s.spieler[0].steine].sort(), [...start.spieler[0].steine].sort());
+  gleich([...s.beutel].sort(), [...start.beutel].sort(), "Nachgezogene Steine zurück im Beutel:");
 });
 test("Ablauf", "Tausch von 1, 3 und 7 Steinen: wieder 7, Zug wechselt", () => {
   for (const n of [1, 3, 7]) {
@@ -267,7 +326,7 @@ test("Ablauf", "Bei 6 Steinen im Beutel ist Tauschen gesperrt, bei 7 nicht", () 
 });
 test("Ablauf", "Variante B: Marke rückt weiter und überspringt belegte Felder", () => {
   let s = partie({ steine: ["HAUSENT", null] });
-  s = tu(tu(lege(s, "HAUS", "H8", "w"), "zugLegen", 0), "akzeptieren", 1);
+  s = tu(lege(s, "HAUS", "H8", "w"), "zugLegen", 0);
   s = tu(s, "passen", 1);
   s = tu(tu(s, "feldTippen", "ipad", { feld: "I7" }), "feldTippen", "ipad", { feld: "I7" });
   gleich(s.marke, { feld: "I7", richtung: "senkrecht" });
@@ -295,7 +354,7 @@ test("Ablauf", "Sortieren ändert nur die Reihenfolge, auch außerhalb des eigen
 test("Ablauf", "Falsche Person, falsche Phase und unbekannte Aktionen werden abgelehnt", () => {
   const s = partie({ steine: ["HAUSENT", null] });
   gleich(abgelehnt(s, "passen", 1), "Du bist nicht dran");
-  abgelehnt(s, "akzeptieren", 1);
+  abgelehnt(s, "anzweifeln", 1);
   abgelehnt(s, "urteil", 0, { gueltig: true });
   abgelehnt(s, "beenden", 0);
   abgelehnt(s, "feldTippen", 0, { feld: "H8" });
@@ -303,7 +362,7 @@ test("Ablauf", "Falsche Person, falsche Phase und unbekannte Aktionen werden abg
   abgelehnt(s, "steinWaehlen", 0, { stein: s.spieler[1].steine[0] });
   const t = tu(lege(s, "HAUS", "H8", "w"), "zugLegen", 0);
   abgelehnt(t, "zugLegen", 0);
-  abgelehnt(t, "akzeptieren", 0);
+  abgelehnt(t, "anzweifeln", 0);
 });
 test("Ablauf", "Dritte Person, doppelter und leerer Name werden abgelehnt", () => {
   let s = p.neuerStand({ raum: "r", vermittlerToken: "t" });
@@ -327,9 +386,9 @@ test("Geheimhaltung", "Kein Smartphone erhält Steine der anderen Person oder au
       const eigene = [...s.spieler[ich].steine, ...(s.amZug === ich ? s.entwurf.map(e => e.stein) : [])];
       gleich([...sicht.steine.map(x => x.stein), ...sicht.imEntwurf].every(n => eigene.includes(n)), true);
       gleich(Object.keys(sicht.andere).sort(), ["anzahlSteine", "name", "verbunden"]);
-      gleich(ich === 1 && sicht.phase === "legen" ? sicht.entwurf : null, null, "Entwurf:");
+      if (s.amZug !== ich) gleich([sicht.entwurf, sicht.imEntwurf], [null, []], "Entwurf:");
       const text = JSON.stringify(sicht);
-      for (const geheim of ["raum", "vermittlerToken", "token", "verlauf"]) gleich(text.includes(`"${geheim}"`), false, geheim);
+      for (const geheim of ["raum", "vermittlerToken", "token", "verlauf", "offen", "gezogen"]) gleich(text.includes(`"${geheim}"`), false, geheim);
     }
   }
 });
@@ -347,11 +406,26 @@ test("Datei", "Sichern und Laden mitten im Anzweifeln, Name mit Emoji", () => {
   s.spieler[0].name = "Jörg 🦊";
   s = tu(tu(s, "zugLegen", 0), "anzweifeln", 1);
   const datei = p.alsDatei(s, new Date(2026, 11, 27, 12));
-  gleich(datei.name, "Wortspiel_2026-12-27_Zug-1.txt");
+  gleich(datei.name, "Querwort_2026-12-27_Zug-2.txt");
   gleich(datei.text.includes("HAUS"), false);
   const { stand } = p.ausDatei(datei.text, neu);
   gleich([stand.phase, stand.entwurf, stand.spieler[0].steine.length, stand.spieler[0].name], ["legen", [], 7, "Jörg 🦊"]);
   gleich([stand.raum, p.bestandStimmt(stand)], ["neu", true]);
+});
+test("Datei", "Stand aus der Fassung mit Zustimmung: Das wartende Wort liegt wieder als Entwurf da", () => {
+  const { offen, ...alt } = lege(partie({ steine: ["HAUSENT", null] }), "HAUS", "H8", "w");
+  delete alt.einstellungen.toene;
+  for (const phase of ["pruefen", "nachschlagen"]) {
+    const s = p.anheben({ ...alt, phase });
+    gleich([p.pruefeStand(s), s.phase, s.entwurf.length, s.offen, s.einstellungen.toene], [null, "legen", 4, null, true]);
+    tu(s, "zugLegen", 0);
+  }
+});
+test("Datei", "Nach dem Laden bleibt das letzte Wort anzweifelbar", () => {
+  const s = tu(lege(partie({ steine: ["HAUSENT", null] }), "HAUS", "H8", "w"), "zugLegen", 0);
+  const { stand } = p.ausDatei(p.alsDatei(s).text, neu);
+  const t = tu(tu(stand, "anzweifeln", 1), "urteil", "ipad", { gueltig: false });
+  gleich([t.spieler[0].punkte, Object.keys(t.brett).length], [0, 0]);
 });
 test("Datei", "Beschädigte Dateien geben eine Meldung statt eines Absturzes", () => {
   const { text } = p.alsDatei(partie());
@@ -362,7 +436,9 @@ test("Datei", "Beschädigte Dateien geben eine Meldung statt eines Absturzes", (
     umpacken(text, o => { o.beutel.pop(); }),
     umpacken(text, o => { o.spieler.pop(); }),
     umpacken(text, o => { o.brett.Z99 = { stein: o.beutel.pop(), buchstabe: "E" }; }),
-    umpacken(text, o => { o.spieler[0].punkte = "<b>"; })
+    umpacken(text, o => { o.spieler[0].punkte = "<b>"; }),
+    umpacken(text, o => { o.offen = { wer: 0, punkte: 5, woerter: [], gezogen: [], steine: [{ feld: "H8", stein: 5 }] }; }),
+    umpacken(text, o => { o.phase = "nachschlagen"; o.offen = {}; })
   ];
   for (const k of kaputt) if (!p.ausDatei(k, neu).fehler) throw new Error("wurde angenommen");
 });
@@ -377,7 +453,7 @@ test("Zufallspartien", "40 Partien bis zum Ende, Bestand immer 102", () => {
       if (n > 5000) throw new Error("Partie endet nicht");
       const ich = s.amZug, eigene = s.spieler[ich].steine;
       let typ, wer = ich, mehr = {};
-      if (s.phase === "pruefen") [typ, wer] = [wuerfel(5) ? "akzeptieren" : "anzweifeln", 1 - ich];
+      if (s.offen && !wuerfel(5) && s.phase === "legen") typ = "anzweifeln";
       else if (s.phase === "nachschlagen") [typ, wer, mehr] = ["urteil", "ipad", { gueltig: Boolean(wuerfel(2)) }];
       else {
         const zug = zufallszug(s, wuerfel);

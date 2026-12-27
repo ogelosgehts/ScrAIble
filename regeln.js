@@ -67,6 +67,22 @@ export function zufallszahl(n) {
 }
 
 // Fisher-Yates, liefert eine neue Liste.
+// Private Ablage auf dem Handy: Plätze 0–6 sind das Bänkchen, 7–13 der Tisch darüber.
+// Auf einen freien Platz gelegt bleibt alles andere liegen. Sonst rückt das Bänkchen auf, auf dem Tisch tauschen beide.
+export function umlegen(plaetze, von, nach) {
+  const neu = [...plaetze], stein = neu[von];
+  neu[von] = null;
+  if (neu[nach] === null) neu[nach] = stein;
+  else if (nach >= BAENKCHEN) [neu[von], neu[nach]] = [neu[nach], stein];
+  else {
+    const luecken = neu.flatMap((nr, i) => nr === null && i < BAENKCHEN ? [i] : []);
+    const luecke = von < BAENKCHEN ? von : luecken.sort((a, b) => Math.abs(a - nach) - Math.abs(b - nach))[0];
+    neu.splice(luecke, 1);
+    neu.splice(nach, 0, stein);
+  }
+  return neu;
+}
+
 export function mischen(liste, zufall = zufallszahl) {
   const neu = [...liste];
   for (let i = neu.length - 1; i > 0; i--) {
@@ -106,6 +122,8 @@ export function naechstesFreiesFeld(istBelegt, feld, richtung) {
 
 // Rechnet nur die Punkte aus und prüft nicht, ob die Platzierung erlaubt ist.
 // brett: { H8: { stein, buchstabe } }, entwurf: [{ stein, feld, buchstabe }]
+// Jedes Wort nennt seine Felder in Leserichtung: wert = aufgedruckt, punkte = mit Buchstabenbonus,
+// bonus = nur bei neu gelegten Steinen, denn nur dann zählt er.
 export function werteEntwurf(brett, entwurf) {
   const neu = new Map(entwurf.map(e => [e.feld, e]));
   const auf = (x, y) => imBrett(x, y) ? neu.get(feldName(x, y)) ?? brett[feldName(x, y)] : undefined;
@@ -119,13 +137,15 @@ export function werteEntwurf(brett, entwurf) {
       if (woerter.has(schluessel)) continue;
 
       let wort = "", summe = 0, faktor = 1, neue = 0;
+      const felder = [];
       for (; auf(x, y); x += dx, y += dy) {
         const name = feldName(x, y);
         const { stein, buchstabe } = auf(x, y);
         let punkte = LISTE[stein].punkte;
+        const bonus = neu.has(name) ? bonusAuf(name) : null;
+        const wert = punkte;
         if (neu.has(name)) {
           neue++;
-          const bonus = bonusAuf(name);
           if (bonus === "d") punkte *= 2;
           if (bonus === "t") punkte *= 3;
           if (bonus === "D") faktor *= 2;
@@ -133,14 +153,15 @@ export function werteEntwurf(brett, entwurf) {
         }
         wort += buchstabe;
         summe += punkte;
+        felder.push({ feld: name, buchstabe, wert, punkte, bonus, neu: neu.has(name) });
       }
-      if (wort.length >= 2) woerter.set(schluessel, { wort, punkte: summe * faktor, neue });
+      if (wort.length >= 2) woerter.set(schluessel, { wort, punkte: summe * faktor, faktor, felder, neue });
     }
   }
 
   const liste = [...woerter.values()]
     .sort((a, b) => b.neue - a.neue)
-    .map(({ wort, punkte }) => ({ wort, punkte }));
+    .map(({ neue, ...wort }) => wort);
   const extra = entwurf.length === BAENKCHEN ? BONUS_ALLE_STEINE : 0;
   return { woerter: liste, extra, punkte: liste.reduce((s, w) => s + w.punkte, extra) };
 }
@@ -148,12 +169,13 @@ export function werteEntwurf(brett, entwurf) {
 // ---------- Platzierung ----------
 
 export function pruefeEntwurf(brett, entwurf) {
-  const nein = (code, grund) => ({ gueltig: false, code, grund, punkte: 0, extra: 0, woerter: [] });
+  // felder: worauf sich der Grund bezieht, das Brett hebt sie hervor.
+  const nein = (code, grund, felder = []) => ({ gueltig: false, code, grund, felder, punkte: 0, extra: 0, woerter: [] });
   if (!entwurf.length) return nein("leer", "Noch kein Stein gelegt");
 
   const neu = new Set();
   for (const { feld } of entwurf) {
-    if (brett[feld] || neu.has(feld)) return nein("belegt", `Feld ${feld} ist belegt`);
+    if (brett[feld] || neu.has(feld)) return nein("belegt", "Da liegt schon ein Stein", [feld]);
     neu.add(feld);
   }
 
@@ -161,27 +183,29 @@ export function pruefeEntwurf(brett, entwurf) {
   const xs = orte.map(o => o.x), ys = orte.map(o => o.y);
   const waagerecht = ys.every(y => y === ys[0]);
   if (!waagerecht && !xs.every(x => x === xs[0])) {
-    return nein("reihe", "Die Steine liegen nicht in einer Reihe");
+    return nein("reihe", "Alle Steine müssen in einer Linie liegen");
   }
 
   const [dx, dy] = waagerecht ? [1, 0] : [0, 1];
   let x = Math.min(...xs), y = Math.min(...ys);
   const endeX = Math.max(...xs), endeY = Math.max(...ys);
+  const luecken = [];
   for (; x <= endeX && y <= endeY; x += dx, y += dy) {
     const feld = feldName(x, y);
-    if (!neu.has(feld) && !brett[feld]) return nein("luecke", `Lücke auf ${feld}`);
+    if (!neu.has(feld) && !brett[feld]) luecken.push(feld);
   }
+  if (luecken.length) return nein("luecke", "Da ist noch eine Lücke", luecken);
 
   if (Object.keys(brett).length === 0) {
-    if (!neu.has(MITTE)) return nein("mitte", `Das erste Wort muss über die Mitte ${MITTE} gehen`);
-    if (entwurf.length < 2) return nein("zukurz", "Das erste Wort braucht mindestens 2 Buchstaben");
+    if (!neu.has(MITTE)) return nein("mitte", "Das erste Wort geht über den Stern", [MITTE]);
+    if (entwurf.length < 2) return nein("zukurz", "Ein Buchstabe ist noch kein Wort");
   } else {
     const beruehrt = orte.some(o => [[1, 0], [-1, 0], [0, 1], [0, -1]]
       .some(([ax, ay]) => imBrett(o.x + ax, o.y + ay) && brett[feldName(o.x + ax, o.y + ay)]));
-    if (!beruehrt) return nein("beruehrung", "Das Wort berührt keinen liegenden Stein");
+    if (!beruehrt) return nein("beruehrung", "Dein Wort muss ein anderes berühren");
   }
 
-  return { gueltig: true, code: null, grund: null, ...werteEntwurf(brett, entwurf) };
+  return { gueltig: true, code: null, grund: null, felder: [], ...werteEntwurf(brett, entwurf) };
 }
 
 // ---------- Auslosung und Schlussabrechnung ----------

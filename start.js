@@ -1,12 +1,13 @@
-// Startseite auf dem Smartphone. Eine App vom Home-Bildschirm teilt sich keinen Speicher mit Safari
+// Startseite auf dem Handy. Eine App vom Home-Bildschirm teilt sich keinen Speicher mit Safari
 // und ein QR-Scan der Kamera landet immer im Browser. Deshalb kann die App selbst scannen.
 
-import { $, istApp, istIOS, melden, skriptLaden } from "./hilfen.js";
+import { $, istApp, istIOS, melden, schriftzug, skriptLaden } from "./hilfen.js";
 import { einladungLesen } from "./verbindung.js";
 import { bankStarten } from "./baenkchen.js";
 
 export function startseite(letzte) {
   $("#start").hidden = false;
+  schriftzug($("#start .schriftzug"));
   $("#start-installieren").hidden = istApp || !istIOS;
   $("#start-weiter").hidden = !letzte;
   $("#start-weiter").onclick = () => beitreten(letzte);
@@ -15,8 +16,10 @@ export function startseite(letzte) {
   $("#start-link").onclick = async () => {
     let text = "";
     try { text = await navigator.clipboard.readText(); } catch { /* dann von Hand */ }
-    const einladung = einladungLesen(text) ?? einladungLesen(prompt("Link vom iPad einfügen:") ?? "");
-    if (einladung) beitreten(einladung); else melden("Das ist kein gültiger Link vom iPad");
+    if (!einladungLesen(text)) text = prompt("Link vom iPad einfügen");
+    if (text === null) return;
+    const einladung = einladungLesen(text);
+    if (einladung) beitreten(einladung); else melden("Das ist kein Link vom iPad");
   };
 }
 
@@ -50,12 +53,12 @@ async function scannen() {
     if (!aktiv) return;
     ende();
     melden(e.name === "NotAllowedError"
-      ? "Ohne Kamerazugriff geht es nur über „Link einfügen“"
-      : "Die Kamera lässt sich nicht öffnen. Nutze „Link einfügen“.", 6000);
+      ? "Kein Zugriff auf die Kamera. Tippe auf dem iPad auf „Link teilen“ und füge ihn hier ein."
+      : "Die Kamera startet nicht. Tippe auf dem iPad auf „Link teilen“ und füge ihn hier ein.", 8000);
     return;
   }
 
-  text.textContent = "Halte die Kamera auf den QR-Code.";
+  text.textContent = "";
   const flaeche = document.createElement("canvas");
   const stift = flaeche.getContext("2d", { willReadFrequently: true });
   const suchen = () => {
@@ -69,7 +72,7 @@ async function scannen() {
       const fund = window.jsQR(bild.data, bild.width, bild.height, { inversionAttempts: "dontInvert" });
       const einladung = fund?.data && einladungLesen(fund.data);
       if (einladung) { ende(); beitreten(einladung); return; }
-      if (fund?.data) text.textContent = "Das ist nicht der QR-Code vom iPad.";
+      if (fund?.data) text.textContent = "Das ist ein anderer Code.";
     }
     setTimeout(suchen, 120);
   };

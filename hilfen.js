@@ -38,6 +38,9 @@ export const istIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
 export const istApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 export const istKlein = Math.min(screen.width, screen.height) < 600;
 
+const wenigerBewegung = matchMedia("(prefers-reduced-motion: reduce)");
+export const ruhig = () => wenigerBewegung.matches;
+
 export function wachHalten() {
   let sperre = null, laeuft = false;
   const anfordern = async () => {
@@ -119,13 +122,19 @@ export function beiTun(ziel, tun) {
   });
 }
 
-export const wortListe = woerter => woerter.map(w => w.wort).join(", ");
+// "TISCH und EIST", "TISCH, EIST und AB"
+export const aufzaehlen = woerter => woerter.length < 2 ? woerter.join("")
+  : `${woerter.slice(0, -1).join(", ")} und ${woerter.at(-1)}`;
 
-// Beschreibt den letzten Zug in einer Zeile.
-export function zugText(name, z, zweifler) {
-  if (z.art === "getauscht") return `${name}: ${steineText(z.anzahl)} getauscht`;
-  if (z.art === "gepasst") return `${name}: gepasst`;
-  if (z.art === "abgelehnt") return `${name}: ${wortListe(z.woerter)} abgelehnt, 0 Punkte`;
-  return `${name}: ${wortListe(z.woerter)}, ${punkteText(z.punkte)}`
-    + (z.strafe ? `. Zu Unrecht angezweifelt: −${z.strafe} für ${zweifler}` : "");
+// Der Name des Spiels als zwei gekreuzte Wörter aus Steinen.
+export function schriftzug(ziel) {
+  const zeichen = [["W", 3, 1, 4], ["O", 2, 2, 4], ["Q", 10, 3, 1], ["U", 1, 3, 2], ["E", 1, 3, 3], ["R", 1, 3, 4], ["T", 1, 4, 4]];
+  const reihenfolge = "QUERWOT";
+  ziel.setAttribute("aria-label", "Querwort");
+  ziel.replaceChildren(...zeichen.map(([b, punkte, zeile, spalte]) => {
+    const s = steinBild(b, punkte);
+    s.style.cssText = `grid-area:${zeile}/${spalte};--nr:${reihenfolge.indexOf(b)}`;
+    s.setAttribute("aria-hidden", "true");
+    return s;
+  }));
 }

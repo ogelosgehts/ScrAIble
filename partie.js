@@ -7,9 +7,17 @@ import {
   naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung
 } from "./regeln.js";
 
-export const VERSION = 1;
+export const VERSION = 1;    // Aufbau des gespeicherten Spielstands
+export const PROTOKOLL = 2;  // Aufbau der Nachrichten an die Smartphones
 const PASSEN_BIS_ENDE = 4; // beide zweimal hintereinander
-const PHASEN = ["lobby", "legen", "pruefen", "nachschlagen", "ende"];
+const PHASEN = ["lobby", "legen", "nachschlagen", "ende"];
+const EINSTELLUNGEN = {
+  strafeAnzweifeln: true,
+  gegenueber: true,      // im Querformat steht das rechte Schild auf dem Kopf
+  drehen: false,         // dann dreht sich das Brett zur Person am Zug
+  seitenTauschen: false, // Person 1 rechts statt links
+  toene: true
+};
 
 export function neuerStand({ raum, vermittlerToken, einstellungen }) {
   return {
@@ -17,8 +25,8 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     steinsatz: STEINSATZ,
     raum,
     vermittlerToken,
-    einstellungen: { strafeAnzweifeln: true, gegenueber: true, drehen: false, ...einstellungen },
-    phase: "lobby",       // lobby | legen | pruefen | nachschlagen | ende
+    einstellungen: { ...EINSTELLUNGEN, ...einstellungen },
+    phase: "lobby",       // lobby | legen | nachschlagen | ende
     zugNr: 0,             // steigt bei jedem Wechsel der Person am Zug
     amZug: 0,             // Index in spieler
     passenInFolge: 0,
@@ -31,6 +39,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     spieler: [],          // { token, name, steine, punkte }
     auslosung: null,      // je Person der gezogene Stein
     letzterZug: null,
+    offen: null,          // zuletzt gelegtes Wort, solange es angezweifelt werden darf
     abrechnung: null,     // je Person die Punkteänderung am Ende
     verlauf: []           // nur zur Fehlersuche
   };
@@ -89,6 +98,8 @@ function weitergeben(s) {
   s.phase = "legen";
 }
 
+const hatAllesGelegt = (s, person) => !s.spieler[person].steine.length && !s.beutel.length;
+
 function beenden(s, fertig = null) {
   entwurfZurueck(s);
   s.abrechnung = schlussabrechnung(s.spieler.map(p => p.steine), fertig);
@@ -96,24 +107,39 @@ function beenden(s, fertig = null) {
   s.phase = "ende";
 }
 
-function werten(s, strafe) {
-  const { punkte, woerter, extra } = pruefeEntwurf(s.brett, s.entwurf);
-  const person = s.spieler[s.amZug];
-  festhalten(s, { art: "gelegt", punkte, woerter, extra, strafe, felder: s.entwurf.map(e => e.feld) });
+const nurWorte = woerter => woerter.map(({ wort, punkte, felder }) =>
+  ({ wort, punkte, steine: felder.map(f => [f.buchstabe, f.wert]) }));
+
+// Ein gelegtes Wort zählt sofort, nachgezogen wird gleich mit. Bis die andere Person ihren
+// nächsten Zug abschließt, steht es in `offen` und lässt sich vollständig zurücknehmen.
+function werten(s, { punkte, woerter, extra }) {
+  const wer = s.amZug, person = s.spieler[wer];
+  const zug = { punkte, woerter: nurWorte(woerter), extra };
+  festhalten(s, { art: "gelegt", ...zug, strafe: 0, felder: s.entwurf.map(e => e.feld) });
   for (const { feld, stein, buchstabe } of s.entwurf) s.brett[feld] = { stein, buchstabe };
+  const gelegt = s.entwurf, vorher = person.steine.length;
   s.entwurf = [];
   person.punkte += punkte;
-  if (strafe) s.spieler[andere(s)].punkte -= strafe;
   s.passenInFolge = 0;
-  auffuellen(s, s.amZug);
-  if (!person.steine.length) beenden(s, s.amZug); else weitergeben(s);
+  auffuellen(s, wer);
+  s.offen = { wer, ...zug, steine: gelegt, gezogen: person.steine.slice(vorher) };
+  if (hatAllesGelegt(s, wer)) beenden(s, wer); else weitergeben(s);
+}
+
+function zuruecknehmen(s) {
+  const { wer, steine, gezogen, punkte } = s.offen;
+  const person = s.spieler[wer];
+  for (const { feld } of steine) delete s.brett[feld];
+  person.steine = [...person.steine.filter(nr => !gezogen.includes(nr)), ...steine.map(e => e.stein)];
+  person.punkte -= punkte;
+  return gezogen;
 }
 
 function starten(s, zufall) {
   s.beutel = alleSteine();
   s.brett = {};
   s.entwurf = [];
-  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.abrechnung = null;
+  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.abrechnung = null;
   s.passenInFolge = 0;
   s.verlauf = [];
 
@@ -136,19 +162,19 @@ function aufsFeld(s, stein, buchstabe, feld) {
   s.inHand = s.inHandBuchstabe = null;
 }
 
-// wer: "amZug" = Person am Zug, "andere" = Gegenüber, "beide" = jede Person, "ipad" = nur das Brett.
-// Das iPad darf zusätzlich alles, wo ipad: true steht.
+// wer: "amZug" = Person am Zug, "zweifler" = wer das offene Wort nicht gelegt hat,
+// "beide" = jede Person, "ipad" = nur das Brett.
 const AKTIONEN = {
   beitreten: {
     phasen: ["lobby"], wer: "ipad",
     tun(s, { geraet, name }) {
       const sauber = saubererName(name);
-      if (!sauber) ablehnen("Bitte einen Namen eingeben");
+      if (!sauber) ablehnen("Gib deinen Namen ein");
       const gleich = p => p.token !== geraet && p.name.toLowerCase() === sauber.toLowerCase();
-      if (s.spieler.some(gleich)) ablehnen("Dieser Name ist schon vergeben");
+      if (s.spieler.some(gleich)) ablehnen("Den Namen gibt es hier schon");
       const bekannt = s.spieler.find(p => p.token === geraet);
       if (bekannt) { bekannt.name = sauber; return; }
-      if (s.spieler.length >= 2) ablehnen("Es sind schon zwei Personen dabei");
+      if (s.spieler.length >= 2) ablehnen("Hier spielen schon zwei");
       s.spieler.push({ token: geraet, name: sauber, steine: [], punkte: 0 });
     }
   },
@@ -202,7 +228,7 @@ const AKTIONEN = {
       if (!s.spieler[s.amZug].steine.includes(stein)) ablehnen();
       let zeichen = steinInfo(stein).buchstabe;
       if (istJoker(stein)) {
-        if (!JOKER_BUCHSTABEN.includes(buchstabe)) ablehnen("Bitte einen Buchstaben für den Joker wählen");
+        if (!JOKER_BUCHSTABEN.includes(buchstabe)) ablehnen("Wähle einen Buchstaben für den Joker");
         zeichen = buchstabe;
       }
       if (!s.marke) { s.inHand = stein; s.inHandBuchstabe = zeichen; return; }
@@ -219,7 +245,7 @@ const AKTIONEN = {
     phasen: ["legen"], wer: "ipad",
     tun(s, { feld }) {
       if (!feldPos(feld)) ablehnen();
-      if (s.brett[feld]) ablehnen(s.inHand ? `Feld ${feld} ist belegt` : null);
+      if (s.brett[feld]) ablehnen(s.inHand ? "Da liegt schon ein Stein" : null);
       const i = s.entwurf.findIndex(e => e.feld === feld);
       if (i >= 0) {
         s.spieler[s.amZug].steine.push(s.entwurf.splice(i, 1)[0].stein);
@@ -240,25 +266,25 @@ const AKTIONEN = {
   zugLegen: {
     phasen: ["legen"], wer: "amZug",
     tun(s) {
-      const { gueltig, grund } = pruefeEntwurf(s.brett, s.entwurf);
-      if (!gueltig) ablehnen(grund);
-      s.inHand = s.inHandBuchstabe = s.marke = null;
-      s.phase = "pruefen";
+      const wertung = pruefeEntwurf(s.brett, s.entwurf);
+      if (!wertung.gueltig) ablehnen(wertung.grund);
+      werten(s, wertung);
     }
   },
   tauschen: {
     phasen: ["legen"], wer: "amZug",
     tun(s, { steine }, zufall) {
-      if (s.beutel.length < BAENKCHEN) ablehnen(`Tauschen geht erst ab ${BAENKCHEN} Steinen im Beutel`);
+      if (s.beutel.length < BAENKCHEN) ablehnen("Im Beutel sind zu wenige Steine zum Tauschen");
       entwurfZurueck(s);
       const person = s.spieler[s.amZug];
       const weg = Array.isArray(steine) ? [...new Set(steine)] : [];
-      if (!weg.length || !weg.every(nr => person.steine.includes(nr))) ablehnen("Bitte Steine zum Tauschen wählen");
+      if (!weg.length || !weg.every(nr => person.steine.includes(nr))) ablehnen("Wähle erst Steine aus");
       // Erst ziehen, dann zurücklegen, damit die eigenen Steine nicht sofort wiederkommen.
       const neu = s.beutel.splice(-weg.length);
       person.steine = [...person.steine.filter(nr => !weg.includes(nr)), ...neu];
       s.beutel = mischen([...s.beutel, ...weg], zufall);
       s.passenInFolge = 0;
+      s.offen = null;
       festhalten(s, { art: "getauscht", anzahl: weg.length, punkte: 0 });
       weitergeben(s);
     }
@@ -269,30 +295,52 @@ const AKTIONEN = {
       entwurfZurueck(s);
       festhalten(s, { art: "gepasst", punkte: 0 });
       s.passenInFolge++;
+      s.offen = null;
       if (s.passenInFolge >= PASSEN_BIS_ENDE) beenden(s); else weitergeben(s);
     }
   },
   beenden: {
     phasen: ["legen"], wer: "ipad",
-    tun: s => beenden(s)
+    tun(s) { s.offen = null; beenden(s); }
   },
-  akzeptieren: {
-    phasen: ["pruefen"], wer: "andere", ipad: true,
-    tun: s => werten(s, 0)
-  },
+  // Geht auch noch, wenn das letzte Wort die Partie beendet hat. Ein angefangener Entwurf bleibt liegen.
   anzweifeln: {
-    phasen: ["pruefen"], wer: "andere", ipad: true,
-    tun(s) { s.phase = "nachschlagen"; }
+    phasen: ["legen", "ende"], wer: "zweifler",
+    tun(s) {
+      if (s.phase === "ende") {
+        s.spieler.forEach((p, i) => { p.punkte -= s.abrechnung[i]; });
+        s.abrechnung = null;
+        s.amZug = 1 - s.offen.wer;
+        s.zugNr++;
+      }
+      s.phase = "nachschlagen";
+    }
+  },
+  zweifelZurueckziehen: {
+    phasen: ["nachschlagen"], wer: "zweifler",
+    tun(s) {
+      s.phase = "legen";
+      if (hatAllesGelegt(s, s.offen.wer)) beenden(s, s.offen.wer);
+    }
   },
   urteil: {
     phasen: ["nachschlagen"], wer: "ipad",
-    tun(s, { gueltig }) {
-      if (gueltig) return werten(s, s.einstellungen.strafeAnzweifeln ? STRAFE_ANZWEIFELN : 0);
-      const { woerter } = pruefeEntwurf(s.brett, s.entwurf);
-      entwurfZurueck(s);
-      s.passenInFolge = 0;
-      festhalten(s, { art: "abgelehnt", punkte: 0, woerter });
-      weitergeben(s);
+    tun(s, { gueltig }, zufall) {
+      const { wer, woerter } = s.offen;
+      s.phase = "legen";
+      if (gueltig) {
+        const strafe = s.einstellungen.strafeAnzweifeln ? STRAFE_ANZWEIFELN : 0;
+        s.spieler[1 - wer].punkte -= strafe;
+        s.letzterZug = { ...s.letzterZug, geprueft: true, strafe };
+        s.verlauf.push({ zugNr: s.zugNr, wer: 1 - wer, art: "zuUnrechtAngezweifelt", strafe });
+      } else {
+        entwurfZurueck(s);
+        s.beutel = mischen([...s.beutel, ...zuruecknehmen(s)], zufall);
+        s.letzterZug = { wer, art: "abgelehnt", punkte: 0, woerter };
+        s.verlauf.push({ zugNr: s.zugNr, ...s.letzterZug });
+      }
+      s.offen = null;
+      if (hatAllesGelegt(s, wer)) beenden(s, wer);
     }
   }
 };
@@ -305,10 +353,10 @@ export function ausfuehren(stand, aktion, zufall = zufallszahl) {
   if (!regel) return nein();
 
   const vomIpad = aktion.wer === "ipad";
-  if (vomIpad ? !(regel.wer === "ipad" || regel.ipad) : regel.wer === "ipad" || !stand.spieler[aktion.wer]) return nein();
+  if (vomIpad !== (regel.wer === "ipad") || (!vomIpad && !stand.spieler[aktion.wer])) return nein();
   if (!regel.phasen.includes(stand.phase)) return nein();
   if (!vomIpad && regel.wer === "amZug" && aktion.wer !== stand.amZug) return nein("Du bist nicht dran");
-  if (!vomIpad && regel.wer === "andere" && aktion.wer === stand.amZug) return nein("Das entscheidet die andere Person");
+  if (regel.wer === "zweifler" && aktion.wer !== (stand.offen ? 1 - stand.offen.wer : null)) return nein();
 
   const neu = structuredClone(stand);
   try {
@@ -319,7 +367,7 @@ export function ausfuehren(stand, aktion, zufall = zufallszahl) {
   }
   if (!bestandStimmt(neu)) {
     console.error("Steinbestand stimmt nicht, Aktion verworfen", aktion);
-    return nein("Interner Fehler, die Aktion wurde verworfen");
+    return nein("Das hat nicht geklappt. Versuch es noch mal.");
   }
   return { stand: neu, ok: true, fehler: null };
 }
@@ -332,12 +380,11 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
   const gegner = stand.spieler[1 - ich];
   const dran = stand.phase !== "lobby" && stand.phase !== "ende" && stand.amZug === ich;
   const pruefung = pruefeEntwurf(stand.brett, stand.entwurf);
-  const inPruefung = stand.phase === "pruefen" || stand.phase === "nachschlagen";
   const z = stand.letzterZug;
 
   return {
     typ: "stand",
-    version: VERSION,
+    version: PROTOKOLL,
     zugNr: stand.zugNr,
     phase: stand.phase,
     duBistDran: dran,
@@ -345,26 +392,30 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
     steine: du.steine.map(stein => ({ stein, ...steinInfo(stein) })),
     imEntwurf: dran ? stand.entwurf.map(e => e.stein) : [],
     inHand: dran ? stand.inHand : null,
+    inHandBuchstabe: dran ? stand.inHandBuchstabe : null,
     marke: dran ? stand.marke : null,
     entwurf: dran ? { gueltig: pruefung.gueltig, punkte: pruefung.punkte, grund: pruefung.grund } : null,
-    // Was gerade zur Prüfung auf dem Brett liegt, dürfen beide sehen.
-    pruefung: inPruefung ? { woerter: pruefung.woerter, extra: pruefung.extra, punkte: pruefung.punkte } : null,
+    anzweifelbar: Boolean(stand.offen) && stand.offen.wer !== ich && stand.phase !== "nachschlagen",
     punkte: { ich: du.punkte, andere: gegner?.punkte ?? 0 },
     andere: gegner
       ? { name: gegner.name, anzahlSteine: gegner.steine.length, verbunden: Boolean(verbunden[1 - ich]) }
       : null,
-    beutel: stand.beutel.length,
     tauschenErlaubt: stand.beutel.length >= BAENKCHEN,
+    passenBeendet: stand.passenInFolge === PASSEN_BIS_ENDE - 1,
+    toene: stand.einstellungen.toene,
     strafe: stand.einstellungen.strafeAnzweifeln ? STRAFE_ANZWEIFELN : 0,
     letzterZug: z && {
       ich: z.wer === ich, art: z.art, punkte: z.punkte, anzahl: z.anzahl ?? null,
-      woerter: z.woerter ?? [], strafe: z.strafe ?? 0
+      woerter: z.woerter ?? [], extra: z.extra ?? 0, strafe: z.strafe ?? 0, geprueft: Boolean(z.geprueft)
     },
     abrechnung: stand.abrechnung && { ich: stand.abrechnung[ich], andere: stand.abrechnung[1 - ich] }
   };
 }
 
 // ---------- Prüfen und Laden ----------
+
+const KEINE_PARTIE = "In dieser Datei ist keine Partie.";
+const ANDERE_VERSION = "Die Partie stammt aus einer anderen Version von Querwort.";
 
 const istZahl = Number.isInteger;
 const istText = (t, max = 200) => typeof t === "string" && t.length > 0 && t.length <= max;
@@ -375,12 +426,31 @@ function buchstabePasst(stein, buchstabe) {
   return Boolean(info) && (istJoker(stein) ? JOKER_BUCHSTABEN.includes(buchstabe) : info.buchstabe === buchstabe);
 }
 
+// Das offene Wort muss so auf dem Brett liegen, dass es sich zurücknehmen lässt.
+function offenPasst(s) {
+  const o = s.offen;
+  if (o === null || o === undefined) return s.phase !== "nachschlagen";
+  return istObjekt(o) && (o.wer === 0 || o.wer === 1) && istZahl(o.punkte)
+    && Array.isArray(o.woerter) && o.woerter.every(w => istObjekt(w) && istText(w.wort, 15) && istZahl(w.punkte))
+    && Array.isArray(o.gezogen) && o.gezogen.every(nr => s.spieler[o.wer]?.steine.includes(nr))
+    && Array.isArray(o.steine) && o.steine.length > 0 && o.steine.every(e => istObjekt(e) && s.brett[e.feld]?.stein === e.stein)
+    && s.spieler[o.wer].steine.length - o.gezogen.length + o.steine.length <= BAENKCHEN;
+}
+
+// Hebt einen Stand aus einer älteren Fassung an. Dort wartete ein gelegtes Wort noch auf Zustimmung,
+// es liegt jetzt wieder als Entwurf da.
+export function anheben(s) {
+  if (!istObjekt(s) || !istObjekt(s.einstellungen)) return s;
+  const wartet = s.phase === "pruefen" || (s.phase === "nachschlagen" && !s.offen);
+  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
+}
+
 // Prüft einen gespeicherten Stand. Liefert null oder eine verständliche Fehlermeldung.
 export function pruefeStand(s) {
-  if (!istObjekt(s)) return "Das ist kein Spielstand.";
-  if (s.version !== VERSION) return `Der Spielstand hat eine unbekannte Version (${String(s.version).slice(0, 20)}).`;
-  if (s.steinsatz !== STEINSATZ) return "Der Spielstand gehört zu einem anderen Steinsatz.";
-  const kaputt = "Der Spielstand ist beschädigt.";
+  if (!istObjekt(s)) return KEINE_PARTIE;
+  if (s.version !== VERSION) return ANDERE_VERSION;
+  if (s.steinsatz !== STEINSATZ) return ANDERE_VERSION;
+  const kaputt = "Die Datei ist beschädigt.";
   if (!PHASEN.includes(s.phase) || !istZahl(s.zugNr) || !istZahl(s.passenInFolge)) return kaputt;
   if (!Array.isArray(s.beutel) || !istObjekt(s.brett) || !Array.isArray(s.entwurf)) return kaputt;
   if (!istObjekt(s.einstellungen) || !Array.isArray(s.spieler) || !Array.isArray(s.verlauf)) return kaputt;
@@ -397,15 +467,20 @@ export function pruefeStand(s) {
     if (!istObjekt(e) || !feldPos(e.feld) || s.brett[e.feld] || !buchstabePasst(e.stein, e.buchstabe)) return kaputt;
   }
   if (s.phase === "ende" && s.abrechnung?.length !== 2) return kaputt;
-  if (!bestandStimmt(s)) return `Der Spielstand enthält nicht genau ${ANZAHL_STEINE} verschiedene Steine.`;
+  if (!offenPasst(s)) return kaputt;
+  if (!bestandStimmt(s)) return kaputt;
   return null;
 }
 
 // Als Base64 gegen versehentliches Mitlesen der Steine, das ist kein echter Schutz.
 export function alsDatei(stand, jetzt = new Date()) {
   const s = structuredClone(stand);
-  if (s.phase === "pruefen" || s.phase === "nachschlagen") s.phase = "legen";
   entwurfZurueck(s);
+  // Mitten im Nachschlagen: zurück zu dem Punkt, an dem angezweifelt werden kann.
+  if (s.phase === "nachschlagen") {
+    s.phase = "legen";
+    if (hatAllesGelegt(s, s.offen.wer)) beenden(s, s.offen.wer);
+  }
   // Raum und Token gelten nur für dieses iPad. Beim Laden entstehen neue.
   delete s.raum;
   delete s.vermittlerToken;
@@ -414,7 +489,7 @@ export function alsDatei(stand, jetzt = new Date()) {
   for (const b of bytes) binaer += String.fromCharCode(b);
   const tag = [jetzt.getFullYear(), jetzt.getMonth() + 1, jetzt.getDate()]
     .map(n => String(n).padStart(2, "0")).join("-");
-  return { name: `Wortspiel_${tag}_Zug-${stand.zugNr}.txt`, text: btoa(binaer) };
+  return { name: `Querwort_${tag}_Zug-${stand.zugNr}.txt`, text: btoa(binaer) };
 }
 
 // Ergebnis: { stand } oder { fehler }.
@@ -424,13 +499,14 @@ export function ausDatei(text, { raum, vermittlerToken }) {
     const binaer = atob(text.replace(/\s+/g, ""));
     roh = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binaer, z => z.charCodeAt(0))));
   } catch {
-    return { fehler: "Diese Datei ist kein Spielstand oder unvollständig." };
+    return { fehler: KEINE_PARTIE };
   }
-  const fehler = pruefeStand(roh) ?? (roh.phase === "lobby" ? "Diese Datei enthält keine begonnene Partie." : null);
+  roh = anheben(roh);
+  const fehler = pruefeStand(roh) ?? (roh.phase === "lobby" ? KEINE_PARTIE : null);
   if (fehler) return { fehler };
   // Nur bekannte, geprüfte Felder übernehmen. Reine Anzeigedaten wie der letzte Zug entfallen.
   const stand = neuerStand({ raum, vermittlerToken });
-  for (const feld of ["phase", "zugNr", "amZug", "passenInFolge", "beutel", "brett", "verlauf"]) stand[feld] = roh[feld];
+  for (const feld of ["phase", "zugNr", "amZug", "passenInFolge", "beutel", "brett", "offen", "verlauf"]) stand[feld] = roh[feld];
   for (const name of Object.keys(stand.einstellungen)) {
     if (typeof roh.einstellungen[name] === "boolean") stand.einstellungen[name] = roh.einstellungen[name];
   }
