@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Querwort</title>
+<meta name="description" content="Kreuzwort-Legespiel für zwei am selben Tisch: iPad als Brett, Smartphones als Ablagebänkchen.">
+<meta name="theme-color" content="#0f2438">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Querwort">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="stil.css">
+<script src="lib/peerjs-1.5.5.min.js" defer></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- ==================== Start auf dem Smartphone ==================== -->
+<main id="start" class="blatt" hidden>
+  <h1>Querwort</h1>
+  <p class="gross">Das iPad ist das Brett, dieses Smartphone ist dein Bänkchen.</p>
+  <div class="stapel">
+    <button id="start-scannen" class="haupt">QR-Code scannen</button>
+    <button id="start-link">Link einfügen</button>
+    <button id="start-weiter" hidden>Zurück zur letzten Partie</button>
+  </div>
+  <section id="start-installieren" class="hinweis" hidden>
+    <h2>Als App auf den Home-Bildschirm</h2>
+    <p>In Safari auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>. Danach die App dort öffnen und den QR-Code vom iPad in der App scannen.</p>
+  </section>
+  <button id="start-brett" class="leise">Dieses Gerät als Brett nutzen</button>
+</main>
+
+<main id="scanner" class="blatt" hidden>
+  <h1>QR-Code vom iPad</h1>
+  <video id="scanner-bild" playsinline muted></video>
+  <p id="scanner-text">Halte die Kamera auf den QR-Code.</p>
+  <button id="scanner-abbrechen">Abbrechen</button>
+</main>
+
+<!-- ==================== Bänkchen ==================== -->
+<main id="bank" hidden>
+  <header class="bank-kopf">
+    <span id="bank-status" class="status" role="status"></span>
+    <button id="bank-anderes" class="leise">Anderes Brett</button>
+  </header>
+
+  <section id="bank-verbinden" class="blatt">
+    <h1 id="verbinden-titel">Verbinde mit dem iPad …</h1>
+    <p id="verbinden-text"></p>
+    <button id="verbinden-nochmal" hidden>Jetzt erneut versuchen</button>
+  </section>
+
+  <form id="bank-name" class="blatt" hidden>
+    <h1>Wie heißt du?</h1>
+    <label for="name-feld">Dein Name</label>
+    <input id="name-feld" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" required>
+    <button class="haupt">Mitspielen</button>
+  </form>
+
+  <section id="bank-wer" class="blatt" hidden>
+    <h1>Wer bist du?</h1>
+    <p id="wer-text">Dieses Gerät ist neu in der Partie. Wähle deinen Namen und bestätige danach auf dem iPad.</p>
+    <div id="wer-namen" class="stapel"></div>
+  </section>
+
+  <section id="bank-warten" class="blatt" hidden>
+    <h1 id="warten-titel"></h1>
+    <p id="warten-text"></p>
+  </section>
+
+  <section id="bank-ersetzt" class="blatt" hidden>
+    <h1>In einem anderen Tab geöffnet</h1>
+    <p>Dein Bänkchen läuft schon woanders. Nur die neueste Verbindung zählt.</p>
+    <button id="ersetzt-hier" class="haupt">Hier weiterspielen</button>
+  </section>
+
+  <section id="bank-spiel" hidden>
+    <div id="spiel-punkte"></div>
+    <div id="spiel-lage" aria-live="polite"></div>
+    <div id="spiel-unten">
+      <div id="spiel-brettsteine"></div>
+      <div id="reihe" aria-label="Deine Steine"></div>
+      <div id="spiel-knoepfe"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="joker" class="frage">
+  <h2>Welcher Buchstabe?</h2>
+  <div id="joker-buchstaben"></div>
+  <button id="joker-abbrechen">Abbrechen</button>
+</dialog>
+
+<!-- ==================== Brett ==================== -->
+<main id="brettseite" hidden>
+  <aside id="tafel-0" class="tafel"></aside>
+  <div id="brett-rahmen"><div id="brett" aria-label="Spielbrett"></div></div>
+  <aside id="tafel-1" class="tafel"></aside>
+</main>
+
+<section id="lobby" class="decke" hidden>
+  <div class="lobby-innen">
+    <div class="lobby-qr">
+      <div id="qr" role="img" aria-label="QR-Code zum Beitreten"></div>
+      <button id="lobby-teilen" class="leise">Link teilen</button>
+    </div>
+    <div class="lobby-text">
+      <h1 id="lobby-titel">Querwort</h1>
+      <p id="lobby-hinweis"></p>
+      <ol id="lobby-plaetze"></ol>
+      <p id="lobby-vermittler" class="status"></p>
+      <div class="stapel">
+        <button id="lobby-starten" class="haupt">Partie starten</button>
+        <button id="lobby-schliessen">Zurück zum Brett</button>
+        <button id="lobby-menue" class="leise">Menü</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="schluss" class="decke" hidden></section>
+
+<dialog id="menue">
+  <header><h2>Menü</h2><button id="menue-zu" aria-label="Menü schließen">Schließen</button></header>
+  <div class="stapel">
+    <button id="m-qr">QR-Code zeigen</button>
+    <button id="m-sichern">Spielstand sichern</button>
+    <button id="m-laden">Spielstand laden</button>
+    <button id="m-beenden">Partie beenden</button>
+    <button id="m-neu">Neue Partie</button>
+  </div>
+  <label class="schalter"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
+  <label class="schalter"><input type="checkbox" data-einstellung="gegenueber"><span>Wir sitzen uns gegenüber</span></label>
+  <label class="schalter"><input type="checkbox" data-einstellung="drehen"><span>Brett zur Person am Zug drehen</span></label>
+  <details id="m-protokoll">
+    <summary>Verbindungsprotokoll</summary>
+    <div id="protokoll-uebersicht"></div>
+    <ol id="protokoll-liste"></ol>
+    <button id="protokoll-leeren" class="leise">Protokoll leeren</button>
+  </details>
+  <details>
+    <summary>Vermittler ändern</summary>
+    <p>Leer lassen für den kostenlosen PeerJS-Dienst. Nach einer Änderung müssen beide Smartphones neu scannen.</p>
+    <form id="m-vermittler">
+      <input id="vermittler-feld" type="url" placeholder="https://peer.example.org/" aria-label="Adresse des Vermittlers">
+      <button>Übernehmen</button>
+    </form>
+  </details>
+</dialog>
+<input id="datei" type="file" accept=".txt,text/plain" hidden>
+
+<div id="meldung" role="alert" hidden></div>
+<noscript>Querwort braucht JavaScript.</noscript>
+</body>
+</html>
