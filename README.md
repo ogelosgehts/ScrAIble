@@ -33,7 +33,7 @@ Tests: `tests.html` im Browser öffnen oder `node tests.js`.
 
 ## Veröffentlichen
 
-GitHub: Settings → Pages → „Deploy from a branch“, Branch wählen, Ordner `/ (root)`.
+GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 
 ## Fremde Bibliotheken
 
