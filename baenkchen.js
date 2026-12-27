@@ -205,12 +205,13 @@ function spielZeichnen(lange) {
   } else if (s.phase === "nachschlagen") {
     const { woerter } = z;
     titel(`${woerter.length === 1 ? "Gilt" : "Gelten"} ${aufzaehlen(woerter.map(w => w.wort))}?`);
+    satz(s.allein ? `${s.name} zweifelt den Zug von ${andere} an.` : s.duBistDran ? `Du zweifelst den Zug von ${andere} an.` : `${andere} zweifelt deinen Zug an.`);
     lage.push(el("div", { klasse: "stapel" }, ...woerter.map(w => el("a", {
       klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
       href: `https://www.duden.de/suchen/dudenonline/${encodeURIComponent(w.wort.toLowerCase())}`
     }, `${w.wort} im Duden nachschlagen`))));
-    satz(s.allein ? "Entscheide dann auf dem iPad." : "Entscheidet dann auf dem iPad.");
-    if (s.duBistDran) haupt = knopf("zweifelZurueckziehen", s.allein ? "Doch nicht nachschlagen" : "Doch nicht anzweifeln");
+    satz(`${s.allein ? "Entscheide" : "Entscheidet"} dann auf dem iPad. Bei „${woerter.length === 1 ? "Gilt nicht" : "Eins gilt nicht"}“ wird der Zug zurückgenommen.`);
+    if (s.duBistDran) haupt = knopf("zweifelZurueckziehen", "Doch nicht anzweifeln");
   } else if (s.phase === "ende") {
     const { ich, andere: gegner } = s.punkte;
     if (s.allein && ich !== gegner) titel(`${ich > gegner ? s.name : andere} gewinnt`);
@@ -236,7 +237,7 @@ function spielZeichnen(lange) {
     const [erstes, ...weitere] = z.woerter;
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
-    lage.push(knopf("anzweifeln", s.allein ? "Nachschlagen" : "Anzweifeln", { klasse: "leise" }));
+    lage.push(knopf("anzweifeln", "Zug anzweifeln"));
   }
 
   einsetzen($("#spiel-lage"), ...lage);
