@@ -39,7 +39,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     spieler: [],          // { token, name, steine, punkte }
     auslosung: null,      // je Person der gezogene Stein
     letzterZug: null,
-    offen: null,          // zuletzt gelegtes Wort, solange es angezweifelt werden darf
+    offen: null,          // zuletzt gelegtes Wort, bis die andere Person selbst zu legen beginnt
     abrechnung: null,     // je Person die Punkteänderung am Ende
     verlauf: []           // nur zur Fehlersuche
   };
@@ -124,29 +124,30 @@ function beenden(s, fertig = null) {
 const nurWorte = woerter => woerter.map(({ wort, punkte, felder }) =>
   ({ wort, punkte, steine: felder.map(f => [f.buchstabe, f.wert]) }));
 
-// Ein gelegtes Wort zählt sofort, nachgezogen wird gleich mit. Bis die andere Person ihren
-// nächsten Zug abschließt, steht es in `offen` und lässt sich vollständig zurücknehmen.
+// Ein gelegtes Wort zählt sofort, nachgezogen wird gleich mit. Es steht in `offen` und lässt sich
+// anzweifeln, bis die andere Person ihren ersten Stein legt. Damit hat sie es angenommen.
 function werten(s, { punkte, woerter, extra }) {
   const wer = s.amZug, person = s.spieler[wer];
   const zug = { punkte, woerter: nurWorte(woerter), extra };
   festhalten(s, { art: "gelegt", ...zug, strafe: 0, felder: s.entwurf.map(e => e.feld) });
   for (const { feld, stein, buchstabe } of s.entwurf) s.brett[feld] = { stein, buchstabe };
-  const gelegt = s.entwurf, vorher = person.steine.length;
+  const gelegt = s.entwurf;
   s.entwurf = [];
   person.punkte += punkte;
   s.passenInFolge = 0;
   auffuellen(s, wer);
-  s.offen = { wer, ...zug, steine: gelegt, gezogen: person.steine.slice(vorher) };
+  s.offen = { wer, ...zug, steine: gelegt };
   if (hatAllesGelegt(s, wer)) beenden(s, wer); else weitergeben(s);
 }
 
-function zuruecknehmen(s) {
-  const { wer, steine, gezogen, punkte } = s.offen;
-  const person = s.spieler[wer];
+// Ein ungültiges Wort wirkt wie ein Tausch: Seine Steine gehen in den Beutel, die nachgezogenen bleiben.
+// Die sind ja schon gesehen. War der Beutel zu leer zum Nachziehen, wird jetzt wieder aufgefüllt.
+function zuruecknehmen(s, zufall) {
+  const { wer, steine, punkte } = s.offen;
   for (const { feld } of steine) delete s.brett[feld];
-  person.steine = [...person.steine.filter(nr => !gezogen.includes(nr)), ...steine.map(e => e.stein)];
-  person.punkte -= punkte;
-  return gezogen;
+  s.beutel = mischen([...s.beutel, ...steine.map(e => e.stein)], zufall);
+  s.spieler[wer].punkte -= punkte;
+  auffuellen(s, wer);
 }
 
 function starten(s, zufall) {
@@ -173,6 +174,7 @@ function aufsFeld(s, stein, buchstabe, feld) {
   const { steine } = s.spieler[s.amZug];
   steine.splice(steine.indexOf(stein), 1);
   s.entwurf.push({ stein, feld, buchstabe });
+  s.offen = null; // wer selbst legt, hat das Wort davor angenommen
   s.inHand = s.inHandBuchstabe = null;
 }
 
@@ -327,7 +329,7 @@ const AKTIONEN = {
     phasen: ["legen"], wer: "ipad",
     tun(s) { s.offen = null; beenden(s); }
   },
-  // Geht auch noch, wenn das letzte Wort die Partie beendet hat. Ein angefangener Entwurf bleibt liegen.
+  // Geht auch noch, wenn das letzte Wort die Partie beendet hat.
   anzweifeln: {
     phasen: ["legen", "ende"], wer: "zweifler",
     tun(s) {
@@ -359,7 +361,7 @@ const AKTIONEN = {
         s.verlauf.push({ zugNr: s.zugNr, wer: 1 - wer, art: "zuUnrechtAngezweifelt", strafe });
       } else {
         entwurfZurueck(s);
-        s.beutel = mischen([...s.beutel, ...zuruecknehmen(s)], zufall);
+        zuruecknehmen(s, zufall);
         s.letzterZug = { wer, art: "abgelehnt", punkte: 0, woerter };
         s.verlauf.push({ zugNr: s.zugNr, ...s.letzterZug });
       }
@@ -458,9 +460,7 @@ function offenPasst(s) {
   if (o === null || o === undefined) return s.phase !== "nachschlagen";
   return istObjekt(o) && (o.wer === 0 || o.wer === 1) && istZahl(o.punkte)
     && Array.isArray(o.woerter) && o.woerter.every(w => istObjekt(w) && istText(w.wort, 15) && istZahl(w.punkte))
-    && Array.isArray(o.gezogen) && o.gezogen.every(nr => s.spieler[o.wer]?.steine.includes(nr))
-    && Array.isArray(o.steine) && o.steine.length > 0 && o.steine.every(e => istObjekt(e) && s.brett[e.feld]?.stein === e.stein)
-    && s.spieler[o.wer].steine.length - o.gezogen.length + o.steine.length <= BAENKCHEN;
+    && Array.isArray(o.steine) && o.steine.length > 0 && o.steine.every(e => istObjekt(e) && s.brett[e.feld]?.stein === e.stein);
 }
 
 // Hebt einen Stand aus einer älteren Fassung an. Dort wartete ein gelegtes Wort noch auf Zustimmung,

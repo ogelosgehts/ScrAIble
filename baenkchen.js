@@ -200,7 +200,7 @@ function spielZeichnen(lange) {
     haupt = liegt && !s.entwurf.gueltig ? el("p", { klasse: "grund" }, s.entwurf.grund) : knopf("zugLegen", "Legen", { klasse: "haupt", aus: !liegt });
   } else if (s.phase === "legen") {
     titel(s.zugNr === 1 ? `${andere} fängt an` : `${andere} ist dran`);
-    if (z?.ich && z.art === "abgelehnt") { satz(giltNicht()); satz("Deine Steine sind wieder da."); }
+    if (z?.ich && z.art === "abgelehnt") { abgelehnt(); }
     else if (z?.ich && z.geprueft) satz(gilt());
   } else if (s.phase === "nachschlagen") {
     const { woerter } = z;
@@ -221,19 +221,22 @@ function spielZeichnen(lange) {
   function gilt() { return z.woerter.length === 1 ? `${z.woerter[0].wort} gilt` : "Alle Wörter gelten"; }
   function giltNicht() { return z.woerter.length === 1 ? `${z.woerter[0].wort} gilt nicht.` : "Eins der Wörter gilt nicht."; }
 
+  function abgelehnt() { satz(giltNicht()); satz("Die gelegten Steine sind zurück im Beutel."); }
+
   // Das Wichtigste am letzten Zug ist das Wort, denn nur das lässt sich anzweifeln.
   function letzterZug() {
     if (!z || z.ich) return;
     if (z.art === "gepasst") satz(`${andere} hat gepasst`);
     if (z.art === "getauscht") satz(`${andere} hat ${steineText(z.anzahl)} getauscht`);
-    if (z.art === "abgelehnt") satz(giltNicht());
+    if (z.art === "abgelehnt") return abgelehnt();
     if (z.art !== "gelegt") return;
     if (z.geprueft) return satz(gilt());
+    if (!s.anzweifelbar) return; // angenommen, jetzt zählt nur noch das eigene Wort
     satz(`Von ${andere}`, "von");
     const [erstes, ...weitere] = z.woerter;
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
-    if (s.anzweifelbar) lage.push(knopf("anzweifeln", s.allein ? "Nachschlagen" : "Anzweifeln", { klasse: "leise" }));
+    lage.push(knopf("anzweifeln", s.allein ? "Nachschlagen" : "Anzweifeln", { klasse: "leise" }));
   }
 
   einsetzen($("#spiel-lage"), ...lage);
@@ -316,11 +319,11 @@ function plaetzeAbgleichen(vorher, gewendet) {
     verdeckt.delete(nr);
     unterwegs.delete(nr);
   });
-  // Der eigene Zug ist vorbei oder wurde zurückgenommen: Der Tisch wird frei, bevor neue Steine kommen.
-  if ((vorher?.duBistDran && !stand.duBistDran) || (z?.ich && z.art === "abgelehnt" && vorher?.phase === "nachschlagen")) abraeumen();
+  // Der eigene Zug ist vorbei: Der Tisch wird frei, bevor neue Steine kommen.
+  if (vorher?.duBistDran && !stand.duBistDran) abraeumen();
   // Nach Tauschen oder "gilt nicht" sind manche Steine zurück im Beutel und beim nächsten Mal wieder neu.
   if (z?.ich && ["getauscht", "abgelehnt"].includes(z.art) && bekannt) {
-    bekannt = new Set([...bekannt].filter(nr => da.includes(nr) || stand.imEntwurf.includes(nr) || (z.art === "abgelehnt" && heimat.has(nr) && da.includes(nr))));
+    bekannt = new Set([...bekannt].filter(nr => da.includes(nr) || stand.imEntwurf.includes(nr)));
   }
   const gezogen = [];
   for (const nr of da) {

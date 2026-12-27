@@ -178,8 +178,12 @@ function inszenieren(aktion, alt, neu) {
   if (aktion.typ === "urteil") {
     const { wer, steine } = alt.offen, felder = steine.map(s => s.feld);
     const strafe = neu.letzterZug.strafe;
-    if (!aktion.gueltig) buehne.abnehmen(felder, { zittern: true });
+    if (!aktion.gueltig) {
+      buehne.abnehmen(felder, { zittern: true });
+      beutel.halten(); // die Steine fallen erst hinein, wenn sie vom Brett abgehoben haben
+    }
     return () => buehne.urteilZeigen(felder, aktion.gueltig, () => {
+      beutel.loslassen(stand.beutel.length);
       if (strafe) anHandy(1 - wer, { typ: "landung", punkte: -strafe });
       if (stand.phase === "ende") siegFeiern();
     });
