@@ -364,6 +364,61 @@ test("Ablauf", "Falsche Person, falsche Phase und unbekannte Aktionen werden abg
   abgelehnt(t, "zugLegen", 0);
   abgelehnt(t, "anzweifeln", 0);
 });
+// ---------- Allein ----------
+
+const allein = (name = "Anna") => {
+  const lobby = p.ausfuehren(p.neuerStand({ raum: "test", vermittlerToken: "test" }), { typ: "beitreten", wer: "ipad", geraet: "a", name }).stand;
+  return p.ausfuehren(lobby, { typ: "alleinStarten", wer: "ipad" }).stand;
+};
+
+test("Allein", "Startet nur mit genau einem Handy, der zweite Name passt immer", () => {
+  const leer = p.neuerStand({ raum: "test", vermittlerToken: "test" });
+  gleich(p.ausfuehren(leer, { typ: "alleinStarten", wer: "ipad" }).ok, false);
+  const s = allein("Sechzehn Zeichen");
+  gleich(s.spieler.map(x => x.name), ["Sechzehn Zeichen", "Sechzehn Zeich 2"]);
+  gleich([s.phase, p.spieltAllein(s), p.spieltAllein(partie())], ["legen", true, false]);
+  gleich(p.pruefeStand(s), null);
+});
+
+test("Allein", "Das Handy zeigt immer die Seite, die handeln kann", () => {
+  let s = allein();
+  for (let i = 0; i < 3; i++) {
+    const sitz = p.sitzVon(s, "a"), sicht = p.fuerSmartphone(s, sitz);
+    gleich([sitz, sicht.sitz, sicht.duBistDran, sicht.allein], [s.amZug, s.amZug, true, true]);
+    s = tu(s, "passen", sitz);
+  }
+  gleich(p.sitzVon(s, "fremd"), -1);
+  // Auch das letzte Wort lässt sich noch nachschlagen, und zwar von der anderen Seite.
+  gleich(p.sitzVon({ ...s, phase: "ende", amZug: 0, offen: { wer: 0 } }, "a"), 1);
+  gleich(p.sitzVon(partie({ amZug: 1 }), "a"), 0, "zu zweit");
+});
+
+test("Allein", "Nachschlagen kostet nichts", () => {
+  let s = partie({ steine: ["TISCHEN", null] });
+  s.spieler[1].token = s.spieler[0].token;
+  for (const [i, stein] of s.spieler[0].steine.slice(0, 5).entries()) {
+    s = tu(s, "steinWaehlen", 0, { stein });
+    s = tu(s, "feldTippen", "ipad", { feld: r.feldName(5 + i, 7) });
+  }
+  s = tu(s, "zugLegen", 0);
+  gleich(p.fuerSmartphone(s, 1).strafe, 0);
+  s = tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: true });
+  gleich([s.spieler[1].punkte, s.letzterZug.strafe, s.letzterZug.geprueft], [0, 0, true]);
+});
+
+test("Allein", "Ein zweites Handy übernimmt eine Seite oder beide", () => {
+  const s = allein();
+  const eine = p.ausfuehren(s, { typ: "geraetErsetzen", wer: "ipad", person: 1, geraet: "b" }).stand;
+  gleich([eine.spieler.map(x => x.token), p.spieltAllein(eine)], [["a", "b"], false]);
+  const beide = p.ausfuehren(s, { typ: "geraetErsetzen", wer: "ipad", person: 1, geraet: "b", beide: true }).stand;
+  gleich([beide.spieler.map(x => x.token), p.spieltAllein(beide)], [["b", "b"], true]);
+});
+
+test("Allein", "Bleibt nach Sichern und Laden allein", () => {
+  const { stand } = p.ausDatei(p.alsDatei(allein()).text, { raum: "neu", vermittlerToken: "neu" });
+  gleich(p.spieltAllein(stand), true);
+});
+
 test("Ablauf", "Dritte Person, doppelter und leerer Name werden abgelehnt", () => {
   let s = p.neuerStand({ raum: "r", vermittlerToken: "t" });
   s = tu(s, "beitreten", "ipad", { geraet: "a", name: "  Anna  " });

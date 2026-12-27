@@ -48,6 +48,20 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
 export const saubererName = roh =>
   [...String(roh ?? "").normalize("NFC").replace(/\s+/g, " ").trim()].slice(0, 16).join("");
 
+// Allein spielen heißt: Ein Handy hält beide Bänkchen. Mehr unterscheidet so eine Partie nicht,
+// deshalb kann jederzeit ein zweites Handy eine der beiden Seiten übernehmen.
+export const spieltAllein = s => s.spieler.length === 2 && s.spieler[0].token === s.spieler[1].token;
+
+// Welches Bänkchen zeigt dieses Handy gerade? Wer allein spielt, sieht immer die Seite, die handeln kann.
+export function sitzVon(s, geraet) {
+  const sitz = s.spieler.findIndex(p => p.token === geraet);
+  if (sitz < 0 || !spieltAllein(s)) return sitz;
+  return s.phase === "ende" && s.offen ? 1 - s.offen.wer : s.amZug;
+}
+
+// Sich selbst anzuzweifeln ist nur ein Nachschlagen und kostet nichts.
+const strafeFuer = s => s.einstellungen.strafeAnzweifeln && !spieltAllein(s) ? STRAFE_ANZWEIFELN : 0;
+
 // ---------- Bestand ----------
 
 export function alleSteineImSpiel(stand) {
@@ -189,11 +203,21 @@ const AKTIONEN = {
       starten(s, zufall);
     }
   },
+  alleinStarten: {
+    phasen: ["lobby"], wer: "ipad",
+    tun(s, _, zufall) {
+      if (s.spieler.length !== 1) ablehnen();
+      const [{ token, name }] = s.spieler;
+      s.spieler.push({ token, name: `${[...name].slice(0, 14).join("").trim()} 2`, steine: [], punkte: 0 });
+      starten(s, zufall);
+    }
+  },
+  // beide: Das neue Handy übernimmt eine allein gespielte Partie ganz.
   geraetErsetzen: {
     phasen: PHASEN, wer: "ipad",
-    tun(s, { person, geraet }) {
+    tun(s, { person, geraet, beide = false }) {
       if (!s.spieler[person]) ablehnen();
-      s.spieler[person].token = geraet;
+      for (const p of beide ? s.spieler : [s.spieler[person]]) p.token = geraet;
     }
   },
   einstellen: {
@@ -329,7 +353,7 @@ const AKTIONEN = {
       const { wer, woerter } = s.offen;
       s.phase = "legen";
       if (gueltig) {
-        const strafe = s.einstellungen.strafeAnzweifeln ? STRAFE_ANZWEIFELN : 0;
+        const strafe = strafeFuer(s);
         s.spieler[1 - wer].punkte -= strafe;
         s.letzterZug = { ...s.letzterZug, geprueft: true, strafe };
         s.verlauf.push({ zugNr: s.zugNr, wer: 1 - wer, art: "zuUnrechtAngezweifelt", strafe });
@@ -388,6 +412,8 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
     zugNr: stand.zugNr,
     phase: stand.phase,
     duBistDran: dran,
+    sitz: ich,
+    allein: spieltAllein(stand),
     name: du.name,
     steine: du.steine.map(stein => ({ stein, ...steinInfo(stein) })),
     imEntwurf: dran ? stand.entwurf.map(e => e.stein) : [],
@@ -403,7 +429,7 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
     tauschenErlaubt: stand.beutel.length >= BAENKCHEN,
     passenBeendet: stand.passenInFolge === PASSEN_BIS_ENDE - 1,
     toene: stand.einstellungen.toene,
-    strafe: stand.einstellungen.strafeAnzweifeln ? STRAFE_ANZWEIFELN : 0,
+    strafe: strafeFuer(stand),
     letzterZug: z && {
       ich: z.wer === ich, art: z.art, punkte: z.punkte, anzahl: z.anzahl ?? null,
       woerter: z.woerter ?? [], extra: z.extra ?? 0, strafe: z.strafe ?? 0, geprueft: Boolean(z.geprueft)

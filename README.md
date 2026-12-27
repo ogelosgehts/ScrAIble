@@ -1,6 +1,6 @@
 # Querwort
 
-Wortlegespiel für zwei am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Läuft als Webseite, ohne App Store und ohne eigenen Server.
+Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Läuft als Webseite, ohne App Store und ohne eigenen Server.
 
 ## Spielen
 
@@ -22,6 +22,8 @@ Wortlegespiel für zwei am selben Tisch: Das iPad ist das Brett, jedes Handy das
 **Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während die andere Person dran ist. „Mischen“ mischt nur, was unten liegt.
 
 **Anzweifeln:** Ein gelegtes Wort zählt sofort. Wer es nicht glaubt, tippt auf dem eigenen Handy „Anzweifeln“, solange der eigene Zug läuft. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, wird der Zug zurückgenommen. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
+
+**Allein spielen:** Ist niemand da, reicht ein Handy. Es verbindet sich wie immer, dann auf dem iPad „Allein spielen“ antippen. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Statt „Anzweifeln“ heißt es dann „Nachschlagen“ und kostet nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen.
 
 ## Dateien
 

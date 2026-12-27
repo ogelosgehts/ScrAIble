@@ -1,7 +1,7 @@
 // Das iPad: hält die Partie, zeigt das Brett und ist die einzige Stelle, die den Spielstand ändert.
 
 import { ANZAHL_STEINE, bonusAuf, feldName, feldPos, steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, anheben, pruefeStand, alsDatei, ausDatei } from "./partie.js";
+import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, anheben, pruefeStand, alsDatei, ausDatei } from "./partie.js";
 import { brettseite, einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, skriptLaden, steinBild, schriftzug, ruhig,
@@ -25,7 +25,8 @@ const erledigt = new Set();    // Kennungen verarbeiteter Nachrichten
 
 const frischerStand = (mehr = {}) => neuerStand({ raum: zufallsId(), vermittlerToken: zufallsId(), ...mehr });
 const verbunden = i => Boolean(stand.spieler[i]) && aktiv.has(stand.spieler[i].token);
-const personVon = leitung => stand.spieler.findIndex(p => p.token === leitung.geraet && aktiv.get(p.token) === leitung);
+const personVon = leitung => aktiv.get(leitung.geraet) === leitung ? sitzVon(stand, leitung.geraet) : -1;
+const nameVon = leitung => stand.spieler.find(p => p.token === leitung.geraet).name;
 
 // ---------- Start ----------
 
@@ -106,7 +107,7 @@ function verbindungStarten() {
       if (aktiv.get(leitung.geraet) !== leitung) return;
       const person = personVon(leitung);
       aktiv.delete(leitung.geraet);
-      if (person >= 0) protokollieren(`${stand.spieler[person].name} getrennt`);
+      if (person >= 0) protokollieren(`${nameVon(leitung)} getrennt`);
       verteilen();
       zeichnen();
     },
@@ -173,7 +174,7 @@ function inszenieren(aktion, alt, neu) {
 
   if (aktion.typ === "zugLegen") return wertungVorbereiten(alt, neu);
   if (aktion.typ === "tauschen") return () => beutel.tauschen(neu.beutel.length, neu.letzterZug.anzahl);
-  if (aktion.typ === "starten" || aktion.typ === "neuePartie") return () => auslosen(neu);
+  if (["starten", "alleinStarten", "neuePartie"].includes(aktion.typ)) return () => auslosen(neu);
   if (aktion.typ === "beenden" || (aktion.typ === "passen" && neu.phase === "ende")) return () => siegFeiern();
   if (aktion.typ === "urteil") {
     const { wer, steine } = alt.offen, felder = steine.map(s => s.feld);
@@ -197,7 +198,8 @@ function wertungVorbereiten(alt, neu) {
     woerter, extra, punkte,
     // Die Zahl landet auf dem Handy und zählt im selben Moment auf dem Schild hoch.
     abgehoben() {
-      anHandy(wer, { typ: "landung", punkte });
+      // Wer allein spielt, hat da schon das andere Bänkchen vor sich. Dem gehören diese Punkte nicht.
+      if (!spieltAllein(stand)) anHandy(wer, { typ: "landung", punkte });
       setTimeout(() => beutel.loslassen(stand.beutel.length), NACHZIEHEN_NACH);
       if (auftritt === meiner) zaehlen(wer, neu.spieler[wer].punkte - (neu.abrechnung?.[wer] ?? 0));
     }
@@ -217,7 +219,7 @@ function auslosen({ auslosung, spieler, amZug }) {
   const nennen = i => istJoker(auslosung[i]) ? "Der Joker" : steinInfo(auslosung[i]).buchstabe;
   buehne.auslosungZeigen(lose, `${nennen(amZug)} kommt vor ${nennen(1 - amZug)}. ${spieler[amZug].name} beginnt.`,
     () => {
-      for (const i of [0, 1]) anHandy(i, { typ: "ziehen" });
+      for (const token of new Set(stand.spieler.map(p => p.token))) aktiv.get(token)?.senden({ typ: "ziehen" });
       beutel.loslassen(stand.beutel.length);
     });
 }
@@ -258,7 +260,10 @@ const vomIpad = (typ, mehr = {}) => {
 // ---------- Nachrichten ----------
 
 function verteilen() {
-  stand.spieler.forEach((p, i) => aktiv.get(p.token)?.senden(fuerSmartphone(stand, i, [verbunden(0), verbunden(1)])));
+  for (const leitung of aktiv.values()) {
+    const person = personVon(leitung);
+    if (person >= 0) leitung.senden(fuerSmartphone(stand, person, [verbunden(0), verbunden(1)]));
+  }
 }
 
 function begruessen(leitung) {
@@ -304,7 +309,7 @@ function beitreten(leitung, n) {
   const person = personVon(leitung);
   if (neu && person >= 0) {
     const dauer = Number.isFinite(n.dauer) ? Math.max(0, n.dauer) : null;
-    const { name } = stand.spieler[person];
+    const name = nameVon(leitung);
     protokollieren(`${name} verbunden${dauer === null ? "" : ` nach ${sekunden(dauer)}`}`, name, dauer);
   }
   begruessen(leitung);
@@ -328,16 +333,22 @@ async function platzWaehlen(leitung, n) {
   if (person < 0 || personVon(leitung) >= 0 || leitung.frage) return;
   leitung.frage = new AbortController();
   const { name, token } = stand.spieler[person];
-  const wahl = await fragen(`Neues Handy für ${name}?`,
-    `Es zeigt dann die Steine von ${name}.`,
-    [["ja", "Erlauben", "haupt"], ["nein", "Ablehnen"]], leitung.frage.signal);
+  // Bei einer allein gespielten Partie ist beides möglich: Jemand kommt dazu, oder das eigene Handy ist ein anderes.
+  const wahl = spieltAllein(stand)
+    ? await fragen("Neues Handy", `Bisher hält ein Handy beide Seiten. Was übernimmt das neue?`,
+      [["ja", `Nur ${name}`, "haupt"], ["beide", "Beide Seiten"], ["nein", "Ablehnen"]], leitung.frage.signal)
+    : await fragen(`Neues Handy für ${name}?`,
+      `Es zeigt dann die Steine von ${name}.`,
+      [["ja", "Erlauben", "haupt"], ["nein", "Ablehnen"]], leitung.frage.signal);
   leitung.frage = null;
   if (!leitungen.has(leitung)) return;
-  if (wahl !== "ja") { leitung.senden({ typ: "fehler", text: "Auf dem iPad wurde abgelehnt" }); return begruessen(leitung); }
-  const jetzt = stand.spieler.findIndex(p => p.token === token);
+  if (wahl !== "ja" && wahl !== "beide") { leitung.senden({ typ: "fehler", text: "Auf dem iPad wurde abgelehnt" }); return begruessen(leitung); }
+  const jetzt = stand.spieler.findIndex(p => p.token === token && p.name === name);
   if (jetzt < 0) return;
-  ersetzen(token);
-  vomIpad("geraetErsetzen", { person: jetzt, geraet: leitung.geraet });
+  const allein = spieltAllein(stand), beide = allein && wahl === "beide";
+  // Kommt jemand dazu, behält das bisherige Handy die andere Seite.
+  if (!allein || beide) ersetzen(token);
+  vomIpad("geraetErsetzen", { person: jetzt, geraet: leitung.geraet, beide });
 }
 
 // ---------- Verbindungsprotokoll ----------
@@ -481,7 +492,8 @@ function lobbyZeichnen() {
   if ($("#lobby").hidden) return;
   $("#lobby-schriftzug").hidden = !lobby;
   $("#lobby-titel").hidden = lobby;
-  $("#lobby-hinweis").textContent = lobby ? "Scannt den Code mit euren Handys." : "Scannt den Code. Eure Steine sind noch da.";
+  $("#lobby-hinweis").textContent = lobby ? "Scannt den Code mit euren Handys."
+    : spieltAllein(stand) ? "Scanne den Code. Wer dazukommt, kann eine Seite übernehmen." : "Scannt den Code. Eure Steine sind noch da.";
   // Die Plätze liegen hier so nebeneinander wie später die Schilder am Brett.
   einsetzen($("#lobby-plaetze"), ...platzfolge().map(i => {
     const p = stand.spieler[i];
@@ -496,6 +508,7 @@ function lobbyZeichnen() {
   $("#qr").classList.toggle("blass", !bereit);
   $("#lobby-starten").hidden = !lobby;
   $("#lobby-starten").disabled = stand.spieler.length < 2;
+  $("#lobby-allein").hidden = !lobby || stand.spieler.length !== 1;
   $("#lobby-schliessen").hidden = lobby;
   qrZeichnen(einladung({ raum: stand.raum, vermittler }));
 }
@@ -523,7 +536,8 @@ const QUER = matchMedia("(orientation: landscape)");
 QUER.addEventListener("change", () => { if (stand) zeichnen(); });
 
 function zeichnen() {
-  const { gegenueber, drehen } = stand.einstellungen;
+  const { drehen } = stand.einstellungen, allein = spieltAllein(stand);
+  const gegenueber = stand.einstellungen.gegenueber && !allein; // allein sitzt niemand gegenüber
   const pruefung = pruefeEntwurf(stand.brett, stand.entwurf);
   const lobby = stand.phase === "lobby";
   toeneSchalten(stand.einstellungen.toene);
@@ -538,6 +552,7 @@ function zeichnen() {
   $("#m-qr").hidden = $("#m-neu").hidden = $("#m-seiten").hidden = $("#m-sichern").hidden = lobby;
   $("#m-beenden").hidden = stand.phase !== "legen";
   $("#m-drehen").hidden = !gegenueber;
+  for (const id of ["#m-strafe", "#m-gegenueber"]) $(id).hidden = allein;
   for (const s of document.querySelectorAll("[data-einstellung]")) s.checked = stand.einstellungen[s.dataset.einstellung];
 }
 
@@ -564,6 +579,7 @@ function bedienungAnschliessen() {
   $("#menue-zu").onclick = () => menue.close();
   $("#lobby-menue").onclick = menueOeffnen;
   $("#lobby-starten").onclick = () => vomIpad("starten");
+  $("#lobby-allein").onclick = () => vomIpad("alleinStarten");
   $("#lobby-schliessen").onclick = () => { qrOffen = false; zeichnen(); };
   $("#lobby-teilen").onclick = linkTeilen;
   beiTun($("#lobby-plaetze"), i => vomIpad("platzFreigeben", { person: Number(i) }));
@@ -605,7 +621,7 @@ async function neuFragen() {
   const [a, b] = stand.spieler;
   const laeuft = stand.phase !== "ende";
   const wahl = await fragen("Neue Partie?", laeuft ? "Die laufende geht verloren." : "",
-    [["gleich", `Mit ${a.name} und ${b.name}`, "haupt"], ["andere", "Mit anderen Personen"], ["nein", "Abbrechen"]]);
+    [["gleich", spieltAllein(stand) ? "Wieder allein" : `Mit ${a.name} und ${b.name}`, "haupt"], ["andere", "Mit anderen Personen"], ["nein", "Abbrechen"]]);
   if (wahl === "gleich") vomIpad("neuePartie");
   if (wahl === "andere") {
     const { raum, vermittlerToken, einstellungen } = stand;

@@ -124,6 +124,7 @@
       <p id="lobby-verbindung" class="warnung"></p>
       <div class="stapel">
         <button id="lobby-starten" class="haupt">Partie starten</button>
+        <button id="lobby-allein" hidden>Allein spielen</button>
         <button id="lobby-schliessen">Zurück zum Brett</button>
         <button id="lobby-menue" class="leise">Menü</button>
       </div>
@@ -142,8 +143,8 @@
     <button id="m-laden">Partie laden</button>
   </div>
   <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>
-  <label class="schalter"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
-  <label class="schalter"><input type="checkbox" data-einstellung="gegenueber"><span>Im Querformat sitzen wir uns gegenüber</span></label>
+  <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
+  <label class="schalter" id="m-gegenueber"><input type="checkbox" data-einstellung="gegenueber"><span>Im Querformat sitzen wir uns gegenüber</span></label>
   <label class="schalter" id="m-drehen"><input type="checkbox" data-einstellung="drehen"><span>Brett mitdrehen</span></label>
   <details id="m-technik">
     <summary>Technik</summary>

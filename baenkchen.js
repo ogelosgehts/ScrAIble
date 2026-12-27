@@ -92,7 +92,8 @@ function empfangen(n) {
     stand = n;
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
     ton.toeneSchalten(n.toene);
-    plaetzeAbgleichen(vorher);
+    const gewendet = bankWechseln(vorher);
+    plaetzeAbgleichen(vorher, gewendet);
     ueben(vorher);
     if (auswahl) {
       if (n.phase !== "legen" || !n.duBistDran || !n.tauschenErlaubt) auswahl = null;
@@ -149,7 +150,7 @@ function zeichnen() {
     $("#warten-titel").textContent = `Hallo ${stand.name}`;
     $("#warten-text").textContent = stand.andere
       ? `${stand.andere.name} ist auch da. Startet die Partie auf dem iPad.`
-      : "Jetzt fehlt noch das zweite Handy.";
+      : "Jetzt fehlt noch das zweite Handy. Oder tippe auf dem iPad auf „Allein spielen“.";
   }
   if (sicht === "spiel" && stand) spielZeichnen(lange);
 }
@@ -189,7 +190,8 @@ function spielZeichnen(lange) {
     neben = [knopf("tauschen-nein", "Abbrechen"), knopf("tauschen-alle", n === s.steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")];
     haupt = knopf("tauschen-ja", n ? `${steineText(n)} tauschen` : "Tauschen", { klasse: "haupt", aus: !n });
   } else if (legen) {
-    titel(s.zugNr === 1 ? "Du fängst an" : "Du bist dran");
+    if (s.allein) titel(s.zugNr === 1 ? `${s.name} fängt an` : `${s.name} ist dran`);
+    else titel(s.zugNr === 1 ? "Du fängst an" : "Du bist dran");
     letzterZug();
     if (s.marke) { if (!geuebt.reihe) satz("Tippe deine Steine der Reihe nach an. Noch mal aufs Feld tippen dreht den Pfeil.", "hinweis"); }
     else if (!geuebt.stein) satz(s.inHand ? "Jetzt ein Feld auf dem iPad antippen." : "Tippe einen Stein an, dann ein Feld auf dem iPad.", "hinweis");
@@ -209,11 +211,12 @@ function spielZeichnen(lange) {
       klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
       href: `https://www.duden.de/suchen/dudenonline/${encodeURIComponent(w.wort.toLowerCase())}`
     }, `${w.wort} im Duden nachschlagen`))));
-    satz("Entscheidet dann auf dem iPad.");
-    if (s.duBistDran) haupt = knopf("zweifelZurueckziehen", "Doch nicht anzweifeln");
+    satz(s.allein ? "Entscheide dann auf dem iPad." : "Entscheidet dann auf dem iPad.");
+    if (s.duBistDran) haupt = knopf("zweifelZurueckziehen", s.allein ? "Doch nicht nachschlagen" : "Doch nicht anzweifeln");
   } else if (s.phase === "ende") {
     const { ich, andere: gegner } = s.punkte;
-    titel(ich === gegner ? "Unentschieden" : ich > gegner ? "Gewonnen" : "Gut gespielt");
+    if (s.allein && ich !== gegner) titel(`${ich > gegner ? s.name : andere} gewinnt`);
+    else titel(ich === gegner ? "Unentschieden" : ich > gegner ? "Gewonnen" : "Gut gespielt");
     if (s.anzweifelbar) letzterZug();
   }
 
@@ -232,7 +235,7 @@ function spielZeichnen(lange) {
     const [erstes, ...weitere] = z.woerter;
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
-    if (s.anzweifelbar) lage.push(knopf("anzweifeln", "Anzweifeln", { klasse: "leise" }));
+    if (s.anzweifelbar) lage.push(knopf("anzweifeln", s.allein ? "Nachschlagen" : "Anzweifeln", { klasse: "leise" }));
   }
 
   einsetzen($("#spiel-lage"), ...lage);
@@ -254,10 +257,50 @@ let bekannt = null;           // Steine, die hier schon offen lagen. null = Seit
 const verdeckt = new Set();   // liegen schon da, aber mit der Rückseite nach oben
 const unterwegs = new Set();  // gezogen, aber noch nicht angekommen
 let ziehenAb = null, ziehenLauf = 0;
+// Wer allein spielt, hat zwei Bänkchen auf einem Handy. Das andere wartet hier, bis es wieder dran ist.
+let sitz = null, baenke = [0, 1].map(() => ({ plaetze: [...LEER], bekannt: null }));
 
 const pause = ms => new Promise(ja => setTimeout(ja, ms));
 
-function plaetzeAbgleichen(vorher) {
+// Zeigt das iPad jetzt das andere Bänkchen, dreht sich dieses um und auf der Rückseite liegen die anderen Steine.
+function bankWechseln(vorher) {
+  const alt = sitz;
+  sitz = stand.sitz;
+  if (alt === null || alt === sitz) return false;
+  if (vorher && vorher.phase !== "lobby") wenden(sitz ? 1 : -1);
+  abraeumen();
+  baenke[alt] = { plaetze, bekannt };
+  ({ plaetze, bekannt } = baenke[sitz]);
+  if (bekannt) bekannt = new Set([...bekannt].filter(nr => stand.steine.some(s => s.stein === nr)));
+  // Was noch verdeckt lag, gehört zum alten Bänkchen und ist beim nächsten Mal einfach offen.
+  clearTimeout(ziehenAb);
+  ziehenLauf++;
+  verdeckt.clear();
+  unterwegs.clear();
+  auswahl = rutschen = null;
+  if ($("#joker").open) $("#joker").close();
+  return true;
+}
+
+function wenden(richtung) {
+  const steine = $("#steine"), r = steine.getBoundingClientRect();
+  if (!ruhig() && !document.hidden && !ziehen && r.width) {
+    const seite = grad => `perspective(900px) rotateY(${grad * richtung}deg)`;
+    const alt = steine.cloneNode(true);
+    alt.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;pointer-events:none`;
+    alt.setAttribute("aria-hidden", "true");
+    $("#bank").append(alt);
+    alt.animate([{ transform: seite(0) }, { transform: seite(90) }], { duration: 190, easing: "ease-in", fill: "forwards" })
+      .finished.then(() => alt.remove(), () => alt.remove());
+    steine.style.pointerEvents = "none"; // in Bewegung stimmen die Orte zum Verschieben nicht
+    const frei = () => { steine.style.pointerEvents = ""; };
+    steine.animate([{ transform: seite(-90) }, { transform: seite(0) }], { duration: 260, delay: 190, easing: "cubic-bezier(.2, .8, .3, 1)", fill: "backwards" })
+      .finished.then(frei, frei);
+  }
+  for (const m of mulden) m.replaceChildren(); // sonst sähe es aus, als höben die alten Steine ab
+}
+
+function plaetzeAbgleichen(vorher, gewendet) {
   const z = stand.letzterZug, da = stand.steine.map(s => s.stein);
   const neuePartie = stand.phase === "lobby" || (stand.zugNr === 1 && vorher && vorher.zugNr !== 1);
   if (neuePartie) {
@@ -266,6 +309,7 @@ function plaetzeAbgleichen(vorher) {
     verdeckt.clear();
     unterwegs.clear();
     bekannt = new Set();
+    baenke = [0, 1].map(() => ({ plaetze: [...LEER], bekannt: new Set() }));
   }
   plaetze.forEach((nr, i) => {
     if (nr === null || da.includes(nr)) return;
@@ -288,7 +332,7 @@ function plaetzeAbgleichen(vorher) {
     if (bekannt && !bekannt.has(nr)) gezogen.push(nr);
   }
   bekannt = new Set([...bekannt ?? [], ...da, ...stand.imEntwurf]);
-  if (gezogen.length && stand.phase !== "ende") nachziehen(gezogen, z);
+  if (gezogen.length && stand.phase !== "ende") nachziehen(gezogen, z, gewendet && stand.zugNr > 1);
 }
 
 function abraeumen() {
@@ -302,12 +346,13 @@ function abraeumen() {
 }
 
 // Neue Steine warten auf das Zeichen vom iPad: erst die Punkte, dann der Griff in den Beutel.
-function nachziehen(gezogen, z) {
+// Nach dem Wenden gibt es kein Zeichen, dann liegt der Griff in den Beutel schon einen Zug zurück.
+function nachziehen(gezogen, z, gewendet) {
   if (ruhig() || document.hidden) return;
   gezogen.sort((a, b) => plaetze.indexOf(a) - plaetze.indexOf(b));
   for (const nr of gezogen) unterwegs.add(nr);
   clearTimeout(ziehenAb);
-  ziehenAb = setTimeout(aufdecken, z?.ich && z.art === "getauscht" ? 350 : ZIEHEN_SPAETESTENS);
+  ziehenAb = setTimeout(aufdecken, gewendet ? 600 : z?.ich && z.art === "getauscht" ? 350 : ZIEHEN_SPAETESTENS);
 }
 
 // Die Steine kommen verdeckt an und drehen sich einer nach dem anderen um. Der letzte lässt am längsten
@@ -555,7 +600,7 @@ function anschliessen() {
     }
     const zug = stand.zugNr, { strafe, andere, letzterZug: z } = stand;
     if (tun === "passen") {
-      const text = stand.passenBeendet ? "Dann habt ihr beide zweimal gepasst und die Partie ist zu Ende." : `Danach ist ${andere.name} dran.`;
+      const text = stand.passenBeendet ? `Dann ${stand.allein ? "haben beide Seiten" : "habt ihr beide"} zweimal gepasst und die Partie ist zu Ende.` : `Danach ist ${andere.name} dran.`;
       const wahl = await fragen("Passen?", text, [["ja", "Passen", "haupt"], ["nein", "Abbrechen"]]);
       if (wahl === "ja" && stand?.zugNr === zug) { auswahl = null; sendenEinmal("passen"); }
       return;
