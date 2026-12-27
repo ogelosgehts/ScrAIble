@@ -13,7 +13,6 @@ import * as ton from "./ton.js";
 
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const HINWEIS_NACH = 10000;
-const ZIEHEN_SPAETESTENS = 8000; // falls das Zeichen vom iPad ausbleibt
 
 let netz, raum, stand = null, verbunden = false, ansicht = "verbinden";
 let getrenntSeit = Date.now(), grund = null, hinweisZeit = null;
@@ -66,7 +65,6 @@ function hinweisPlanen() {
 
 function empfangen(n) {
   if (n.typ === "landung") return landen(n.punkte);
-  if (n.typ === "ziehen") return aufdecken();
   if (!["stand", "nameFehlt", "werBistDu", "fehler", "ersetzt"].includes(n.typ)) return;
   if (n.typ === "ersetzt") {
     netz.beenden();
@@ -345,20 +343,19 @@ function abraeumen() {
   });
 }
 
-// Neue Steine warten auf das Zeichen vom iPad: erst die Punkte, dann der Griff in den Beutel.
-// Nach dem Wenden gibt es kein Zeichen, dann liegt der Griff in den Beutel schon einen Zug zurück.
+// Neue Steine kommen sofort, auch wenn das iPad noch auslost oder wertet. Ein leeres Bänkchen sieht nach einem Fehler aus.
+// Nur das Wenden und beim Tauschen das Abheben der alten Steine gehen vor.
 function nachziehen(gezogen, z, gewendet) {
   if (ruhig() || document.hidden) return;
   gezogen.sort((a, b) => plaetze.indexOf(a) - plaetze.indexOf(b));
   for (const nr of gezogen) unterwegs.add(nr);
   clearTimeout(ziehenAb);
-  ziehenAb = setTimeout(aufdecken, gewendet ? 600 : z?.ich && z.art === "getauscht" ? 350 : ZIEHEN_SPAETESTENS);
+  ziehenAb = setTimeout(aufdecken, gewendet ? 450 : z?.ich && z.art === "getauscht" ? 350 : 150);
 }
 
-// Die Steine kommen verdeckt an und drehen sich einer nach dem anderen um. Der letzte lässt am längsten
-// auf sich warten. Wer nicht warten mag, tippt einen Stein an und dreht ihn selbst um.
+// Die Steine kommen verdeckt an und drehen sich einer nach dem anderen um. Der letzte zögert
+// einen Augenblick. Wer nicht warten mag, tippt einen Stein an und dreht ihn selbst um.
 async function aufdecken() {
-  clearTimeout(ziehenAb);
   if (!unterwegs.size) return;
   const lauf = ++ziehenLauf, steine = [...unterwegs];
   for (const nr of steine) {
@@ -367,19 +364,19 @@ async function aufdecken() {
     zeichnen();
     platzVon(nr)?.animate([{ transform: "translateY(-10px) scale(1.7)", opacity: 0 }, { transform: "scale(.96)", opacity: 1, offset: 0.75 }, { transform: "none" }], { duration: 230, easing: "ease-in" });
     ton.klack(0.35);
-    await pause(110);
+    await pause(60);
   }
-  await pause(450);
+  await pause(150);
   for (const [i, nr] of steine.entries()) {
     if (lauf !== ziehenLauf) break; // ein neuer Griff in den Beutel deckt den Rest gleich mit auf
     if (!verdeckt.has(nr)) continue;
-    const letzter = i === steine.length - 1 && steine.length > 1;
-    const zoegern = letzter ? 620 : 260;
-    platzVon(nr)?.animate([{ transform: "none" }, { transform: "translateY(-7px) rotate(-2deg)", offset: 0.3 }, { transform: "translateY(-7px) rotate(2deg)", offset: 0.7 }, { transform: "none" }],
-      { duration: zoegern + 200, easing: "ease-in-out" });
-    await pause(zoegern);
+    if (i === steine.length - 1 && i > 0) {
+      platzVon(nr)?.animate([{ transform: "none" }, { transform: "translateY(-7px) rotate(-2deg)", offset: 0.3 }, { transform: "translateY(-7px) rotate(2deg)", offset: 0.7 }, { transform: "none" }],
+        { duration: 450, easing: "ease-in-out" });
+      await pause(250);
+    }
     umdrehen(nr);
-    await pause(steine.length > 5 ? 170 : 260);
+    await pause(100);
   }
   if (lauf !== ziehenLauf) for (const nr of steine) umdrehen(nr);
 }
@@ -453,7 +450,7 @@ function abheben(platz) {
 
 // Die Punkte kommen aus derselben Achse an, in der sie das iPad verlassen haben: von oben auf den Tisch.
 function landen(punkte) {
-  if (!Number.isInteger(punkte) || document.hidden) return aufdecken();
+  if (!Number.isInteger(punkte) || document.hidden) return;
   const zahl = el("b", {}, vorzeichen(punkte));
   $("#landung").replaceChildren(zahl);
   if (ruhig()) setTimeout(() => zahl.remove(), 2000);
@@ -464,7 +461,6 @@ function landen(punkte) {
       [{ transform: "none" }, { transform: "translateY(-7px)" }, { transform: "none" }], { duration: 260, delay: 220 + Math.abs(i - 3) * 45, easing: "ease-out" }));
     zahl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, delay: 1500, fill: "forwards" }).finished.then(() => zahl.remove(), () => {});
   }
-  if (punkte > 0) setTimeout(aufdecken, 750);
 }
 
 // ---------- Steine antippen und verschieben ----------

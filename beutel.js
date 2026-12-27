@@ -4,7 +4,7 @@
 import { ANZAHL_STEINE } from "./regeln.js";
 import { $, el, ruhig, steineText } from "./hilfen.js";
 
-const VOLL = ANZAHL_STEINE, TAKT = 110; // TAKT wie beim Aufdecken in baenkchen.js
+const VOLL = ANZAHL_STEINE, TAKT = 60; // TAKT wie beim Aufdecken in baenkchen.js
 const SVG = "http://www.w3.org/2000/svg";
 let drin = null, ziel = null, lauf = 0, gehalten = false, teile = null;
 

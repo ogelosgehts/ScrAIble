@@ -299,10 +299,13 @@ dialog button { background: #54463A; }
 @media (orientation: portrait) {
   #brettseite {
     --leiste: 214px;
-    --brett: min(100vw - 8px, 100dvh - var(--leiste) - max(6px, env(safe-area-inset-top)) - env(safe-area-inset-bottom));
+    --brett: min(100vw - 8px, 100dvh - var(--leiste) - var(--oben) - env(safe-area-inset-bottom));
+    /* Die Statusleiste vom iPad verwischt auch noch, was knapp unter ihr liegt. Deshalb rückt das Brett nach unten, soweit Platz ist. */
+    --oben: max(6px, env(safe-area-inset-top));
+    --abstand: clamp(0px, 100dvh - var(--brett) - var(--leiste) - var(--oben) - env(safe-area-inset-bottom), 48px);
     grid: "brett brett" var(--brett) "ablage ablage" minmax(48px, auto) "links rechts" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
     justify-items: center; align-items: stretch; gap: 8px 12px;
-    padding: max(6px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    padding: calc(var(--oben) + var(--abstand)) 12px max(12px, env(safe-area-inset-bottom));
   }
   #tafel-0, #tafel-1 { width: 100%; height: min(100%, 220px); align-self: start; margin: 0; }
   #ablage { grid-area: ablage; width: 100%; margin: 0; padding: 0 8px; flex-direction: row; align-items: center; justify-content: space-between; }

@@ -163,7 +163,6 @@ const gezeigt = [0, 0];   // Punktzahlen, wie sie gerade auf den Schildern stehe
 let auftritt = null;      // läuft eine Wertung, warten Punkte und Ergebnis auf sie
 let zaehler = [null, null];
 
-const NACHZIEHEN_NACH = 750; // so lange stehen die Punkte auf dem Handy, bevor es Steine aufdeckt
 const anHandy = (person, nachricht) => aktiv.get(stand.spieler[person]?.token)?.senden(nachricht);
 
 // Bereitet zu einer Aktion die passende Bewegung vor. Läuft vor dem Neuzeichnen,
@@ -193,14 +192,12 @@ function inszenieren(aktion, alt, neu) {
 function wertungVorbereiten(alt, neu) {
   const { woerter, extra, punkte } = pruefeEntwurf(alt.brett, alt.entwurf), wer = alt.amZug;
   const meiner = auftritt = {};
-  beutel.halten();
   return () => buehne.wertungZeigen({
     woerter, extra, punkte,
     // Die Zahl landet auf dem Handy und zählt im selben Moment auf dem Schild hoch.
     abgehoben() {
       // Wer allein spielt, hat da schon das andere Bänkchen vor sich. Dem gehören diese Punkte nicht.
       if (!spieltAllein(stand)) anHandy(wer, { typ: "landung", punkte });
-      setTimeout(() => beutel.loslassen(stand.beutel.length), NACHZIEHEN_NACH);
       if (auftritt === meiner) zaehlen(wer, neu.spieler[wer].punkte - (neu.abrechnung?.[wer] ?? 0));
     }
   }).then(() => {
@@ -212,16 +209,14 @@ function wertungVorbereiten(alt, neu) {
 }
 
 function auslosen({ auslosung, spieler, amZug }) {
+  // Beide Handys ziehen sofort, der Beutel leert sich im selben Takt.
   beutel.halten(ANZAHL_STEINE);
+  beutel.loslassen(stand.beutel.length);
   const lose = platzfolge().map(i => ({
     name: spieler[i].name, punkte: steinInfo(auslosung[i]).punkte, buchstabe: steinInfo(auslosung[i]).buchstabe, beginnt: i === amZug
   }));
   const nennen = i => istJoker(auslosung[i]) ? "Der Joker" : steinInfo(auslosung[i]).buchstabe;
-  buehne.auslosungZeigen(lose, `${nennen(amZug)} kommt vor ${nennen(1 - amZug)}. ${spieler[amZug].name} beginnt.`,
-    () => {
-      for (const token of new Set(stand.spieler.map(p => p.token))) aktiv.get(token)?.senden({ typ: "ziehen" });
-      beutel.loslassen(stand.beutel.length);
-    });
+  buehne.auslosungZeigen(lose, `${nennen(amZug)} kommt vor ${nennen(1 - amZug)}. ${spieler[amZug].name} beginnt.`);
 }
 
 // Erst rechnen die Schilder die übrigen Steine ab, dann kommt der Name.
