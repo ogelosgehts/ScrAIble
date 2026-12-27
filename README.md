@@ -10,6 +10,8 @@ Wortlegespiel für zwei am selben Tisch: Das iPad ist das Brett, jedes Handy das
 
 **Als App auf dem iPhone:** Seite in Safari öffnen, „Teilen“, dann „Zum Home-Bildschirm“. Danach in der App selbst den Code scannen. Der Scan mit der Kamera-App landet immer in Safari, und Safari und App teilen sich keinen Speicher. Die App merkt sich das iPad und verbindet sich beim nächsten Öffnen von allein.
 
+**Live-Kamera gesperrt?** „Code fotografieren“ nutzt die normale Kamera und braucht keine Freigabe. Für den Live-Scan: Einstellungen → Apps → Safari → Kamera auf „Fragen“, dann Querwort ganz schließen und neu öffnen.
+
 **iPad hinlegen:** Hochkant sitzt ihr nebeneinander, die Punkte stehen unter dem Brett. Quer sitzt ihr euch gegenüber, jede Seite hat ihr eigenes Schild. Nebeneinander im Querformat geht auch, dafür im Menü den Haken wegnehmen.
 
 **Steine legen** geht auf zwei Arten, ohne umzuschalten:

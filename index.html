@@ -38,9 +38,13 @@
 
 <main id="scanner" class="blatt" hidden>
   <h1>Scanne den Code auf dem iPad</h1>
-  <video id="scanner-bild" playsinline muted></video>
+  <video id="scanner-bild" autoplay playsinline muted></video>
   <p id="scanner-text" class="hinweis"></p>
-  <button id="scanner-abbrechen">Abbrechen</button>
+  <div class="stapel">
+    <button id="scanner-foto">Code fotografieren</button>
+    <button id="scanner-abbrechen">Abbrechen</button>
+  </div>
+  <input id="scanner-datei" type="file" accept="image/*" capture="environment" hidden>
 </main>
 
 <!-- ==================== Handy ==================== -->

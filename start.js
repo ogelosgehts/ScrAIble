@@ -29,7 +29,7 @@ function beitreten(einladung) {
 }
 
 async function scannen() {
-  const video = $("#scanner-bild"), text = $("#scanner-text");
+  const video = $("#scanner-bild"), text = $("#scanner-text"), foto = $("#scanner-foto"), datei = $("#scanner-datei");
   let strom = null, aktiv = true;
   const ende = () => {
     aktiv = false;
@@ -38,43 +38,97 @@ async function scannen() {
     $("#scanner").hidden = true;
     $("#start").hidden = false;
   };
+  // Liefert true, wenn der Code eine Einladung ist.
+  const pruefen = inhalt => {
+    const einladung = inhalt && einladungLesen(inhalt);
+    if (einladung) { ende(); beitreten(einladung); return true; }
+    if (inhalt) text.textContent = "Das ist ein anderer Code.";
+    return false;
+  };
+  const abspielen = () => video.play().then(
+    () => { if (aktiv) text.textContent = ""; },
+    () => { if (aktiv && video.srcObject) text.textContent = "Tippe auf das Bild, um die Kamera zu starten."; });
+
   $("#scanner-abbrechen").onclick = ende;
+  video.onclick = () => { if (video.srcObject) abspielen(); };
+  // Das Foto macht die Kamera-App von iOS. Das geht auch, wenn die Seite selbst nicht an die Kamera darf.
+  foto.onclick = () => { datei.value = ""; datei.click(); };
+  datei.onchange = async () => {
+    const bild = datei.files[0];
+    if (!bild) return;
+    text.textContent = "Suche den Code …";
+    try {
+      const inhalt = await codeImFoto(bild);
+      if (!aktiv) return;
+      if (!inhalt) text.textContent = "Kein Code im Foto gefunden. Geh näher ran und versuch es noch einmal.";
+      else pruefen(inhalt);
+    } catch {
+      if (aktiv) text.textContent = "Das Foto lässt sich nicht lesen. Versuch es noch einmal.";
+    }
+  };
+
   $("#start").hidden = true;
   $("#scanner").hidden = false;
+  video.hidden = false;
+  foto.className = "";
   text.textContent = "Kamera startet …";
 
   try {
-    if (!window.jsQR) await skriptLaden("lib/jsqr-1.4.0.js");
     strom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     if (!aktiv) { strom.getTracks().forEach(t => t.stop()); return; }
-    video.srcObject = strom;
-    await video.play();
+    await leserLaden();
+    if (!aktiv) return;
   } catch (e) {
     if (!aktiv) return;
-    ende();
-    melden(e.name === "NotAllowedError"
-      ? "Kein Zugriff auf die Kamera. Tippe auf dem iPad auf „Link teilen“ und füge ihn hier ein."
-      : "Die Kamera startet nicht. Tippe auf dem iPad auf „Link teilen“ und füge ihn hier ein.", 8000);
+    strom?.getTracks().forEach(t => t.stop());
+    video.hidden = true;
+    foto.className = "haupt";
+    text.textContent = (e.name === "NotAllowedError"
+      ? "Querwort darf die Kamera nicht direkt nutzen. Fotografiere den Code stattdessen."
+        + (istIOS ? " Für die Live-Kamera: Einstellungen → Apps → Safari → Kamera auf „Fragen“ stellen, dann Querwort ganz schließen und neu öffnen." : "")
+      : "Die Kamera startet nicht. Fotografiere den Code stattdessen.") + ` (${e.name}: ${e.message})`;
     return;
   }
 
-  text.textContent = "";
-  const flaeche = document.createElement("canvas");
-  const stift = flaeche.getContext("2d", { willReadFrequently: true });
+  video.srcObject = strom;
+  // Nicht darauf warten: iOS kann play() ablehnen oder offen lassen, obwohl die Kamera freigegeben ist.
+  abspielen();
   const suchen = () => {
     if (!aktiv) return;
-    if (video.videoWidth) {
-      const mass = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
-      flaeche.width = Math.round(video.videoWidth * mass);
-      flaeche.height = Math.round(video.videoHeight * mass);
-      stift.drawImage(video, 0, 0, flaeche.width, flaeche.height);
-      const bild = stift.getImageData(0, 0, flaeche.width, flaeche.height);
-      const fund = window.jsQR(bild.data, bild.width, bild.height, { inversionAttempts: "dontInvert" });
-      const einladung = fund?.data && einladungLesen(fund.data);
-      if (einladung) { ende(); beitreten(einladung); return; }
-      if (fund?.data) text.textContent = "Das ist ein anderer Code.";
-    }
+    if (video.videoWidth && !video.paused
+      && pruefen(codeLesen(video, video.videoWidth, video.videoHeight, 640, "dontInvert"))) return;
     setTimeout(suchen, 120);
   };
   suchen();
+}
+
+// ---------- Code lesen ----------
+
+const leserLaden = async () => { if (!window.jsQR) await skriptLaden("lib/jsqr-1.4.0.js"); };
+
+const flaeche = document.createElement("canvas");
+const stift = flaeche.getContext("2d", { willReadFrequently: true });
+
+function codeLesen(quelle, breite, hoehe, groesse, inversionAttempts) {
+  const mass = Math.min(1, groesse / Math.max(breite, hoehe));
+  flaeche.width = Math.round(breite * mass);
+  flaeche.height = Math.round(hoehe * mass);
+  stift.drawImage(quelle, 0, 0, flaeche.width, flaeche.height);
+  const bild = stift.getImageData(0, 0, flaeche.width, flaeche.height);
+  return window.jsQR(bild.data, bild.width, bild.height, { inversionAttempts })?.data || "";
+}
+
+// Je nach Abstand findet jsQR den Code eher im kleinen oder eher im großen Bild.
+async function codeImFoto(datei) {
+  await leserLaden();
+  const bild = new Image(), adresse = URL.createObjectURL(datei);
+  try {
+    bild.src = adresse;
+    await bild.decode();
+    for (const groesse of [800, 1400, 500, 2200]) {
+      const inhalt = codeLesen(bild, bild.naturalWidth, bild.naturalHeight, groesse, "attemptBoth");
+      if (inhalt) return inhalt;
+    }
+    return "";
+  } finally { URL.revokeObjectURL(adresse); }
 }
