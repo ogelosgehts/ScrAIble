@@ -13,10 +13,10 @@ const PASSEN_BIS_ENDE = 4; // beide zweimal hintereinander
 const PHASEN = ["lobby", "legen", "nachschlagen", "ende"];
 const EINSTELLUNGEN = {
   strafeAnzweifeln: true,
-  gegenueber: true,      // im Querformat steht das rechte Schild auf dem Kopf
-  drehen: false,         // dann dreht sich das Brett zur Person am Zug
-  seitenTauschen: false, // Person 1 rechts statt links
-  toene: true
+  drehen: false,         // im Querformat dreht sich das Brett zur Person am Zug
+  seitenTauschen: false, // Person 1 steht rechts auf dem Zettel statt links
+  toene: true,
+  locker: true           // Steine liegen nie ganz gerade und verrutschen beim Kippen
 };
 
 export function neuerStand({ raum, vermittlerToken, einstellungen }) {
@@ -398,6 +398,40 @@ export function ausfuehren(stand, aktion, zufall = zufallszahl) {
   return { stand: neu, ok: true, fehler: null };
 }
 
+// ---------- Punktezettel ----------
+
+// Der Zettel einer Person, wie man ihn von Hand führt: Summe, darunter der nächste Posten, darunter die neue Summe.
+// Liefert [{ art: "summe" | "posten", wert, weg, haken, alle }]. weg: durchgestrichen, weil das Wort nicht galt.
+// haken: zu Unrecht angezweifelt. alle: Zug mit allen sieben Steinen.
+export function rechnungVon(stand, person, mitAbrechnung = true) {
+  const zeilen = [], abrechnung = stand.abrechnung?.[person] ?? 0;
+  let summe = 0, letzter = 0;
+  const dazu = (wert, mehr = {}) => {
+    letzter = zeilen.length;
+    summe += wert;
+    if (letzter) zeilen.push({ art: "posten", wert, ...mehr }, { art: "summe", wert: summe });
+    else zeilen.push({ art: "summe", wert, ...mehr });
+  };
+  for (const z of stand.verlauf) {
+    const eigen = z.wer === person;
+    if (z.art === "gelegt" && eigen) dazu(z.punkte, z.extra ? { alle: true } : {});
+    if (z.art === "abgelehnt" && eigen) {
+      const weg = zeilen.slice(letzter);
+      for (const zeile of weg) zeile.weg = true;
+      summe -= weg[0]?.wert ?? 0;
+      zeilen.push({ art: "summe", wert: summe });
+    }
+    if (z.art === "zuUnrechtAngezweifelt") {
+      if (!eigen && zeilen[letzter]) zeilen[letzter].haken = true;
+      if (eigen && z.strafe) dazu(-z.strafe);
+    }
+  }
+  if (mitAbrechnung && abrechnung) dazu(abrechnung);
+  // Der Verlauf ist nur Beiwerk. Passt er nicht zum Punktestand, zählt der Punktestand.
+  const soll = stand.spieler[person].punkte - (mitAbrechnung ? 0 : abrechnung);
+  return summe === soll ? zeilen : [{ art: "summe", wert: soll }];
+}
+
 // ---------- Sicht eines Smartphones ----------
 
 // Enthält ausschließlich die eigenen Steine, vom Gegenüber nur die Anzahl.
@@ -431,6 +465,7 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
     tauschenErlaubt: stand.beutel.length >= BAENKCHEN,
     passenBeendet: stand.passenInFolge === PASSEN_BIS_ENDE - 1,
     toene: stand.einstellungen.toene,
+    locker: stand.einstellungen.locker,
     strafe: strafeFuer(stand),
     letzterZug: z && {
       ich: z.wer === ich, art: z.art, punkte: z.punkte, anzahl: z.anzahl ?? null,

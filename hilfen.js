@@ -57,6 +57,19 @@ export function wachHalten() {
   anfordern();
 }
 
+// ---------- Fühlen ----------
+
+// Android vibriert auf Zuruf. iOS kennt das nicht, dort tickt nur ein echter Tipp auf einen Systemschalter.
+// Deshalb liegt über Steinen und Knöpfen ein unsichtbarer Schalter, siehe tastfeld(). iPads können beides nicht.
+export const ticken = (ms = 8) => { if (istKlein) navigator.vibrate?.(ms); };
+
+const schalterTickt = istIOS && istKlein && "switch" in HTMLInputElement.prototype;
+export function tastfeld() {
+  if (!schalterTickt) return null;
+  const schalter = el("input", { type: "checkbox", switch: true, tabindex: "-1", onclick: e => e.stopPropagation() });
+  return el("label", { klasse: "tastfeld", "aria-hidden": "true" }, schalter);
+}
+
 export function skriptLaden(pfad) {
   return new Promise((ja, nein) => {
     const s = el("script", { src: pfad });
@@ -96,13 +109,12 @@ export function fragen(titel, text, knoepfe, abbruch) {
 // ---------- Anzeige ----------
 
 export const punkteText = n => `${n} ${Math.abs(n) === 1 ? "Punkt" : "Punkte"}`;
-export const vorzeichen = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
-export const zahl = n => n < 0 ? `−${-n}` : String(n);
 export const steineText = n => `${n} ${n === 1 ? "Stein" : "Steine"}`;
 
-export function steinBild(buchstabe, punkte, klasse = "") {
+// nr: Nummer des Steins. Jeder ist aus einem anderen Stück Holz und behält seine Maserung die ganze Partie.
+export function steinBild(buchstabe, punkte, nr = buchstabe.codePointAt(0) + punkte) {
   const joker = punkte === 0;
-  return el("span", { klasse: `stein ${joker ? "joker" : ""} ${klasse}` },
+  return el("span", { klasse: `stein${joker ? " joker" : ""}`, style: `--m:${nr}` },
     el("b", {}, buchstabe === "_" ? "" : buchstabe),
     el("i", {}, joker ? (buchstabe === "_" ? "Joker" : "") : String(punkte)));
 }
@@ -126,6 +138,12 @@ export function beiTun(ziel, tun) {
 export const aufzaehlen = woerter => woerter.length < 2 ? woerter.join("")
   : `${woerter.slice(0, -1).join(", ")} und ${woerter.at(-1)}`;
 
+// Fester Zufall zu einer Zahl, von -weit bis weit. So liegt derselbe Stein nach dem Neuzeichnen noch genauso schief.
+export function schief(zahl, weit = 1, salz = 0) {
+  const x = Math.sin(zahl * 127.1 + salz * 311.7 + 5.3) * 43758.5453;
+  return Number(((x - Math.floor(x)) * 2 * weit - weit).toFixed(3));
+}
+
 // Der Name des Spiels als zwei gekreuzte Wörter aus Steinen.
 export function schriftzug(ziel) {
   const zeichen = [["W", 3, 1, 4], ["O", 2, 2, 4], ["Q", 10, 3, 1], ["U", 1, 3, 2], ["E", 1, 3, 3], ["R", 1, 3, 4], ["T", 1, 4, 4]];
@@ -133,7 +151,7 @@ export function schriftzug(ziel) {
   ziel.setAttribute("aria-label", "Querwort");
   ziel.replaceChildren(...zeichen.map(([b, punkte, zeile, spalte]) => {
     const s = steinBild(b, punkte);
-    s.style.cssText = `grid-area:${zeile}/${spalte};--nr:${reihenfolge.indexOf(b)}`;
+    s.style.cssText += `;grid-area:${zeile}/${spalte};--nr:${reihenfolge.indexOf(b)};rotate:${schief(b.codePointAt(0), 1.6)}deg`;
     s.setAttribute("aria-hidden", "true");
     return s;
   }));

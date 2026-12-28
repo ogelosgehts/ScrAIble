@@ -73,6 +73,7 @@
   <section id="bank-warten" class="blatt" hidden>
     <h1 id="warten-titel"></h1>
     <p id="warten-text"></p>
+    <button id="warten-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
   </section>
 
   <section id="bank-ersetzt" class="blatt" hidden>
@@ -82,7 +83,6 @@
 
   <section id="bank-spiel" hidden>
     <div id="spiel-lage" aria-live="polite"></div>
-    <div id="landung" aria-hidden="true"></div>
     <div id="steine">
       <div id="tisch" role="group" aria-label="Auf dem Tisch"></div>
       <div id="reihe" role="group" aria-label="Dein Bänkchen"></div>
@@ -100,9 +100,8 @@
 
 <!-- ==================== Brett ==================== -->
 <main id="brettseite" hidden>
-  <section id="tafel-0" class="schild"></section>
   <div id="brett-rahmen"><div id="brett" aria-label="Spielbrett"></div></div>
-  <section id="tafel-1" class="schild"></section>
+  <section id="zettel" aria-label="Punktezettel"></section>
   <section id="ablage">
     <div id="beutel" role="img"></div>
     <div id="ablage-rest"></div>
@@ -126,6 +125,7 @@
         <button id="lobby-starten" class="haupt">Partie starten</button>
         <button id="lobby-allein" hidden>Allein spielen</button>
         <button id="lobby-schliessen">Zurück zum Brett</button>
+        <button id="lobby-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
         <button id="lobby-menue" class="leise">Menü</button>
       </div>
     </div>
@@ -144,8 +144,9 @@
   </div>
   <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>
   <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
-  <label class="schalter" id="m-gegenueber"><input type="checkbox" data-einstellung="gegenueber"><span>Im Querformat sitzen wir uns gegenüber</span></label>
-  <label class="schalter" id="m-drehen"><input type="checkbox" data-einstellung="drehen"><span>Brett mitdrehen</span></label>
+  <label class="schalter"><input type="checkbox" data-einstellung="locker"><span>Steine liegen locker und verrutschen</span></label>
+  <button id="m-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
+  <label class="schalter" id="m-drehen"><input type="checkbox" data-einstellung="drehen"><span>Brett dreht sich im Querformat zur Person am Zug</span></label>
   <details id="m-technik">
     <summary>Technik</summary>
     <form id="m-vermittler">

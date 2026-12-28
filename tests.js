@@ -508,6 +508,53 @@ test("Datei", "Beschädigte Dateien geben eine Meldung statt eines Absturzes", (
   for (const k of kaputt) if (!p.ausDatei(k, neu).fehler) throw new Error("wurde angenommen");
 });
 
+// ---------- Punktezettel ----------
+
+// Kurzform einer Rechnung: "4 +8 =12", ~ steht für durchgestrichen, ✓ für den Haken, * für alle sieben.
+const zettel = (s, wer, ...mehr) => p.rechnungVon(s, wer, ...mehr).map((z, i) => (z.weg ? "~" : "")
+  + (z.art === "posten" ? (z.wert < 0 ? "" : "+") : i ? "=" : "") + z.wert + (z.haken ? "✓" : "") + (z.alle ? "*" : "")).join(" ");
+
+test("Punktezettel", "Erst die Summe, dann Posten und neue Summe", () => {
+  let s = partie({ steine: ["HAUSENT", "TISCHEN"] });
+  gleich([zettel(s, 0), zettel(s, 1)], ["", ""]);
+  s = tu(lege(s, "HA", "H8", "w"), "zugLegen", 0);
+  s = tu(lege(s, "I", "I9", "s"), "zugLegen", 1);
+  s = tu(lege(s, "U", "J8", "w"), "zugLegen", 0);
+  const [a, b] = s.verlauf.filter(z => z.wer === 0).map(z => z.punkte);
+  gleich(zettel(s, 0), `${a} +${b} =${a + b}`);
+  gleich(zettel(s, 1), String(s.spieler[1].punkte));
+});
+test("Punktezettel", "Abgelehnt: durchgestrichen, die alte Summe gilt wieder", () => {
+  let s = tu(lege(partie({ steine: ["HAUSENT", "TISCHEN"] }), "HA", "H8", "w"), "zugLegen", 0);
+  const a = s.spieler[0].punkte;
+  gleich(zettel(tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: false }), 0), `~${a} =0`);
+  s = tu(tu(s, "passen", 1), "steinWaehlen", 0, { stein: s.spieler[0].steine[0] });
+  s = tu(tu(s, "feldTippen", "ipad", { feld: "J8" }), "zugLegen", 0);
+  const b = s.spieler[0].punkte - a;
+  s = tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: false });
+  gleich(zettel(s, 0), `${a} ~+${b} ~=${a + b} =${a}`);
+});
+test("Punktezettel", "Zu Unrecht angezweifelt: Haken hier, Strafe dort", () => {
+  let s = tu(lege(partie({ steine: ["HAUSENT", "TISCHEN"] }), "HA", "H8", "w"), "zugLegen", 0);
+  s = tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: true });
+  gleich([zettel(s, 0), zettel(s, 1)], [`${s.spieler[0].punkte}✓`, "-5"]);
+});
+test("Punktezettel", "Alle sieben gelegt steht dabei", () => {
+  const s = tu(lege(partie({ steine: ["HAUSENT", null] }), "HAUSENT", "H8", "w"), "zugLegen", 0);
+  gleich(zettel(s, 0), `${s.spieler[0].punkte}*`);
+});
+test("Punktezettel", "Am Ende kommt die Abrechnung dazu, auf Wunsch noch nicht", () => {
+  const start = partie({ steine: ["E", "XA"], beutel: 0, brett: [["D", "H1"]] });
+  const s = tu(lege(start, "E", "I1", "w"), "zugLegen", 0), wort = s.spieler[0].punkte - 9;
+  gleich([zettel(s, 0), zettel(s, 1)], [`${wort} +9 =${wort + 9}`, "-9"]);
+  gleich([zettel(s, 0, false), zettel(s, 1, false)], [String(wort), ""]);
+});
+test("Punktezettel", "Passt der Verlauf nicht, zählt der Punktestand", () => {
+  const s = tu(lege(partie({ steine: ["HAUSENT", null] }), "HA", "H8", "w"), "zugLegen", 0);
+  s.spieler[0].punkte = 77;
+  gleich(zettel(s, 0), "77");
+});
+
 // ---------- Zufallspartien ----------
 
 test("Zufallspartien", "40 Partien bis zum Ende, Bestand immer 102", () => {
@@ -533,6 +580,7 @@ test("Zufallspartien", "40 Partien bis zum Ende, Bestand immer 102", () => {
       }
       s = tu(s, typ, wer, mehr);
       if (!p.bestandStimmt(s)) throw new Error(`Bestand falsch nach ${typ}`);
+      for (const i of [0, 1]) gleich(p.rechnungVon(s, i).findLast(z => z.art === "summe")?.wert ?? 0, s.spieler[i].punkte, "Zettel:");
     }
     gleich(p.pruefeStand(s), null);
   }

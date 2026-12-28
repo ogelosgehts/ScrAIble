@@ -1,20 +1,24 @@
 // Das iPad: hält die Partie, zeigt das Brett und ist die einzige Stelle, die den Spielstand ändert.
 
 import { ANZAHL_STEINE, bonusAuf, feldName, feldPos, steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, anheben, pruefeStand, alsDatei, ausDatei } from "./partie.js";
+import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, rechnungVon, anheben, pruefeStand, alsDatei, ausDatei } from "./partie.js";
 import { brettseite, einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, skriptLaden, steinBild, schriftzug, ruhig,
-  vorzeichen, zahl, steineText, aufzaehlen
+  steineText, aufzaehlen
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
+import * as lage from "./lage.js";
+import * as neigung from "./neigung.js";
+import * as zettel from "./zettel.js";
 import { toeneSchalten } from "./ton.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
 const SERVER = { verbinde: "verbindet", verbunden: "verbunden", belegt: "alte Anmeldung läuft noch aus", gestoert: "nicht erreichbar" };
 const VOM_HANDY = ["steinWaehlen", "zugLegen", "zurueckholen", "passen", "tauschen", "anzweifeln", "zweifelZurueckziehen", "sortieren"];
 const AUFFRISCHEN_MS = 45000;
+const STOSS_AB = 1.8; // m/s², ein Finger auf dem Glas bleibt darunter
 const URTEIL_SPERRE_MS = 500; // das Urteil lässt sich nicht zurücknehmen, deshalb kein Tipp aus Versehen
 
 let stand, netz, vermittler = lesen("vermittler") ?? "", vermittlerStatus = "verbinde";
@@ -74,11 +78,12 @@ function starten() {
   $("#brettseite").hidden = false;
   schriftzug($("#lobby-schriftzug"));
   brettAufbauen();
-  stand.spieler.forEach((p, i) => { gezeigt[i] = p.punkte; });
+  zettel.aufbauen();
   bedienungAnschliessen();
   sichern();
   verbindungStarten();
   zeichnen();
+  neigung.lauschen({ ab: STOSS_AB, kippen: gekippt, stoss: gestossen });
 
   let versteckt = 0;
   document.addEventListener("visibilitychange", () => {
@@ -159,11 +164,7 @@ function uebernehmen(neu, danach) {
 
 // ---------- Bewegung ----------
 
-const gezeigt = [0, 0];   // Punktzahlen, wie sie gerade auf den Schildern stehen
-let auftritt = null;      // läuft eine Wertung, warten Punkte und Ergebnis auf sie
-let zaehler = [null, null];
-
-const anHandy = (person, nachricht) => aktiv.get(stand.spieler[person]?.token)?.senden(nachricht);
+let auftritt = null;      // solange ein Zug vorgezählt wird, wartet der Zettel darauf
 
 // Bereitet zu einer Aktion die passende Bewegung vor. Läuft vor dem Neuzeichnen,
 // der Rückgabewert danach. Neuladen und Wiederverbinden kommen hier nie vorbei.
@@ -173,18 +174,19 @@ function inszenieren(aktion, alt, neu) {
 
   if (aktion.typ === "zugLegen") return wertungVorbereiten(alt, neu);
   if (aktion.typ === "tauschen") return () => beutel.tauschen(neu.beutel.length, neu.letzterZug.anzahl);
-  if (["starten", "alleinStarten", "neuePartie"].includes(aktion.typ)) return () => auslosen(neu);
+  if (["starten", "alleinStarten", "neuePartie"].includes(aktion.typ)) {
+    const eingepackt = buehne.einpacken(Object.keys(alt.brett), { takt: 7 });
+    beutel.halten();
+    return () => eingepackt.then(() => auslosen(neu));
+  }
   if (aktion.typ === "beenden" || (aktion.typ === "passen" && neu.phase === "ende")) return () => siegFeiern();
   if (aktion.typ === "urteil") {
-    const { wer, steine } = alt.offen, felder = steine.map(s => s.feld);
-    const strafe = neu.letzterZug.strafe;
-    if (!aktion.gueltig) {
-      buehne.abnehmen(felder, { zittern: true });
-      beutel.halten(); // die Steine fallen erst hinein, wenn sie vom Brett abgehoben haben
-    }
-    return () => buehne.urteilZeigen(felder, aktion.gueltig, () => {
+    const felder = alt.offen.steine.map(s => s.feld);
+    if (aktion.gueltig) return () => { buehne.nicken(felder); if (neu.phase === "ende") siegFeiern(); };
+    const eingepackt = buehne.einpacken(felder);
+    beutel.halten(); // voller wird er erst, wenn die Steine angekommen sind
+    return () => eingepackt.then(() => {
       beutel.loslassen(stand.beutel.length);
-      if (strafe) anHandy(1 - wer, { typ: "landung", punkte: -strafe });
       if (stand.phase === "ende") siegFeiern();
     });
   }
@@ -194,15 +196,14 @@ function inszenieren(aktion, alt, neu) {
 }
 
 function wertungVorbereiten(alt, neu) {
-  const { woerter, extra, punkte } = pruefeEntwurf(alt.brett, alt.entwurf), wer = alt.amZug;
+  const { woerter, extra } = pruefeEntwurf(alt.brett, alt.entwurf), wer = alt.amZug;
   const meiner = auftritt = {};
   return () => buehne.wertungZeigen({
-    woerter, extra, punkte,
-    // Die Zahl landet auf dem Handy und zählt im selben Moment auf dem Schild hoch.
-    abgehoben() {
-      // Wer allein spielt, hat da schon das andere Bänkchen vor sich. Dem gehören diese Punkte nicht.
-      if (!spieltAllein(stand)) anHandy(wer, { typ: "landung", punkte });
-      if (auftritt === meiner) zaehlen(wer, neu.spieler[wer].punkte - (neu.abrechnung?.[wer] ?? 0));
+    woerter, extra,
+    aufschreiben() {
+      if (auftritt !== meiner) return;
+      zettel.vormerken(platzVon(wer), null);
+      zettel.schreiben(platzVon(wer), rechnungVon(neu, wer, false));
     }
   }).then(() => {
     if (auftritt !== meiner) return;
@@ -214,40 +215,49 @@ function wertungVorbereiten(alt, neu) {
 
 function auslosen({ auslosung, spieler, amZug }) {
   // Beide Handys ziehen sofort, der Beutel leert sich im selben Takt.
+  if (stand.zugNr !== 1) return beutel.loslassen(stand.beutel.length);
   beutel.halten(ANZAHL_STEINE);
   beutel.loslassen(stand.beutel.length);
   const lose = platzfolge().map(i => ({
-    name: spieler[i].name, punkte: steinInfo(auslosung[i]).punkte, buchstabe: steinInfo(auslosung[i]).buchstabe, beginnt: i === amZug
+    name: spieler[i].name, nr: auslosung[i], punkte: steinInfo(auslosung[i]).punkte, buchstabe: steinInfo(auslosung[i]).buchstabe, beginnt: i === amZug
   }));
   const nennen = i => istJoker(auslosung[i]) ? "Der Joker" : steinInfo(auslosung[i]).buchstabe;
   buehne.auslosungZeigen(lose, `${nennen(amZug)} kommt vor ${nennen(1 - amZug)}. ${spieler[amZug].name} beginnt.`);
 }
 
-// Erst rechnen die Schilder die übrigen Steine ab, dann kommt der Name.
+// Erst werden auf dem Zettel die übrigen Steine abgerechnet, dann kommt der Name.
 async function siegFeiern() {
   const { zugNr } = stand;
-  await new Promise(ja => setTimeout(ja, ruhig() ? 0 : 1500));
+  await zettel.fertig();
+  await new Promise(ja => setTimeout(ja, ruhig() ? 0 : 900));
   if (stand.phase !== "ende" || stand.zugNr !== zugNr || auftritt) return;
   const [a, b] = stand.spieler;
   if (a.punkte === b.punkte) buehne.siegZeigen("Remis", "Gleich viele Punkte");
   else buehne.siegZeigen((a.punkte > b.punkte ? a : b).name, "gewinnt");
 }
 
-// Zählt die Zahl auf dem Schild sichtbar hoch oder herunter.
-function zaehlen(person, ziel) {
-  clearInterval(zaehler[person]);
-  const von = gezeigt[person], beginn = Date.now(), dauer = 420;
-  const setzen = wert => {
-    gezeigt[person] = wert;
-    const feld = $(`#tafel-${platzVon(person)} .punkte`);
-    if (feld) feld.textContent = zahl(wert);
-  };
-  if (von === ziel || ruhig() || document.hidden) return setzen(ziel);
-  zaehler[person] = setInterval(() => {
-    const t = Math.min(1, (Date.now() - beginn) / dauer);
-    setzen(Math.round(von + (ziel - von) * (1 - (1 - t) ** 2)));
-    if (t === 1) clearInterval(zaehler[person]);
-  }, 30);
+// ---------- Kippen und Stoßen ----------
+
+const licht = { x: 0, y: 0, zeit: 0 };
+
+function gekippt({ x, y }) {
+  if (!stand.einstellungen.locker) return;
+  // Die Schatten wandern nur in groben Stufen und selten: Jedes Mal wird das ganze Brett neu gezeichnet.
+  const lang = Date.now() - licht.zeit > 350;
+  for (const [achse, n] of [["x", x], ["y", y]]) {
+    if (!lang || Math.abs(n - licht[achse]) < 0.16) continue;
+    licht[achse] = Math.round(Math.max(-0.75, Math.min(0.75, n)) * 4) / 4;
+    licht.zeit = Date.now();
+    $("#brettseite").style.setProperty(`--licht-${achse}`, licht[achse]);
+  }
+  lage.kippen({ x, y });
+  beutel.kippen({ x });
+}
+
+function gestossen(staerke) {
+  if (!stand.einstellungen.locker) return;
+  lage.stossen(staerke);
+  beutel.anstossen((Math.random() - 0.5) * 10 * staerke, 5 * staerke);
 }
 
 const vomIpad = (typ, mehr = {}) => {
@@ -374,17 +384,18 @@ function protokollZeigen() {
 
 const zellen = new Map();
 
-const vorschau = el("div", { klasse: "punktmarke vorschau", hidden: true });
+const kuerzel = feld => feld === "H8" ? "★" : BONUS[bonusAuf(feld)]?.[0] ?? "";
 
 function brettAufbauen() {
   const brett = $("#brett");
   for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
     const feld = feldName(x, y), art = bonusAuf(feld);
-    const zelle = el("button", { klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld, type: "button" });
+    const zelle = el("button", { klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld, "data-kuerzel": kuerzel(feld), type: "button" });
     zellen.set(feld, zelle);
     brett.append(zelle);
   }
-  brett.append(vorschau, el("div", { id: "buehne" }));
+  brett.append(el("div", { id: "buehne" }));
+  lage.streichenAnschliessen(brett);
 }
 
 function brettZeichnen(pruefung) {
@@ -400,9 +411,9 @@ function brettZeichnen(pruefung) {
     if (zelle.dataset.bild !== bild) {
       zelle.dataset.bild = bild;
       const art = bonusAuf(feld), { x, y } = feldPos(feld), ort = `Zeile ${y + 1}, Spalte ${x + 1}`;
-      zelle.replaceChildren(stein ? steinBild(stein.buchstabe, steinInfo(stein.stein).punkte)
+      zelle.replaceChildren(stein ? steinBild(stein.buchstabe, steinInfo(stein.stein).punkte, stein.stein)
         : marke ? el("span", { klasse: `marke ${marke}` })
-        : el("span", { klasse: "kuerzel" }, feld === "H8" ? "★" : art ? BONUS[art][0] : ""));
+        : el("span", { klasse: "kuerzel" }, kuerzel(feld)));
       zelle.setAttribute("aria-label", stein ? `${ort}: ${stein.buchstabe}` : art ? `${ort}: ${BONUS[art][1]}` : ort);
     }
     zelle.classList.toggle("belegt", Boolean(stein));
@@ -417,57 +428,43 @@ function brettZeichnen(pruefung) {
     zelle.classList.toggle("luecke", luecken.has(feld));
   }
 
-  vorschau.hidden = !(legt && stand.entwurf.length && pruefung.gueltig);
-  if (!vorschau.hidden) {
-    const { x, y } = buehne.eckeVon(pruefung.woerter[0]);
-    vorschau.textContent = pruefung.punkte;
-    vorschau.style.left = `${x / 15 * 100}%`;
-    vorschau.style.top = `${y / 15 * 100}%`;
-  }
+  lage.abgleichen(new Map([...Object.entries(stand.brett), ...entwurf].map(([feld, { stein }]) => [feld, stein])), stand.einstellungen.locker);
 }
 
-// ---------- Schilder und Ablage ----------
+// ---------- Zettel und Ablage ----------
 
-// Platz 0 ist links, Platz 1 rechts. Wer wo sitzt, lässt sich tauschen.
+// Platz 0 ist die linke Spalte auf dem Zettel, Platz 1 die rechte. Das lässt sich tauschen.
 const platzVon = person => stand.einstellungen.seitenTauschen ? 1 - person : person;
 const platzfolge = () => [platzVon(0), platzVon(1)];
 const knopf = (tun, text, klasse = "") => el("button", { "data-tun": tun, klasse, type: "button" }, text);
 
-function schildZeichnen(ich) {
-  const schild = $(`#tafel-${platzVon(ich)}`), du = stand.spieler[ich];
-  if (!du || stand.spieler.length < 2) return einsetzen(schild);
+function spalteZeichnen(ich, pruefung) {
+  const platz = platzVon(ich), du = stand.spieler[ich], zeilen = [];
+  if (!du || stand.spieler.length < 2 || stand.phase === "lobby") {
+    einsetzen(zettel.beschriften(platz, {}));
+    zettel.vormerken(platz, null);
+    return zettel.schreiben(platz, []);
+  }
   const ende = stand.phase === "ende" && !auftritt, dran = stand.phase !== "ende" && stand.amZug === ich;
   const vorn = ende && du.punkte >= stand.spieler[1 - ich].punkte;
-  const z = stand.letzterZug, zeilen = [];
 
-  // Was der letzte Zug gebracht hat, bleibt stehen, bis der nächste kommt.
-  let plus = null;
-  if (!auftritt && stand.phase !== "ende" && z?.art === "gelegt") {
-    if (z.wer === ich) plus = vorzeichen(z.punkte);
-    else if (z.strafe) plus = vorzeichen(-z.strafe);
-  }
-  if (dran && stand.inHand) zeilen.push(el("div", { klasse: "hand" }, steinBild(stand.inHandBuchstabe, steinInfo(stand.inHand).punkte)));
-  if (dran && !verbunden(ich)) {
-    zeilen.push(el("p", { klasse: "satz" }, vermittlerStatus === "gestoert" ? "Kein Internet am iPad" : "Handy entsperren"));
-  }
+  if (dran && stand.inHand) zeilen.push(el("div", { klasse: "hand" }, steinBild(stand.inHandBuchstabe, steinInfo(stand.inHand).punkte, stand.inHand)));
+  if (dran && !verbunden(ich)) zeilen.push(el("p", {}, vermittlerStatus === "gestoert" ? "Kein Internet am iPad" : "Handy entsperren"));
   if (ende) {
-    zeilen.push(el("div", { klasse: "uebrig" },
-      ...du.steine.map((nr, i) => {
-        const s = steinBild(steinInfo(nr).buchstabe, steinInfo(nr).punkte);
-        s.style.setProperty("--nr", i);
-        return s;
-      }), stand.abrechnung[ich] ? el("span", {}, vorzeichen(stand.abrechnung[ich])) : null));
+    zeilen.push(el("div", { klasse: "uebrig" }, ...du.steine.map((nr, i) => {
+      const s = steinBild(steinInfo(nr).buchstabe, steinInfo(nr).punkte, nr);
+      s.style.setProperty("--nr", i);
+      return s;
+    })));
   } else if (stand.phase !== "ende" && !stand.beutel.length) {
     const n = du.steine.length + (dran ? stand.entwurf.length : 0);
-    if (n) zeilen.push(el("p", { klasse: "satz" }, `noch ${steineText(n)}`));
+    if (n) zeilen.push(el("p", {}, `noch ${steineText(n)}`));
   }
 
-  schild.classList.toggle("dran", dran || vorn);
-  einsetzen(schild,
-    el("span", { klasse: "name" }, du.name),
-    el("b", { klasse: "punkte" }, zahl(gezeigt[ich])),
-    plus ? el("span", { klasse: "plus" }, plus) : null,
-    ...zeilen);
+  einsetzen(zettel.beschriften(platz, { name: du.name, dran: dran || vorn, punkte: du.punkte }), ...zeilen);
+  if (auftritt) return;
+  zettel.vormerken(platz, dran && stand.phase === "legen" && pruefung.gueltig ? pruefung.punkte : null);
+  zettel.schreiben(platz, rechnungVon(stand, ich));
 }
 
 function ablageZeichnen() {
@@ -493,7 +490,7 @@ function lobbyZeichnen() {
   $("#lobby-titel").hidden = lobby;
   $("#lobby-hinweis").textContent = lobby ? "Scannt den Code mit euren Handys."
     : spieltAllein(stand) ? "Scanne den Code. Wer dazukommt, kann eine Seite übernehmen." : "Scannt den Code. Eure Steine sind noch da.";
-  // Die Plätze liegen hier so nebeneinander wie später die Schilder am Brett.
+  // Die Plätze stehen hier so nebeneinander wie später die Namen auf dem Zettel.
   einsetzen($("#lobby-plaetze"), ...platzfolge().map(i => {
     const p = stand.spieler[i];
     if (!p) return el("li", { klasse: "leer" }, "Noch frei");
@@ -536,22 +533,18 @@ QUER.addEventListener("change", () => { if (stand) zeichnen(); });
 
 function zeichnen() {
   const { drehen } = stand.einstellungen, allein = spieltAllein(stand);
-  const gegenueber = stand.einstellungen.gegenueber && !allein; // allein sitzt niemand gegenüber
   const pruefung = pruefeEntwurf(stand.brett, stand.entwurf);
   const lobby = stand.phase === "lobby";
   toeneSchalten(stand.einstellungen.toene);
-  $("#brettseite").classList.toggle("gegenueber", gegenueber);
-  if (!auftritt) $("#brett-rahmen").classList.toggle("gedreht", QUER.matches && gegenueber && drehen && platzVon(stand.amZug) === 1 && !["lobby", "ende"].includes(stand.phase));
+  if (!auftritt) $("#brett-rahmen").classList.toggle("gedreht", QUER.matches && drehen && !allein && platzVon(stand.amZug) === 1 && !["lobby", "ende"].includes(stand.phase));
   brettZeichnen(pruefung);
-  schildZeichnen(0);
-  schildZeichnen(1);
+  spalteZeichnen(0, pruefung);
+  spalteZeichnen(1, pruefung);
   ablageZeichnen();
   lobbyZeichnen();
-  if (!auftritt) stand.spieler.forEach((p, i) => zaehlen(i, p.punkte));
   $("#m-qr").hidden = $("#m-neu").hidden = $("#m-seiten").hidden = $("#m-sichern").hidden = lobby;
   $("#m-beenden").hidden = stand.phase !== "legen";
-  $("#m-drehen").hidden = !gegenueber;
-  for (const id of ["#m-strafe", "#m-gegenueber"]) $(id).hidden = allein;
+  for (const id of ["#m-strafe", "#m-drehen"]) $(id).hidden = allein;
   for (const s of document.querySelectorAll("[data-einstellung]")) s.checked = stand.einstellungen[s.dataset.einstellung];
 }
 
@@ -560,13 +553,15 @@ function zeichnen() {
 function bedienungAnschliessen() {
   beiTun($("#ablage"), tun => {
     if (tun === "menue") menueOeffnen();
-    if (tun === "revanche") vomIpad("neuePartie");
+    if (tun === "revanche") { neigung.wiederErlauben(); vomIpad("neuePartie"); }
     if ((tun === "gilt" || tun === "giltNicht") && Date.now() >= urteilAb) vomIpad("urteil", { gueltig: tun === "gilt" });
   });
 
   $("#brett").addEventListener("click", e => {
     const feld = e.target.closest("[data-feld]")?.dataset.feld;
-    if (!feld || stand.phase !== "legen") return;
+    if (!feld || lage.gestrichen()) return;
+    if (stand.brett[feld] && !stand.inHand) return lage.geraderuecken([feld]);
+    if (stand.phase !== "legen") return;
     // Ein versehentlicher Doppeltipp soll den gerade gelegten Stein nicht gleich zurückschicken.
     if (letzteAblage.feld === feld && Date.now() - letzteAblage.zeit < 400) return;
     const vorher = stand.entwurf.length;
@@ -577,8 +572,9 @@ function bedienungAnschliessen() {
   const menue = $("#menue");
   $("#menue-zu").onclick = () => menue.close();
   $("#lobby-menue").onclick = menueOeffnen;
-  $("#lobby-starten").onclick = () => vomIpad("starten");
-  $("#lobby-allein").onclick = () => vomIpad("alleinStarten");
+  $("#lobby-starten").onclick = () => { neigung.wiederErlauben(); vomIpad("starten"); };
+  $("#lobby-allein").onclick = () => { neigung.wiederErlauben(); vomIpad("alleinStarten"); };
+  for (const id of ["#lobby-bewegung", "#m-bewegung"]) neigung.erlaubnisKnopf($(id));
   $("#lobby-schliessen").onclick = () => { qrOffen = false; zeichnen(); };
   $("#lobby-teilen").onclick = linkTeilen;
   beiTun($("#lobby-plaetze"), i => vomIpad("platzFreigeben", { person: Number(i) }));

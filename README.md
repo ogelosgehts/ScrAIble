@@ -12,7 +12,7 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 
 **Live-Kamera gesperrt?** „Code fotografieren“ nutzt die normale Kamera und braucht keine Freigabe. Für den Live-Scan: Einstellungen → Apps → Safari → Kamera auf „Fragen“, dann Querwort ganz schließen und neu öffnen.
 
-**iPad hinlegen:** Hochkant sitzt ihr nebeneinander, die Punkte stehen unter dem Brett. Quer sitzt ihr euch gegenüber, jede Seite hat ihr eigenes Schild. Nebeneinander im Querformat geht auch, dafür im Menü den Haken wegnehmen.
+**iPad hinlegen:** Hochkant liegt der Punktezettel unter dem Brett, quer daneben. Es gibt einen Zettel für beide, er steht immer aufrecht. Wer sich quer gegenübersitzt, kann im Menü einschalten, dass sich das Brett zur Person am Zug dreht.
 
 **Steine legen** geht auf zwei Arten, ohne umzuschalten:
 
@@ -22,6 +22,8 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 **Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während die andere Person dran ist. „Mischen“ mischt nur, was unten liegt.
 
 **Anzweifeln:** Ein gelegtes Wort zählt sofort. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der erste eigene Stein liegt. Wer selbst legt, hat das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
+
+**Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis: „Steine aufs Kippen reagieren lassen“ antippen, in der Lobby oder im Menü. Wer es ruhiger mag, nimmt im Menü den Haken bei „Steine liegen locker und verrutschen“ weg.
 
 **Allein spielen:** Ist niemand da, reicht ein Handy. Es verbindet sich wie immer, dann auf dem iPad „Allein spielen“ antippen. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen.
 
@@ -33,10 +35,13 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 | `partie.js` | Phasen, erlaubte Aktionen, Sicht je Handy, Spielstand als Datei. Reine Funktionen |
 | `verbindung.js` | PeerJS, Wiederverbinden. Für einen anderen Dienst nur diese Datei ersetzen |
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
-| `buehne.js`, `beutel.js`, `ton.js` | Animationen auf dem Brett, Beutel, Töne für alle Geräte |
+| `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel |
+| `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
+| `neigung.js`, `ton.js` | Kippen und Stöße spüren, errechnete Geräusche. Für alle Geräte |
 | `baenkchen.js`, `start.js` | Handy: Bänkchen, Startseite, QR-Scanner |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
-| `tests.js`, `tests.html` | Testfälle für Regeln und Ablauf |
+| `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf und Punktezettel |
+| `bilder/` | Holz, Papier und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py` |
 
 Es gibt keinen Build-Schritt. Lokal starten: `python3 -m http.server`, dann `http://localhost:8000` öffnen.
 
@@ -48,4 +53,4 @@ GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner
 
 ## Fremde Bibliotheken
 
-Liegen fest eingebunden in `lib/`: [PeerJS](https://peerjs.com) 1.5.5 (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT), [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0).
+Liegen fest eingebunden in `lib/`: [PeerJS](https://peerjs.com) 1.5.5 (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT), [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0). Die Handschrift ist [Caveat](https://github.com/googlefonts/caveat) (OFL).
