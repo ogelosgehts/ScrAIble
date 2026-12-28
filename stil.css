@@ -415,7 +415,7 @@ dialog button { background: #54463A; }
 #qr svg { display: block; width: 100%; height: 100%; fill: var(--stein-text); }
 .lobby-text { width: min(86vw, 380px); display: grid; gap: 14px; }
 .lobby-text .schriftzug { --mass: 58px; margin-bottom: 10px; }
-@media (orientation: portrait) { .lobby-text .schriftzug { --mass: 50px; margin-bottom: 4px; } .teich { height: 206px; } }
+@media (orientation: portrait) { .lobby-text .schriftzug { --mass: 50px; margin-bottom: 4px; } .teich { height: 206px; } #qr { width: min(29vh, 80vw, 400px); } #lobby .lobby-innen { row-gap: 18px; } }
 .lobby-text h1:not(.schriftzug) { font-size: 34px; }
 #lobby-plaetze { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #lobby-plaetze li { display: grid; justify-items: center; align-content: center; min-width: 0; min-height: 104px; padding: 10px; border-radius: 14px; background: var(--rand); color: var(--feld); }

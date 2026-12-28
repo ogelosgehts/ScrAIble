@@ -31,7 +31,7 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 
 ## Allein üben
 
-„Allein üben“ auf der Startseite braucht nur ein Gerät und keine Verbindung zum iPad.
+„Allein üben“ braucht nur ein Gerät und keine Verbindung. Auf dem iPad steht es in der Lobby, während einer Partie im Menü. Auf dem Handy steht es auf der Startseite, beim Verbinden, beim Warten und nach dem Ende der Partie.
 
 **Züge:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was legst du?“. Feld antippen (erneut: Pfeil dreht), dann die Steine. „Tipp“ hilft in drei Schritten, zuletzt mit der Lösung. Danach stehen der eigene Zug, die Lösung und oft auch der teuerste Zug nebeneinander, mit einer Begründung. Oft ist der teuerste Zug nicht der beste. Der „Zug des Tages“ ist für alle derselbe und lässt sich teilen, ohne die Lösung zu verraten.
 

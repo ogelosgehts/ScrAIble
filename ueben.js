@@ -1,4 +1,4 @@
-// Allein üben auf dem Handy: ohne iPad, ohne Verbindung, ohne gespeicherte Daten. Zwei Türen, Züge und kurze Wörter.
+// Allein üben, auf dem Handy oder dem iPad: ohne Verbindung, ohne gespeicherte Daten. Zwei Türen, Züge und kurze Wörter.
 // Adressen: #ueben, #ueben-zuege, #ueben-woerter, #ueben-tafel und #zug-1 bis #zug-76.
 
 import { AUFGABEN } from "./daten/aufgaben.js";
@@ -8,7 +8,7 @@ import { ARTEN } from "./kurz.js";
 import { stapel, eins } from "./kurzaufgaben.js";
 import { zug } from "./zug.js";
 import { standText, standLesen, zugDesTages } from "./uebstand.js";
-import { $, el, lesen, schreiben, melden as meldung, fragen, punkteText, otterBild } from "./hilfen.js";
+import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, punkteText, otterBild } from "./hilfen.js";
 import { knopf, wort, zonenBauen } from "./uebteile.js";
 
 const PARTIE_GILT_MS = 3 * 3600e3;
@@ -35,7 +35,7 @@ const stilLaden = () => new Promise(fertig => {
 
 // Während einer Partie wäre das Üben ein Spickzettel. baenkchen.js merkt sich, wann zuletzt gespielt wurde.
 async function partieFrei() {
-  const partie = lesen("partie");
+  const partie = lesen("bankpartie");
   if (!partie?.laeuft || !(Date.now() - partie.zeit < PARTIE_GILT_MS)) return true;
   return await fragen("Eure Partie läuft noch", "Üben wäre jetzt ein Spickzettel.", [["zurueck", "Zurück zur Partie", "haupt"], ["ueben", "Trotzdem üben"]]) === "ueben";
 }
@@ -68,7 +68,7 @@ function tuerenZeigen() {
       knopf("Zug des Tages", () => gehe(`#zug-${zugDesTages(new Date())}`)),
       knopf("Alle Zweier ansehen", () => gehe("#ueben-tafel")),
       knopf("Stand mitnehmen", standZeigen)),
-    knopf("Zurück zum Start", () => gehe("#start"), { klasse: "leise" })));
+    knopf(istKlein ? "Zurück zum Start" : "Zurück zum Brett", () => gehe("#start"), { klasse: "leise" })));
 }
 
 // Kopfzeile und drei Zonen. wahl: [Beschriftung, Tätigkeit] für den Knopf rechts

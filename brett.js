@@ -502,6 +502,7 @@ function lobbyZeichnen() {
   $("#lobby-starten").disabled = stand.spieler.length < 2;
   $("#lobby-allein").hidden = !lobby || stand.spieler.length !== 1;
   $("#lobby-schliessen").hidden = lobby;
+  $("#lobby-ueben").hidden = !lobby;
   $("#lobby-andere").hidden = lobby || !(spieltAllein(stand) || stand.phase === "ende");
   qrZeichnen(einladung({ raum: stand.raum, vermittler }));
 }
@@ -539,7 +540,7 @@ function zeichnen() {
   spalteZeichnen(1, pruefung);
   ablageZeichnen();
   lobbyZeichnen();
-  $("#m-qr").hidden = $("#m-neu").hidden = $("#m-seiten").hidden = $("#m-sichern").hidden = lobby;
+  $("#m-qr").hidden = $("#m-neu").hidden = $("#m-seiten").hidden = $("#m-sichern").hidden = $("#m-ueben").hidden = lobby;
   $("#m-beenden").hidden = stand.phase !== "legen";
   for (const id of ["#m-strafe", "#m-drehen"]) $(id).hidden = allein;
   for (const s of document.querySelectorAll("[data-einstellung]")) s.checked = stand.einstellungen[s.dataset.einstellung];
@@ -572,6 +573,13 @@ function bedienungAnschliessen() {
   $("#lobby-menue").onclick = menueOeffnen;
   $("#lobby-starten").onclick = () => { neigung.wiederErlauben(); vomIpad("starten"); };
   $("#lobby-allein").onclick = () => { neigung.wiederErlauben(); vomIpad("alleinStarten"); };
+  $("#lobby-ueben").onclick = () => { location.hash = "#ueben"; };
+  $("#m-ueben").onclick = async () => {
+    menue.close();
+    if (stand.phase !== "ende" && await fragen("Partie unterbrechen?", "Sie bleibt gespeichert. Nach dem Üben geht es hier weiter.",
+      [["ja", "Allein üben", "haupt"], ["nein", "Weiterspielen"]]) !== "ja") return;
+    location.hash = "#ueben";
+  };
   for (const id of ["#lobby-bewegung", "#m-bewegung"]) neigung.erlaubnisKnopf($(id));
   $("#lobby-schliessen").onclick = () => { qrOffen = false; zeichnen(); };
   $("#lobby-andere").onclick = async () => {

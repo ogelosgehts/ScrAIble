@@ -94,7 +94,7 @@ function empfangen(n) {
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
     ton.toeneSchalten(n.toene);
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
-    schreiben("partie", { laeuft: !n.allein && !["lobby", "ende"].includes(n.phase), zeit: Date.now() });
+    schreiben("bankpartie", { laeuft: !n.allein && !["lobby", "ende"].includes(n.phase), zeit: Date.now() });
     const gewendet = bankWechseln(vorher);
     plaetzeAbgleichen(vorher, gewendet);
     ueben(vorher);
@@ -171,6 +171,7 @@ function rat() {
 const knopf = (tun, text, { klasse = "", aus = false } = {}) =>
   el("button", { type: "button", "data-tun": tun, klasse, disabled: aus || !verbunden || wartet }, text, tastfeld());
 const luft = () => el("span", {});
+const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Allein üben"); // geht auch ohne Verbindung
 
 // Ein Wort als Reihe kleiner Steine. Passt sich in der Größe an die Länge an.
 const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`, role: "img", "aria-label": w.wort, style: `--anzahl:${w.steine.length}` },
@@ -195,6 +196,7 @@ function spielZeichnen(lange) {
     titel("Verbinde neu …");
     if (lange) satz(rat());
     if (lange) lage.push(el("button", { type: "button", "data-tun": "neuScannen" }, "Neu scannen"));
+    if (lange) haupt = uebenKnopf();
   } else if (auswahl) {
     const n = auswahl.size;
     titel("Welche Steine tauschen?");
@@ -232,6 +234,7 @@ function spielZeichnen(lange) {
     if (s.allein && ich !== gegner) titel(`${ich > gegner ? s.name : andere} gewinnt`);
     else titel(ich === gegner ? "Unentschieden" : ich > gegner ? "Gewonnen" : "Gut gespielt");
     if (s.anzweifelbar) letzterZug();
+    haupt = uebenKnopf();
   }
 
   function gilt() { return z.woerter.length === 1 ? `${z.woerter[0].wort} gilt` : "Alle Wörter gelten"; }
@@ -718,6 +721,7 @@ function anschliessen() {
 
   for (const zone of ["#spiel-lage", "#spiel-neben", "#spiel-haupt"]) beiTun($(zone), async tun => {
     if (tun === "neuScannen") { location.hash = "#start"; return; }
+    if (tun === "ueben") { location.hash = "#ueben"; return; }
     if (tun === "mischen") return durchmischen();
     if (tun === "tauschen") {
       if (stand.inHand || stand.marke) senden("zurueckholen");
@@ -774,5 +778,5 @@ function anschliessen() {
   $("#verbinden-nochmal").onclick = () => { getrenntSeit = Date.now(); netz.sofort(); };
   $("#ersetzt-hier").onclick = () => { ansicht = "verbinden"; getrenntSeit = Date.now(); verbinden(); };
   $("#verbinden-scannen").onclick = () => { location.hash = "#start"; };
-  $("#verbinden-ueben").onclick = () => { location.hash = "#ueben"; };
+  for (const k of document.querySelectorAll("#bank [data-ueben]")) k.onclick = () => { location.hash = "#ueben"; };
 }

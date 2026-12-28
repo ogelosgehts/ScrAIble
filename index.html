@@ -58,13 +58,14 @@
       <button id="verbinden-nochmal" class="haupt">Erneut versuchen</button>
       <button id="verbinden-scannen">Neu scannen</button>
     </div>
-    <button id="verbinden-ueben">Allein üben</button>
+    <button data-ueben>Allein üben</button>
   </section>
 
   <form id="bank-name" class="blatt" hidden>
     <h1>Wie heißt du?</h1>
     <input id="name-feld" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" aria-label="Dein Name" required>
     <button class="haupt">Mitspielen</button>
+    <button type="button" class="leise" data-ueben>Allein üben</button>
   </form>
 
   <section id="bank-wer" class="blatt" hidden>
@@ -77,6 +78,7 @@
     <div class="wasser" aria-hidden="true"><div id="warten-otter"></div></div>
     <h1 id="warten-titel"></h1>
     <p id="warten-text"></p>
+    <button data-ueben>Allein üben</button>
     <button id="warten-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
   </section>
 
@@ -131,6 +133,7 @@
       <div class="stapel">
         <button id="lobby-starten" class="haupt">Partie starten</button>
         <button id="lobby-allein" hidden>Allein spielen</button>
+        <button id="lobby-ueben">Allein üben</button>
         <button id="lobby-schliessen">Zurück zum Brett</button>
         <button id="lobby-andere" hidden>Neue Partie mit anderen</button>
         <button id="lobby-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
@@ -149,6 +152,7 @@
     <button id="m-seiten">Seiten tauschen</button>
     <button id="m-sichern">Partie sichern</button>
     <button id="m-laden">Partie laden</button>
+    <button id="m-ueben">Allein üben</button>
   </div>
   <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>
   <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
