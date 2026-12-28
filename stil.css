@@ -314,6 +314,9 @@ dialog button { background: #54463A; }
 .urteil p { grid-column: 1 / -1; }
 .urteil button { min-height: 60px; background: var(--feld); color: var(--stein-text); border-color: var(--feld); }
 #ablage-rest > .haupt { grid-column: 1 / -1; grid-row: 1; }
+/* Am Ende ist der Beutel unsichtbar, der zweite Knopf liegt auf seinem Platz. */
+#ablage-rest > .zweit { grid-area: 2 / 1; }
+#ablage:has(.zweit) #beutel { grid-area: 2 / 1; }
 .urteil, #ablage-rest > .haupt { margin-top: 22px; } /* Platz für den Stift, der über ihnen ruht */
 
 /* Kleine iPads quer */

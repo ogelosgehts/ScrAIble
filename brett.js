@@ -470,14 +470,19 @@ function spalteZeichnen(ich, pruefung) {
 function ablageZeichnen() {
   $("#beutel").classList.toggle("weg", stand.phase === "lobby" || stand.phase === "ende");
   beutel.abgleichen(stand.beutel.length);
-  let mitte = null;
+  let mitte = null, zweit = null;
   if (stand.phase === "nachschlagen") {
     const woerter = stand.offen.woerter.map(w => w.wort), eins = woerter.length === 1;
     mitte = el("div", { klasse: "urteil" },
       el("p", {}, `${eins ? "Gilt" : "Gelten"} ${aufzaehlen(woerter)}?`),
       knopf("gilt", eins ? "Gilt" : "Alle gelten"), knopf("giltNicht", eins ? "Gilt nicht" : "Eins gilt nicht"));
-  } else if (stand.phase === "ende" && !auftritt) mitte = knopf("revanche", "Revanche", "haupt");
-  einsetzen($("#ablage-rest"), mitte, knopf("menue", "Menü", "leise"));
+  } else if (stand.phase === "ende" && !auftritt) {
+    // Wer allein gespielt hat, will danach eher in die Lobby als noch einmal gegen sich selbst antreten.
+    const allein = spieltAllein(stand);
+    mitte = allein ? knopf("lobby", "Zur Lobby", "haupt") : knopf("revanche", "Revanche", "haupt");
+    zweit = allein ? knopf("revanche", "Noch mal", "zweit") : knopf("lobby", "Zur Lobby", "zweit");
+  }
+  einsetzen($("#ablage-rest"), mitte, zweit, knopf("menue", "Menü", "leise"));
 }
 
 // ---------- Lobby ----------
@@ -506,6 +511,7 @@ function lobbyZeichnen() {
   $("#lobby-starten").disabled = stand.spieler.length < 2;
   $("#lobby-allein").hidden = !lobby || stand.spieler.length !== 1;
   $("#lobby-schliessen").hidden = lobby;
+  $("#lobby-andere").hidden = lobby || !(spieltAllein(stand) || stand.phase === "ende");
   qrZeichnen(einladung({ raum: stand.raum, vermittler }));
 }
 
@@ -553,6 +559,7 @@ function zeichnen() {
 function bedienungAnschliessen() {
   beiTun($("#ablage"), tun => {
     if (tun === "menue") menueOeffnen();
+    if (tun === "lobby") zurLobby();
     if (tun === "revanche") { neigung.wiederErlauben(); vomIpad("neuePartie"); }
     if ((tun === "gilt" || tun === "giltNicht") && Date.now() >= urteilAb) vomIpad("urteil", { gueltig: tun === "gilt" });
   });
@@ -576,6 +583,11 @@ function bedienungAnschliessen() {
   $("#lobby-allein").onclick = () => { neigung.wiederErlauben(); vomIpad("alleinStarten"); };
   for (const id of ["#lobby-bewegung", "#m-bewegung"]) neigung.erlaubnisKnopf($(id));
   $("#lobby-schliessen").onclick = () => { qrOffen = false; zeichnen(); };
+  $("#lobby-andere").onclick = async () => {
+    if (stand.phase !== "ende" && await fragen("Neue Partie mit anderen?", "Die laufende geht verloren.",
+      [["ja", "Zur Lobby", "haupt"], ["nein", "Abbrechen"]]) !== "ja") return;
+    zurLobby();
+  };
   $("#lobby-teilen").onclick = linkTeilen;
   beiTun($("#lobby-plaetze"), i => vomIpad("platzFreigeben", { person: Number(i) }));
   for (const id of ["#lobby-seiten", "#m-seiten"]) {
@@ -588,9 +600,10 @@ function bedienungAnschliessen() {
   $("#m-neu").onclick = () => { menue.close(); neuFragen(); };
   $("#m-beenden").onclick = async () => {
     menue.close();
-    const wahl = await fragen("Partie beenden?", "Die übrigen Steine werden abgezogen.",
+    const wahl = await fragen("Partie beenden?", spieltAllein(stand) ? "Danach geht es zurück in die Lobby." : "Die übrigen Steine werden abgezogen.",
       [["ja", "Beenden", "haupt"], ["nein", "Weiterspielen"]]);
-    if (wahl === "ja") vomIpad("beenden");
+    if (wahl !== "ja") return;
+    if (spieltAllein(stand)) zurLobby(); else vomIpad("beenden");
   };
   menue.addEventListener("change", e => {
     const name = e.target.dataset.einstellung;
@@ -612,17 +625,24 @@ function menueOeffnen() {
   $("#menue").showModal();
 }
 
+// Leere Lobby im selben Raum: Verbundene Handys bleiben dran und werden neu nach dem Namen gefragt.
+function zurLobby() {
+  const { raum, vermittlerToken, einstellungen } = stand;
+  const neu = neuerStand({ raum, vermittlerToken, einstellungen });
+  buehne.abbrechen();
+  auftritt = null;
+  beutel.loslassen(neu.beutel.length);
+  qrOffen = false;
+  uebernehmen(neu);
+}
+
 async function neuFragen() {
   const [a, b] = stand.spieler;
   const laeuft = stand.phase !== "ende";
   const wahl = await fragen("Neue Partie?", laeuft ? "Die laufende geht verloren." : "",
     [["gleich", spieltAllein(stand) ? "Wieder allein" : `Mit ${a.name} und ${b.name}`, "haupt"], ["andere", "Mit anderen Personen"], ["nein", "Abbrechen"]]);
-  if (wahl === "gleich") vomIpad("neuePartie");
-  if (wahl === "andere") {
-    const { raum, vermittlerToken, einstellungen } = stand;
-    uebernehmen(neuerStand({ raum, vermittlerToken, einstellungen }));
-  }
-  if (wahl === "gleich" || wahl === "andere") { qrOffen = false; zeichnen(); }
+  if (wahl === "andere") zurLobby();
+  if (wahl === "gleich") { vomIpad("neuePartie"); qrOffen = false; zeichnen(); }
 }
 
 async function linkTeilen() {
