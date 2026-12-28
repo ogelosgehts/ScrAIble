@@ -5,7 +5,7 @@ import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, rechnung
 import { brettseite, einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, skriptLaden, steinBild, schriftzug, ruhig,
-  steineText, aufzaehlen
+  steineText, aufzaehlen, otterBild
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
@@ -76,7 +76,9 @@ function starten() {
   navigator.storage?.persist?.().catch(() => {});
 
   $("#brettseite").hidden = false;
-  schriftzug($("#lobby-schriftzug"));
+  // Zwischen zwei Wellen aus Filz schwimmen die beiden Otter, siehe lobbyZeichnen().
+  schriftzug($("#lobby-schriftzug"), el("div", { klasse: "teich", "aria-hidden": "true" }, otterBild("teich-hinten", "hinten"),
+    el("div", { klasse: "paar" }, el("i", { klasse: "links" }), el("i", { klasse: "rechts" })), otterBild("teich", "vorn")));
   brettAufbauen();
   zettel.aufbauen();
   bedienungAnschliessen();
@@ -451,7 +453,7 @@ function spalteZeichnen(ich, pruefung) {
   einsetzen(zettel.beschriften(platz, { name: du.name, dran: dran || vorn, punkte: du.punkte }), ...zeilen);
   if (auftritt) return;
   zettel.vormerken(platz, dran && stand.phase === "legen" && pruefung.gueltig ? pruefung.punkte : null);
-  zettel.schreiben(platz, rechnungVon(stand, ich));
+  zettel.schreiben(platz, rechnungVon(stand, ich), vorn);
 }
 
 function ablageZeichnen() {
@@ -490,6 +492,8 @@ function lobbyZeichnen() {
       verbunden(i) ? null : el("span", {}, "nicht verbunden"),
       lobby ? el("button", { klasse: "leise", type: "button", "data-tun": String(i), "aria-label": `${p.name} entfernen` }, "Entfernen") : null);
   }));
+  // Jedes verbundene Handy bringt einen Otter mit. Sind beide da, halten sie sich an der Pfote.
+  platzfolge().forEach((i, platz) => $(platz ? ".teich .rechts" : ".teich .links").classList.toggle("da", verbunden(i)));
   $("#lobby-seiten").hidden = !lobby || stand.spieler.length < 2;
   $("#lobby-verbindung").hidden = bereit;
   $("#lobby-verbindung").textContent = vermittlerStatus === "gestoert" ? "Keine Verbindung. Hat das iPad Internet?" : "Einen Moment …";

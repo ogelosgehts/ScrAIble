@@ -25,6 +25,8 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 
 **Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis: „Steine aufs Kippen reagieren lassen“ antippen, in der Lobby oder im Menü. Wer es ruhiger mag, nimmt im Menü den Haken bei „Steine liegen locker und verrutschen“ weg.
 
+**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. In der Lobby bringt jedes verbundene Handy einen mit, zu zweit halten sie sich im Wasser an der Pfote. Er schläft auf dem Handy, solange noch jemand fehlt, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel und wird am Ende unter die höchste Punktzahl gekritzelt.
+
 **Allein spielen:** Ist niemand da, reicht ein Handy. Es verbindet sich wie immer, dann auf dem iPad „Allein spielen“ antippen. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die leere Lobby.
 
 ## Dateien
@@ -43,6 +45,7 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf und Punktezettel |
 | `bilder/` | Holz, Papier und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py` |
+| `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt. Der gekritzelte Otter steht als Striche in `zettel.js` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
 
 Es gibt keinen Build-Schritt. Lokal starten: `python3 -m http.server`, dann `http://localhost:8000` öffnen.

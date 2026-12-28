@@ -3,7 +3,7 @@
 // Reine Anzeige, wie viele wirklich drin sind, weiß der Spielstand.
 
 import { ANZAHL_STEINE } from "./regeln.js";
-import { $, el, ruhig, steineText } from "./hilfen.js";
+import { $, el, otterBild, ruhig, steineText } from "./hilfen.js";
 import * as ton from "./ton.js";
 
 const VOLL = ANZAHL_STEINE, TAKT = 75; // TAKT wie beim Ausschütten in baenkchen.js
@@ -54,10 +54,13 @@ function bauen() {
   const koerper = teil("g", { class: "koerper" }, ...sack, falten, kragen);
   const svg = teil("svg", { viewBox: "0 0 72 64", "aria-hidden": "true" }, stoff("sack", 34, 64), schatten, koerper);
   const bild = el("span", { klasse: "sackbild" }), zahl = el("b", {});
-  bild.append(svg);
+  // Ist der letzte Stein gezogen, schaut ein Otter heraus. Bis sein Bild da ist, bleibt der leere Beutel zu sehen.
+  const otter = otterBild("beutel");
+  otter.onload = () => $("#beutel").classList.toggle("bewohnt", drin === 0);
+  bild.append(svg, el("span", { klasse: "bewohner" }, otter));
   $("#beutel").replaceChildren(bild, zahl);
   anfassen($("#beutel"));
-  return { svg, sack, falten, kragen, schatten, koerper, bild, zahl };
+  return { svg, sack, falten, kragen, schatten, koerper, bild, zahl, otter };
 }
 
 function zeigen(n) {
@@ -69,6 +72,7 @@ function zeigen(n) {
   teile.kragen.setAttribute("transform", f.kragen);
   teile.schatten.setAttribute("rx", 15 + 17 * Math.min(1, n / VOLL) ** 0.6);
   teile.zahl.textContent = n || "leer";
+  $("#beutel").classList.toggle("bewohnt", n === 0 && teile.otter.naturalWidth > 0);
   $("#beutel").setAttribute("aria-label", n ? `${steineText(n)} im Beutel` : "Beutel leer");
   return f;
 }
@@ -91,7 +95,7 @@ function schwingen(jetzt) {
     feder[achse] += feder[v] * dt;
   }
   const { x, y } = feder;
-  teile.koerper.style.transform = `translateX(${(x * 3).toFixed(2)}px) skewX(${(-x * 19).toFixed(2)}deg) scale(${(1 - y * 0.14).toFixed(3)}, ${(1 + y * 0.2).toFixed(3)})`;
+  teile.koerper.style.transform = teile.otter.style.transform = `translateX(${(x * 3).toFixed(2)}px) skewX(${(-x * 19).toFixed(2)}deg) scale(${(1 - y * 0.14).toFixed(3)}, ${(1 + y * 0.2).toFixed(3)})`;
   teile.zahl.style.rotate = `${(5 + x * 13 + feder.vx * 0.9).toFixed(1)}deg`;
   const ruht = !griff && Math.abs(feder.vx) + Math.abs(feder.vy) < 0.02 && Math.abs(zug.x + grund.x - x) + Math.abs(zug.y - y) < 0.004;
   bildLauf = ruht ? 0 : requestAnimationFrame(schwingen);

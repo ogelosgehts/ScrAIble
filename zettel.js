@@ -22,7 +22,22 @@ const ZEICHEN = {
   "+": [58, "M8 57C24 56 39 56 51 55", "M31 35C30 49 30 64 29 78"],
   "-": [58, "M8 57C24 56 39 55 51 55"]
 };
+const OTTER_AB = 5; // Zeilen, darunter würde er die Summe verdrängen
 const HAKEN = "M6 60C12 68 17 78 20 90C26 62 38 34 50 12";
+// Unter der höchsten Punktzahl hat jemand einen Otter hingekritzelt. Strich für Strich, 100 Einheiten hoch.
+const OTTER = [
+  "M55 39.5C50 34.5 46 30 46 25.5C50 20 51.5 15 52 11.5C61 2.5 77 1.5 85 8C93 13 95.5 25 92.5 33C90 39 85 42.5 79.5 43.5",
+  "M49.8 16C43.5 15 43.5 5.5 50.5 6C52.5 6.2 53.6 7.4 54.3 8.8", "M90.5 14.5C96 12.5 99.8 18 96.8 22C95.8 23.4 94.8 23.8 93.8 23.7",
+  "M57.6 20.2L57.9 22.6", "M77.9 24.8L78.1 27.2", "M63.6 25.6C66 24.2 69.6 25 69.6 26.8C68.4 29.2 65 28.8 63.6 25.6Z",
+  "M66.6 28.6C66.4 29.8 66 30.6 65.4 31.2C62.6 32.4 60 31.6 58.8 29.4M65.4 31.2C67.8 34.6 72.6 34.8 74.6 32",
+  "M42.6 45.6C36.4 37.6 36.6 28.6 32.6 22.6C32.4 19 35 18.6 36 19C36.4 16.4 40 16 41 18.6C43.6 18.6 43 23.6 46 25.4",
+  "M46.6 41.4C45.2 48 34 48.4 30.4 59.6",
+  "M92 37.2C95 36.6 96 33.4 99.6 32.6C102.4 31.4 105.2 32.8 105 35.2C107.6 35.6 108 38.6 106.6 40.4C100.6 45 97.4 52.4 84.4 58",
+  "M84.4 58C81.4 70.4 77 78.4 71 83.2C62 90 52 91.4 40 88.2", "M40 88.2C31 94.6 22 97.4 15.6 96C6 94 3 90.4 3 87.2C5 82.6 14 86.6 20.4 84.2C23.4 83 25.2 81.6 26.6 79.4",
+  "M24.2 65C23.2 57.6 21.4 55.4 17.4 54.8C12.8 55.4 11.8 59 12.8 62C15 69.4 16.8 75 20.2 75.6C23 75.4 24.4 74.4 25.6 72",
+  "M53 83C50 87 46 86.4 43.6 83C44.8 76 46 71 48 67C52 65 57 66.6 58 71C57.6 75 56.4 77.8 54.6 80", "M59 68.4C62 65.4 66 66.4 68.4 71.4",
+  "M83 74.6C86 77 90 74 93 73C96 74 98 76.6 103.6 75.2", "M50 96.4C56 97.2 62 94 66 93.4C70 93.8 73 96.6 78 94.2"
+];
 const TEMPO = 0.85; // Einheiten je Millisekunde
 
 const seite = [null, null]; // je Spalte ihre Elemente, dazu ist: was schon dasteht, vorgemerkt: Punkte oder null
@@ -90,10 +105,13 @@ function handschrift(text, saat, zusatz = []) {
 const durchstrich = (breite, saat) => teil("path", { class: "quer", d: `M-6 ${62 + schief(saat, 5)}C${breite * .3} ${50 + schief(saat, 6, 1)} ${breite * .6} ${56 + schief(saat, 6, 2)} ${breite + 8} ${36 + schief(saat, 5, 3)}` });
 const haken = () => teil("svg", { class: "haken", viewBox: "0 -4 56 108" }, teil("path", { d: HAKEN }));
 
+const otterZeichnung = () => teil("svg", { viewBox: "0 -1 110 101", style: "width:1.18em" }, ...OTTER.map(d => teil("path", { d })));
+
 const alsText = ({ art, wert }) => (wert < 0 ? "-" : art === "posten" ? "+" : "") + Math.abs(wert);
 
 function reihe(zeile, i, platz) {
   const r = el("div", { klasse: `reihe ${zeile.art}` });
+  if (zeile.art === "otter") { r.append(otterZeichnung()); return r; }
   if (zeile.alle) r.append(el("span", { klasse: "notiz" }, "alle 7!"));
   if (zeile.haken) r.append(haken());
   r.append(handschrift(alsText(zeile), i * 7 + platz * 3 + Math.abs(zeile.wert), zeile.weg ? ["weg"] : []));
@@ -224,9 +242,12 @@ async function arbeiten() {
   try { while (await schritt(0) || await schritt(1)); } finally { ablegen(); arbeitet = false; }
 }
 
+const passtOtter = r => r.clientHeight >= OTTER_AB * parseFloat(getComputedStyle(r).getPropertyValue("--zeile"));
+
 // Schreibt so lange, bis die Rechnung auf dem Blatt steht. zeilen: siehe rechnungVon()
-export function schreiben(platz, zeilen) {
-  soll[platz] = zeilen;
+// gewonnen: Danach kommt der Otter darunter, wenn das Blatt hoch genug ist.
+export function schreiben(platz, zeilen, gewonnen = false) {
+  soll[platz] = gewonnen && passtOtter(seite[platz].rechnung) ? [...zeilen, { art: "otter", wert: 0 }] : zeilen;
   if (!arbeitet) arbeit = arbeiten();
 }
 // Erfüllt, sobald der Stift wieder liegt.

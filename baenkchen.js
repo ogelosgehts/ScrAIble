@@ -7,7 +7,7 @@ import { PROTOKOLL } from "./partie.js";
 import { handyseite, einladung, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
-  steineText, punkteText, aufzaehlen, ruhig, schief, ticken, tastfeld
+  steineText, punkteText, aufzaehlen, ruhig, schief, ticken, tastfeld, otterBild
 } from "./hilfen.js";
 import { schuettbeutel } from "./beutel.js";
 import * as neigung from "./neigung.js";
@@ -150,6 +150,8 @@ function zeichnen() {
     $("#verbinden-knoepfe").hidden = !lange;
   }
   if (sicht === "warten" && stand) {
+    // Allein schläft der Otter, zu zweit halten sie sich an der Pfote.
+    einsetzen($("#warten-otter"), otterBild(stand.andere ? "paar" : "tang", stand.andere ? "zuzweit" : ""));
     $("#warten-titel").textContent = `Hallo ${stand.name}`;
     $("#warten-text").textContent = stand.andere
       ? `${stand.andere.name} ist auch da. Startet die Partie auf dem iPad.`
@@ -187,6 +189,7 @@ function spielZeichnen(lange) {
   let neben = [knopf("mischen", "Mischen"), luft(), luft()], haupt = null;
 
   if (!verbunden) {
+    if (lange) lage.push(otterBild("tang", "treibt"));
     titel("Verbinde neu …");
     if (lange) satz(rat());
     if (lange) lage.push(el("button", { type: "button", "data-tun": "neuScannen" }, "Neu scannen"));
@@ -213,6 +216,7 @@ function spielZeichnen(lange) {
     else if (z?.ich && z.geprueft) satz(gilt());
   } else if (s.phase === "nachschlagen") {
     const { woerter } = z;
+    lage.push(otterBild("lupe", "prueft"));
     titel(`${woerter.length === 1 ? "Gilt" : "Gelten"} ${aufzaehlen(woerter.map(w => w.wort))}?`);
     satz(s.allein ? `${s.name} zweifelt den Zug von ${andere} an.` : s.duBistDran ? `Du zweifelst den Zug von ${andere} an.` : `${andere} zweifelt deinen Zug an.`);
     lage.push(el("div", { klasse: "stapel" }, ...woerter.map(w => el("a", {

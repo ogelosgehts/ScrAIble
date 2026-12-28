@@ -145,7 +145,8 @@ export function schief(zahl, weit = 1, salz = 0) {
 }
 
 // Der Name des Spiels als zwei gekreuzte Wörter aus Steinen: WORT quer, OTTER senkrecht. Beide teilen sich das O.
-export function schriftzug(ziel) {
+// dazu: was in die freie Ecke rechts unten kommt
+export function schriftzug(ziel, dazu = null) {
   // Buchstabe, Punkte, Zeile, Spalte. Gelegt wird in dieser Reihenfolge.
   const zeichen = [["W", 3, 1, 1], ["O", 2, 1, 2], ["R", 1, 1, 3], ["T", 1, 1, 4], ["T", 1, 2, 2], ["T", 1, 3, 2], ["E", 1, 4, 2], ["R", 1, 5, 2]];
   ziel.setAttribute("aria-label", "Wortotter");
@@ -154,5 +155,8 @@ export function schriftzug(ziel) {
     s.style.cssText += `;grid-area:${zeile}/${spalte};--nr:${nr};rotate:${schief(nr + 1, 1.6)}deg`;
     s.setAttribute("aria-hidden", "true");
     return s;
-  }));
+  }), ...dazu ? [dazu] : []);
 }
+
+// Der Otter aus Filz. Reine Zierde, deshalb ohne Beschreibung für Vorleseprogramme.
+export const otterBild = (name, klasse = "") => el("img", { klasse: `otter ${klasse}`, src: `bilder/otter/${name}.webp`, alt: "", draggable: "false" });

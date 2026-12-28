@@ -1,13 +1,17 @@
 // Startseite auf dem Handy. Eine App vom Home-Bildschirm teilt sich keinen Speicher mit Safari
 // und ein QR-Scan der Kamera landet immer im Browser. Deshalb kann die App selbst scannen.
 
-import { $, istApp, istIOS, melden, schriftzug, skriptLaden } from "./hilfen.js";
+import { $, istApp, istIOS, melden, otterBild, ruhig, schriftzug, skriptLaden } from "./hilfen.js";
 import { einladungLesen } from "./verbindung.js";
 import { bankStarten } from "./baenkchen.js";
 
 export function startseite(letzte) {
   $("#start").hidden = false;
-  schriftzug($("#start .schriftzug"));
+  const otter = otterBild("stein", "lehnt");
+  otter.onclick = () => {
+    if (!ruhig()) otter.animate([0, -7, 6, -4, 2, 0].map(grad => ({ rotate: `${grad}deg` })), { duration: 620, easing: "ease-in-out" });
+  };
+  schriftzug($("#start .schriftzug"), otter);
   $("#start-installieren").hidden = istApp || !istIOS;
   $("#start-weiter").hidden = !letzte;
   $("#start-weiter").onclick = () => beitreten(letzte);
