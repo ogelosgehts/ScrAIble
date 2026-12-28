@@ -1,14 +1,15 @@
-// Ein Turnierzug: selbst legen, mit dem besten vergleichen, weiter. Die Auswertung steht in aufgabe.js.
+// Ein Turnierzug: selbst legen, weitersuchen, so oft man will, auflösen. Die Auswertung steht in aufgabe.js.
 // Das Brett sieht aus wie das auf dem iPad, zeigt aber nur an und meldet Tipps.
 
 import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, feldName, feldPos, naechstesFreiesFeld, mischen, umlegen } from "./regeln.js";
-import { brettVon, pruefen, urteil, endstand, platzUnter, schluessel, gegend, woerterDurch } from "./aufgabe.js";
+import { THEMEN, brettVon, pruefen, urteil, rueckmeldung, warumFrage, endstand, platzUnter, schluessel, gegend, woerterDurch } from "./aufgabe.js";
 import { $, el, ruhig, ticken, tastfeld, punkteText, aufzaehlen } from "./hilfen.js";
 import { knopf, stein, titel, wortImText } from "./uebteile.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import * as woerterbuch from "./woerterbuch.js";
 import * as ton from "./ton.js";
 
+const TIPPS = 3;        // Punkte, Denkanstoß, Gegend. Danach heißt der Knopf „Auflösen“.
 const ZIEHEN_AB = 10; // ab so vielen Pixeln wird ein Stein verschoben statt gelegt
 
 // Kleinbuchstabe oder "_" ist ein Joker, wie in daten/aufgaben.js.
@@ -46,12 +47,17 @@ const lageText = m => m.th === "endspiel"
 // "A, B und C", jedes Wort zum Antippen
 const antippbar = (woerter, tun) => woerter.flatMap((w, i) => [...(i ? [i === woerter.length - 1 ? " und " : ", "] : []), wortImText(w, tun)]);
 
-// geloest(nr): der Zug war gut. weiter(): nächste Aufgabe. teilen(nr, punkte): den eigenen Zug verschicken.
+// geloest(nr): der Zug war gut. aufgeloest(nr): Die Lösung war zu sehen. weiter(): nächste Aufgabe.
+// teilen(punkte): den eigenen Zug verschicken, dazu den ersten Versuch. vorEinerWoche(): nur beim Zug des Tages
 export function zug(z, m, mehr) {
-  const { geloest, weiter, teilen } = mehr;
+  const { geloest, aufgeloest, weiter, teilen, vorEinerWoche } = mehr;
   const nochDa = z.beginnen(), belegt = brettVon(m.brett), brett = brettBauen(m.brett, feldTippen);
   let gelegt = [];      // { platz, feld, b } in der Reihenfolge des Legens
   let marke = null, satz = null, tipps = 0, zu = false;
+  const versuche = [];  // jeder andere gelegte Zug: { gelegt, punkte, platz, gut }
+  let du = null;        // der Versuch, der neben der Lösung stehen wird: der letzte, aber ein guter bleibt
+  let aufgedeckt = false; // Die Lösung liegt da. Auflösen geht auch, während noch nachgeschlagen wird.
+  let antwort = null;   // die Rückmeldung, solange sie dasteht. Wer etwas anfasst, sucht weiter.
   let liegt = new Map(Object.entries(belegt).map(([feld, s]) => [feld, s.buchstabe])); // was sich nachschlagen lässt: Feld → Buchstabe
 
   woerterbuch.laden().catch(() => {}); // schon mal holen, gebraucht wird es erst beim Legen
@@ -64,6 +70,7 @@ export function zug(z, m, mehr) {
   const links = knopf("Mischen", () => gelegt.length || marke ? zurueckholen() : durchmischen());
   const hilfe = knopf("Tipp", tippGeben);
   const legen = knopf("Legen", festlegen, { klasse: "haupt" });
+  const knoepfe = el("div", { klasse: "u-knoepfe" }, links, hilfe, legen);
   const beschriften = (k, text) => { k.firstChild.textContent = text; };
 
   function wortTippen(feld) {
@@ -77,6 +84,7 @@ export function zug(z, m, mehr) {
     if (liegt.has(feld)) return wortTippen(feld);
     z.zuklappen();
     if (zu) return;
+    if (antwort) weiterSuchen();
     const schonDa = gelegt.findIndex(g => g.feld === feld), senkrecht = marke?.senkrecht ?? false;
     satz = null;
     ticken();
@@ -88,6 +96,7 @@ export function zug(z, m, mehr) {
   async function steinTippen(platz, zeichen) {
     if (zu || gelegt.some(g => g.platz === platz)) return;
     ticken();
+    if (antwort) weiterSuchen();
     if (!marke) { satz = "Tippe zuerst auf ein Feld."; return zeichnen(); }
     let b = zeichen;
     if (zeichen === "_") {
@@ -103,6 +112,7 @@ export function zug(z, m, mehr) {
   }
 
   function zurueckholen() {
+    if (zu) return;
     gelegt = [];
     marke = satz = null;
     zeichnen();
@@ -190,13 +200,16 @@ export function zug(z, m, mehr) {
   }, true);
 
   function tippGeben() {
+    if (tipps === TIPPS) return aufloesen();
+    if (zu) return;
     tipps++;
     if (tipps === 1) satz = m.teuer ? `Der teuerste Zug bringt ${punkteText(m.teuer.p)} und verliert.`
       : m.gier ? `Für ${punkteText(m.gier.p)} gibt es einen Zug. Aber was bleibt dir dann?` : `Der beste Zug bringt ${punkteText(m.p)}.`;
-    else if (tipps === 2) {
+    else if (tipps === 2) satz = THEMEN[m.th][2];
+    else {
       brett.flaeche.append(rechteck("u-gegend", gegend(m)));
       satz = "Schau in diese Gegend.";
-    } else return aufloesen(null);
+    }
     zeichnen();
   }
 
@@ -207,14 +220,15 @@ export function zug(z, m, mehr) {
     brett.zeichnen(new Map(gelegt.map(g => [g.feld, g.b])), marke);
     plaetze.forEach((platz, i) => { const weg = gelegt.some(g => g.platz === i); platz.disabled = weg; platz.classList.toggle("weg", weg); });
     beschriften(links, gelegt.length || marke ? "Zurückholen" : "Mischen");
-    beschriften(hilfe, tipps < 2 ? "Tipp" : "Auflösen");
+    beschriften(hilfe, tipps < TIPPS ? "Tipp" : "Auflösen");
     legen.disabled = zu || !p?.gueltig;
+    if (antwort) return z.zeigen({ oben: titel(antwort.kopf, antwort.satz) });
     const text = satz ?? (p ? p.gueltig ? `${p.woerter.map(w => w.wort).join(", ")}: ${punkteText(p.punkte)}` : p.grund
       : marke && m.th !== "endspiel" ? "Noch ein Tipp aufs Feld dreht den Pfeil." : lageText(m));
     z.zeigen({ oben: titel(m.th === "endspiel" ? "Der Beutel ist leer" : "Was legst du?", text) });
   }
 
-  // ---------- Vergleichen ----------
+  // ---------- Rückmeldung ----------
 
   async function festlegen() {
     if (zu) return;
@@ -229,29 +243,49 @@ export function zug(z, m, mehr) {
       if (!ungueltig.length) alle = await woerterbuch.zuege(m.brett, m.bank);
     } catch {
       clearTimeout(warten);
-      if (!nochDa()) return;
+      if (!nochDa() || aufgedeckt) return;
       zu = false;
       satz = "Das Wörterbuch lädt gerade nicht. Auflösen geht trotzdem.";
-      tipps = Math.max(tipps, 2);
+      tipps = TIPPS;
       return zeichnen();
     }
     clearTimeout(warten);
-    if (!nochDa()) return;
+    if (!nochDa() || aufgedeckt) return;
     if (ungueltig.length) {
       zu = false;
       satz = [...antippbar(ungueltig, z.nachschlagen), ` ${ungueltig.length > 1 ? "stehen" : "steht"} nicht im Wörterbuch.`];
       return zeichnen();
     }
-    aufloesen({ gelegt: mein, punkte, platz: platzUnter(alle, punkte) });
+    const platz = platzUnter(alle, punkte), r = rueckmeldung(m, mein, platz), gleich = v => [...v.gelegt].sort().join() === [...mein].sort().join();
+    let versuch = versuche.find(gleich); // Derselbe Zug noch einmal ist kein neuer Versuch.
+    if (!versuch) versuche.push(versuch = { gelegt: mein, punkte, platz, gut: r.gut });
+    if (r.gut || !du?.gut) du = versuch;
+    if (r.gut) { geloest(m.nr); ton.klopfen(0.8); }
+    if (r.art === "genau") return aufloesen();
+    zu = false;
+    satz = null;
+    antwort = r;
+    // Die Plätze der Knöpfe bleiben gleich, nur der wichtigere wechselt.
+    const lieberAufloesen = r.gut || versuche.filter(v => !v.gut).length > 1;
+    z.zeigen({ unten: [bank, el("div", { klasse: "u-knoepfe" },
+      knopf("Auflösen", aufloesen, { klasse: lieberAufloesen ? "haupt" : "" }),
+      knopf("Weiter suchen", () => { weiterSuchen(); zeichnen(); }, { klasse: lieberAufloesen ? "" : "haupt" }))] });
+    zeichnen();
   }
 
-  // du: { gelegt, punkte, platz } oder null, wenn ohne eigenen Zug aufgelöst wird
-  function aufloesen(du) {
-    zu = true;
-    marke = null;
+  function weiterSuchen() {
+    antwort = null;
+    z.zeigen({ unten: [bank, knoepfe] });
+  }
+
+  // ---------- Auflösen ----------
+
+  function aufloesen() {
+    zu = aufgedeckt = true;
+    marke = antwort = null;
+    aufgeloest(m.nr);
     brett.flaeche.querySelector(".u-gegend")?.remove();
     const u = du && urteil(m, du.gelegt), loesung = m.ent.split(","), teuerster = m.gier ?? m.teuer;
-    if (u?.gut) geloest(m.nr);
     const reihen = [[u?.genau ? "Du" : "Lösung", loesung]];
     if (du && !u.genau) reihen.unshift(["Du", du.gelegt]);
     if (teuerster && !(du && schluessel(du.gelegt) === schluessel(teuerster.ent.split(",")))) reihen.push(["Teuerster", teuerster.ent.split(",")]);
@@ -272,20 +306,24 @@ export function zug(z, m, mehr) {
       brett.zeichnen(neu, null);
       liegt = new Map([...Object.entries(belegt).map(([feld, s]) => [feld, s.buchstabe]), ...neu]);
       vergleich.childNodes.forEach((k, i) => k.setAttribute("aria-pressed", String(i === an)));
-      z.zeigen({ oben: [...titel(kopf), el("p", { klasse: "u-rechnung" }, ...p.woerter.flatMap((w, i) => [i ? " · " : "", wortImText(w.wort, z.nachschlagen), ` ${w.punkte}`]), p.extra ? ` · alle ${BAENKCHEN} Steine ${p.extra}` : ""), el("p", {}, m.satz + danach)] });
+      z.zeigen({ oben: [...titel(kopf), el("p", { klasse: "u-rechnung" }, reihen.length > 1 ? `${reihen[an][0]}: ` : "", ...p.woerter.flatMap((w, i) => [i ? " · " : "", wortImText(w.wort, z.nachschlagen), ` ${w.punkte}`]), p.extra ? ` · alle ${BAENKCHEN} Steine ${p.extra}` : "")] });
     };
     const vergleich = el("div", { klasse: "u-vergleich" }, ...reihen.map(([wer, gelegt], i) => {
       const p = pruefen(m, gelegt), z = zusatz(gelegt);
       return knopf(el("span", {}, el("small", {}, wer), el("b", {}, p.woerter[0].wort), el("small", {}, [`${p.punkte} P.`, z].filter(Boolean).join(" · "))), () => waehlen(i));
     }));
-    z.zeigen({ unten: [vergleich, el("div", { klasse: "u-knoepfe" },
-      knopf("Noch einmal", () => zug(z, m, mehr)),
-      ...(du ? [knopf("Teilen", () => teilen(m.nr, du.punkte))] : []),
+    // Erst selbst überlegen, dann nachsehen. Die Begründung steht vorher auch für Vorlesehilfen nirgends.
+    const warum = el("div", { klasse: "u-warum", tabindex: "-1" }, el("p", {}, warumFrage(m)), knopf("Warum?", () => {
+      warum.replaceChildren(el("p", {}, el("b", {}, THEMEN[m.th][0]), ` ${m.satz}${danach}`));
+      warum.focus({ preventScroll: true });
+    }));
+    z.zeigen({ unten: [warum, vergleich, el("div", { klasse: "u-knoepfe" },
+      vorEinerWoche ? knopf("Zug von vor einer Woche", vorEinerWoche) : knopf("Noch einmal", () => zug(z, m, mehr)),
+      ...(du ? [knopf("Teilen", () => teilen(du === versuche[0] ? [du.punkte] : [versuche[0].punkte, du.punkte]))] : []),
       knopf("Nächster Zug", weiter, { klasse: "haupt" }))] });
-    waehlen(0);
-    if (u?.gut) ton.klopfen(0.8);
+    waehlen(reihen.findIndex(([, gelegt]) => gelegt === loesung)); // Danach fragt der Satz darunter.
   }
 
-  z.zeigen({ mitte: [brett.bild], unten: [bank, el("div", { klasse: "u-knoepfe" }, links, hilfe, legen)] });
+  z.zeigen({ mitte: [brett.bild], unten: [bank, knoepfe] });
   zeichnen();
 }

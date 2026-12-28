@@ -1,5 +1,7 @@
 // Was beim Üben vom Datum oder vom eigenen Stand abhängt. Reine Funktionen, getestet in tests.js.
 
+import { punkteText } from "./regeln.js";
+
 const tagNummer = datum => Math.round(Date.UTC(datum.getFullYear(), datum.getMonth(), datum.getDate()) / 864e5);
 
 // Zug des Tages: Nur das Datum bestimmt die Nummer, so sehen zwei Handys am selben Tag denselben Zug.
@@ -11,6 +13,17 @@ export function zugDesTages(datum, staffel = STAFFEL) {
   const { anzahl } = staffel.findLast(s => Date.parse(s.ab) / 864e5 <= tag) ?? staffel[0];
   return tag % anzahl + 1;
 }
+
+// Über den Kalendertag statt über Stunden, damit die Zeitumstellung nichts verschiebt.
+export function zugVorEinerWoche(datum, staffel = STAFFEL) {
+  const damals = new Date(datum);
+  damals.setDate(damals.getDate() - 7);
+  return zugDesTages(damals, staffel);
+}
+
+// Verrät keine Wörter. tag: Datum, wenn es der Zug des Tages war, sonst null. punkte: erster und letzter Versuch, oder nur einer
+export const teilText = (nr, tag, punkte) =>
+  `Zug ${nr}${tag ? ` vom ${tag.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}` : ""}: ${punkte.length > 1 ? `erst ${punkte[0]}, dann ` : ""}${punkteText(punkte.at(-1))}`;
 
 // ---------- Stand als Text ----------
 

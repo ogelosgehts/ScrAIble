@@ -80,7 +80,13 @@ Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das 
 
 „Üben“ braucht nur ein Gerät und keine Verbindung. Auf dem iPad steht es in der Lobby und nach dem Ende der Partie im Menü. Auf dem Handy steht es auf der Startseite, beim Verbinden, beim Warten und nach dem Ende der Partie.
 
-**Züge:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was legst du?“. Feld antippen (erneut: Pfeil dreht), dann die Steine. „Tipp“ hilft in drei Schritten, zuletzt mit der Lösung. Danach stehen der eigene Zug, die Lösung und oft auch der teuerste Zug nebeneinander, mit einer Begründung. Oft ist der teuerste Zug nicht der beste. Der „Zug des Tages“ ist für alle derselbe und lässt sich teilen, ohne die Lösung zu verraten.
+**Züge:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was legst du?“. Feld antippen (erneut: Pfeil dreht), dann die Steine. Oft ist der teuerste Zug nicht der beste.
+
+1. **Legen:** Ist es nicht der beste Zug, stehen erst nur Punkte, Platz und manchmal ein Hinweis da, wie nah er liegt. Die Steine bleiben liegen. „Weiter suchen“ geht, so oft man will, „Auflösen“ steht immer daneben. Fast genauso gut gilt auch als gelöst.
+2. **Tipps:** erst die Punkte, dann ein Denkanstoß, dann die Gegend, dann „Auflösen“.
+3. **Auflösung:** Der eigene Zug, die Lösung und oft auch der teuerste Zug stehen nebeneinander, dazu eine Frage. „Warum?“ zeigt Thema und Begründung. Wer die Lösung gesehen hat und denselben Zug gleich noch einmal legt, löst ihn damit nicht mehr.
+
+Der „Zug des Tages“ ist für alle derselbe und lässt sich teilen, ohne die Lösung zu verraten. Danach gibt es den „Zug von vor einer Woche“, auch der ist für alle gleich.
 
 **Kurze Wörter:** Alle 78 gültigen Wörter aus zwei Buchstaben, in fünf Übungen und als Tafel. Was zuletzt falsch war, kommt zuerst wieder dran.
 
@@ -112,7 +118,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`), Tafel, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `uebteile.js` | Oberfläche für einen Turnierzug und für die fünf Übungen, gemeinsame Teile |
-| `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
+| `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, Rückmeldung und Denkanstöße, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
 | `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph und unsere Korrekturen an der Wortliste |

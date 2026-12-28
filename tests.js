@@ -9,9 +9,9 @@ import { DAZU, WEG } from "./daten/ausnahmen.js";
 import { AUFGABEN } from "./daten/aufgaben.js";
 import { BEDEUTUNGEN } from "./daten/bedeutungen.js";
 import { ZWEIER, UNGEWOHNT, GRUPPEN, TAFEL, FALSCHE, gilt } from "./daten/zweier.js";
-import { THEMEN, brettVon, entwurfVon, pruefen, rest, schluessel, urteil, endstand, platzUnter, woerterDurch } from "./aufgabe.js";
+import { THEMEN, brettVon, entwurfVon, pruefen, rest, schluessel, urteil, rueckmeldung, warumFrage, endstand, platzUnter, woerterDurch } from "./aufgabe.js";
 import { WOERTER, mauerAufgabe, luecke, stapel } from "./kurzaufgaben.js";
-import { standText, standLesen, zugDesTages } from "./uebstand.js";
+import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
 import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as post from "./post.js";
@@ -1081,7 +1081,7 @@ test("Übungszüge", "die Lösung ist der teuerste Zug, außer wo weniger mehr i
   gleich(m.max === m.p, !m.gier && !m.teuer);
 }));
 test("Übungszüge", "Lösung zählt, teuerster Zug bei „Weniger ist mehr“ und Endspiel nicht", () => jeAufgabe((m, loesung) => {
-  gleich(urteil(m, loesung), { genau: true, gut: true, kopf: "Gefunden" });
+  gleich(urteil(m, loesung), { art: "genau", genau: true, gut: true, kopf: "Gefunden" });
   if (m.gier ?? m.teuer) gleich(urteil(m, (m.gier ?? m.teuer).ent.split(",")).gut, false);
   if (m.th === "endspiel") ja(endstand(m, loesung) > 0 && endstand(m, m.teuer.ent.split(",")) < 0, "Endstand");
 }));
@@ -1094,6 +1094,68 @@ test("Übungszüge", "ein Zug ohne Rechnung wird nicht schlechtgeredet", () => {
   const m = AUFGABEN[8], e = ["A1C"];
   gleich(endstand(m, e), null);
 });
+
+// ---------- Allein üben: Rückmeldung vor der Lösung ----------
+
+const melde = (m, gelegt, platz = 5) => rueckmeldung(m, gelegt, platz);
+const WORT_STIMMT = "Das Wort stimmt, die Stelle noch nicht.", STELLE_STIMMT = "Die Stelle stimmt schon.";
+// Alle Züge je Aufgabe, einmal gerechnet
+const alleJe = new Map();
+const alleZuege = m => alleJe.get(m) ?? alleJe.set(m, zugliste(GRAPH, m.brett, m.bank)).get(m);
+
+test("Rückmeldung", "die Lösung ist gefunden, der teuerste Zug nicht das Ende", () => jeAufgabe((m, loesung) => {
+  gleich([melde(m, loesung).art, melde(m, loesung).gut], ["genau", true]);
+  const teurer = m.gier ?? m.teuer;
+  if (!teurer) return;
+  const e = melde(m, teurer.ent.split(","), 1);
+  gleich(e.gut, false);
+  if (m.gier) gleich([e.art, e.kopf], ["teuerster", "Mehr Punkte bringt kein Zug"]);
+  else gleich([e.art, e.satz], ["verliert", `${pruefen(m, teurer.ent.split(",")).woerter[0].wort}: ${r.punkteText(teurer.p)}. Damit verlierst du um ${r.punkteText(-endstand(m, teurer.ent.split(",")))}.`]);
+}));
+test("Rückmeldung", "HÖRBAR: Punkte, Platz und Nähe", () => {
+  const m = AUFGABEN[33], hoerbar = alleZuege(m).find(z => z.punkte === 36 && pruefen(m, z.gelegt).woerter[0].wort === "HÖRBAR").gelegt;
+  gleich(melde(m, hoerbar, platzUnter(alleZuege(m), 36)), { art: "vielMehr", gut: false, kopf: "Da liegt viel mehr", satz: `HÖRBAR: 36 Punkte, Platz 5. ${STELLE_STIMMT}` });
+});
+test("Rückmeldung", "sagt, wie nah man ist, und verrät das Lösungswort nie", () => {
+  let woerter = 0, stellen = 0;
+  jeAufgabe((m, loesung) => {
+    const wort = pruefen(m, loesung).woerter[0].wort, felder = new Set(loesung.map(g => g.slice(0, -1)));
+    for (const { gelegt } of alleZuege(m).slice(0, 150)) {
+      if (schluessel(gelegt) === schluessel(loesung)) continue;
+      const { kopf, satz } = melde(m, gelegt), istWort = pruefen(m, gelegt).woerter[0].wort === wort;
+      const istStelle = !istWort && gelegt.filter(g => felder.has(g.slice(0, -1))).length >= loesung.length / 2, still = m.th === "endspiel";
+      if (satz.includes(WORT_STIMMT) !== (istWort && !still) || satz.includes(STELLE_STIMMT) !== (istStelle && !still)) throw new Error(`${gelegt}: ${satz}`);
+      if (!istWort && `${kopf} ${satz}`.toUpperCase().split(/[^A-ZÄÖÜ]+/).includes(wort)) throw new Error(`verrät ${wort}: ${satz}`);
+      if (istWort) woerter++;
+      if (istStelle) stellen++;
+    }
+  });
+  ja(woerter > 50 && stellen > 400, `nur ${woerter} und ${stellen} Fälle`);
+});
+test("Rückmeldung", "nur der Joker steckt falsch", () => {
+  const r = melde(AUFGABEN[1], ["L8k", "L9Ü", "L11Z", "L12E"]);
+  gleich([r.gut, r.satz.endsWith("Wort und Stelle stimmen, nur der Joker nicht.")], [false, true]);
+});
+test("Rückmeldung", "Endspiel: gewinnen, verlieren, unentschieden, nicht durchgerechnet", () => jeAufgabe((m, loesung) => {
+  if (m.th !== "endspiel") return;
+  for (const { gelegt } of alleZuege(m)) {
+    const ende = endstand(m, gelegt), r = melde(m, gelegt);
+    if (schluessel(gelegt) !== schluessel(loesung)) gleich([r.art, r.gut], ende > 0 ? ["gewinnt", true] : [ende ? "verliert" : "remis", false], gelegt.join());
+  }
+  const andere = alleZuege(m).find(z => schluessel(z.gelegt) !== schluessel(loesung)).gelegt, r = melde({ ...m, werte: {} }, andere);
+  gleich([r.art, r.gut, r.satz.endsWith(". Diesen Zug haben wir nicht durchgerechnet.")], ["offen", false, true]);
+}));
+test("Rückmeldung", "kein Denkanstoß enthält das Lösungswort", () => jeAufgabe((m, loesung) => {
+  const anstoss = THEMEN[m.th][2];
+  ja(anstoss, "kein Denkanstoß");
+  ja(!anstoss.toUpperCase().split(/[^A-ZÄÖÜ]+/).includes(pruefen(m, loesung).woerter[0].wort), anstoss);
+}));
+test("Rückmeldung", "die Frage unter der Lösung", () => {
+  gleich(warumFrage(AUFGABEN[24]), "KUX bringt 6 Punkte mehr. Warum ist PINK trotzdem besser?");
+  gleich(warumFrage(AUFGABEN[33]), "Was macht diesen Zug so gut?");
+  jeAufgabe(m => gleich(warumFrage(m).startsWith("Was macht"), !m.gier && !m.teuer));
+});
+
 test("Übungszüge", "Platz unter allen Zügen", () => {
   const z = (punkte, ...gelegt) => ({ punkte, gelegt });
   gleich(platzUnter([z(9, "A1E"), z(7, "A1e"), z(7, "B1E"), z(5, "C1E")], 5), 3);
@@ -1157,6 +1219,23 @@ test("Zug des Tages", "neue Züge zählen erst ab ihrem Stichtag", () => {
   const staffel = [{ ab: "2026-01-01", anzahl: 76 }, { ab: "2027-06-01", anzahl: 100 }], davor = new Date(2027, 4, 31), danach = new Date(2027, 5, 1);
   gleich(zugDesTages(davor, staffel), zugDesTages(davor));
   gleich(zugDesTages(danach, staffel), Date.UTC(2027, 5, 1) / 864e5 % 100 + 1);
+});
+
+test("Zug des Tages", "vor einer Woche: über Jahreswechsel, Zeitumstellung und Stichtag", () => {
+  const staffel = [{ ab: "2026-01-01", anzahl: 76 }, { ab: "2027-06-01", anzahl: 100 }];
+  for (const [jahr, monat, tag] of [[2027, 0, 3], [2027, 2, 28], [2027, 3, 3], [2027, 9, 31], [2027, 10, 6], [2028, 2, 1], [2027, 5, 1], [2027, 5, 7], [2027, 5, 8]]) {
+    const damals = zugDesTages(new Date(jahr, monat, tag - 7, 12), staffel);
+    for (const uhr of [[0, 0], [2, 30], [12, 0], [23, 59]]) gleich(zugVorEinerWoche(new Date(jahr, monat, tag, ...uhr), staffel), damals, `${tag}.${monat + 1}.${jahr}`);
+  }
+  const heute = new Date(2027, 0, 3), vorher = heute.getTime();
+  zugVorEinerWoche(heute);
+  gleich(heute.getTime(), vorher, "Das Datum bleibt, wie es ist");
+});
+test("Zug des Tages", "der geteilte Text", () => {
+  const tag = new Date(2026, 10, 24);
+  gleich(teilText(34, tag, [36, 92]), "Zug 34 vom 24. November: erst 36, dann 92 Punkte");
+  gleich(teilText(34, tag, [92]), "Zug 34 vom 24. November: 92 Punkte");
+  gleich(teilText(12, null, [1]), "Zug 12: 1 Punkt");
 });
 
 // ---------- Offline-Start ----------

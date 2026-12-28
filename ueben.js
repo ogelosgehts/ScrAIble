@@ -7,8 +7,8 @@ import { THEMEN } from "./aufgabe.js";
 import { ARTEN } from "./kurz.js";
 import { stapel, eins } from "./kurzaufgaben.js";
 import { zug } from "./zug.js";
-import { standText, standLesen, zugDesTages } from "./uebstand.js";
-import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, punkteText, otterBild } from "./hilfen.js";
+import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
+import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild } from "./hilfen.js";
 import { knopf, wort, imDuden, zonenBauen } from "./uebteile.js";
 
 const PARTIE_GILT_MS = 3 * 3600e3;
@@ -19,6 +19,7 @@ const stand = standLesen(lesen("ueben"), LISTE) ?? { geloest: new Set(), falsch:
 const merken = () => schreiben("ueben", standText(stand, LISTE));
 
 const gesehen = new Set();              // Züge in diesem Besuch
+const verraten = new Set();             // Züge, deren Lösung in diesem Besuch zu sehen war. Sie zählen nicht mehr als gelöst.
 const zahl = { richtig: 0, gesamt: 0 }; // kurze Wörter in diesem Besuch
 let thema = null, art = null;           // null: bunt gemischt
 
@@ -104,10 +105,14 @@ function zugZeigen(nr) {
   if (location.hash !== `#zug-${nr}`) history.replaceState(null, "", `#zug-${nr}`);
   gesehen.add(nr);
   const { z } = rahmen([`Zug ${nr}`, () => zuegeWaehlen(nr)]);
+  // Der Tag gilt vom Öffnen an, auch wenn es beim Suchen Mitternacht wird.
+  const heute = new Date(), tag = nr === zugDesTages(heute) ? heute : null;
   zug(z, AUFGABEN[nr - 1], {
-    geloest(n) { stand.geloest.add(n); merken(); },
+    geloest(n) { if (!verraten.has(n)) { stand.geloest.add(n); merken(); } },
+    aufgeloest: n => verraten.add(n),
     weiter: () => zugZeigen(zufallsZug(nr)),
-    teilen: zugTeilen
+    teilen: punkte => zugTeilen(nr, tag, punkte),
+    vorEinerWoche: tag && (() => zugZeigen(zugVorEinerWoche(tag)))
   });
 }
 
@@ -127,9 +132,8 @@ function zuegeWaehlen(jetzt) {
     knopf("Zufälliger Zug", () => { d.close(); zugZeigen(zufallsZug(jetzt)); }, { klasse: "haupt" }), nummern);
 }
 
-async function zugTeilen(nr, punkte) {
-  const heute = new Date(), tag = nr === zugDesTages(heute) ? ` vom ${heute.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}` : "";
-  const text = `Zug ${nr}${tag}: ${punkteText(punkte)}`, url = `${location.origin}${location.pathname}#zug-${nr}`;
+async function zugTeilen(nr, tag, punkte) {
+  const text = teilText(nr, tag, punkte), url = `${location.origin}${location.pathname}#zug-${nr}`;
   try {
     if (navigator.share) await navigator.share({ text, url });
     else { await navigator.clipboard.writeText(`${text}\n${url}`); meldung("Kopiert"); }

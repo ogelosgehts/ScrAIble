@@ -108,7 +108,7 @@ export function fragen(titel, text, knoepfe, abbruch) {
 
 // ---------- Anzeige ----------
 
-export const punkteText = n => `${n} ${Math.abs(n) === 1 ? "Punkt" : "Punkte"}`;
+export { punkteText } from "./regeln.js";
 export const steineText = n => `${n} ${n === 1 ? "Stein" : "Steine"}`;
 
 // nr: Nummer des Steins. Jeder ist aus einem anderen Stück Holz und behält seine Maserung die ganze Partie.

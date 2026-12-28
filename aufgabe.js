@@ -1,15 +1,16 @@
 // Turnierzüge auswerten: Stellung aufbauen, einen Zug mit dem besten vergleichen. Reine Funktionen, getestet in tests.js.
 // Gelegte Steine stehen überall als Feld und Buchstabe, zum Beispiel "H1D". Ein Kleinbuchstabe ist ein Joker.
 
-import { alleSteine, steinInfo, feldName, feldPos, pruefeEntwurf } from "./regeln.js";
+import { alleSteine, steinInfo, feldName, feldPos, pruefeEntwurf, punkteText } from "./regeln.js";
 
+// Name, was dahintersteckt, und ein Denkanstoß als Tipp. Der Denkanstoß darf kein Lösungswort enthalten.
 export const THEMEN = {
-  mauer: ["Nebeneinander", "Zwei Wörter liegen Seite an Seite, dazwischen lauter Zweier."],
-  doppelt: ["Teurer Stein zählt zweimal", "Y, Q, X, J oder Ö auf einem Prämienfeld, in zwei Richtungen."],
-  rest: ["Weniger ist mehr", "Der teuerste Zug ist nicht der beste. Oft geht es um den Joker."],
-  vorn: ["Davor und dahinter", "Ein liegendes Wort wächst und wird noch einmal bezahlt."],
-  endspiel: ["Endspiel", "Der Beutel ist leer, du kennst die Steine gegenüber."],
-  alle: ["Alle sieben", "Nur mit Wörtern, die man kennt."]
+  mauer: ["Nebeneinander", "Zwei Wörter liegen Seite an Seite, dazwischen lauter Zweier.", "Passt ein Wort direkt neben ein anderes, statt es zu kreuzen?"],
+  doppelt: ["Teurer Stein zählt zweimal", "Y, Q, X, J oder Ö auf einem Prämienfeld, in zwei Richtungen.", "Wo zählt dein teuerster Stein in zwei Richtungen?"],
+  rest: ["Weniger ist mehr", "Der teuerste Zug ist nicht der beste. Oft geht es um den Joker.", "Welche Steine willst du behalten?"],
+  vorn: ["Davor und dahinter", "Ein liegendes Wort wächst und wird noch einmal bezahlt.", "Welches Wort auf dem Brett lässt sich verlängern?"],
+  endspiel: ["Endspiel", "Der Beutel ist leer, du kennst die Steine gegenüber.", "Was legt gegenüber als Nächstes?"],
+  alle: ["Alle sieben", "Nur mit Wörtern, die man kennt.", "Alle sieben Steine gehen weg."]
 };
 
 const istJoker = b => b === "_" || b !== b.toUpperCase();
@@ -48,25 +49,60 @@ export function endstand(m, gelegt) {
 }
 
 // Vergleicht nicht nur, ob es derselbe Zug ist, sondern wie viel fehlt.
-// genau: derselbe Zug. gut: zählt als gelöst.
+// genau: derselbe Zug. gut: zählt als gelöst. kopf: Überschrift der Auflösung, deshalb in der Vergangenheit.
+// art: genau, fast, gewinnt, remis, verliert, offen (nicht durchgerechnet), teuerster, rest (viele Punkte, schwacher Rest), mehr, vielMehr
 export function urteil(m, gelegt) {
   const loesung = m.ent.split(","), { punkte } = pruefen(m, gelegt), behalten = rest(m.bank, gelegt);
   const gleich = (a, b) => schluessel(a) === schluessel(b);
   if (gleich(gelegt, loesung) && punkte === m.p && behalten.sort().join() === rest(m.bank, loesung).sort().join()) {
-    return { genau: true, gut: true, kopf: "Gefunden" };
+    return { art: "genau", genau: true, gut: true, kopf: "Gefunden" };
   }
-  const nein = kopf => ({ genau: false, gut: false, kopf }), ja = kopf => ({ genau: false, gut: true, kopf });
+  const nein = (art, kopf) => ({ art, genau: false, gut: false, kopf }), ja = (art, kopf) => ({ art, genau: false, gut: true, kopf });
   if (m.th === "endspiel") {
     const ende = endstand(m, gelegt);
-    if (ende === null) return nein("Nicht durchgerechnet");
-    return ende > 0 ? ja("Gewinnt auch") : nein(ende ? "Das reicht nicht" : "Nur unentschieden");
+    if (ende === null) return nein("offen", "Nicht durchgerechnet");
+    return ende > 0 ? ja("gewinnt", "Gewinnt auch") : ende ? nein("verliert", "Das reicht nicht") : nein("remis", "Nur unentschieden");
   }
   if (m.gier) {
-    if (punkte + restwert(behalten) >= m.p + restwert(rest(m.bank, loesung)) - 3) return ja("Fast genauso gut");
-    if (gleich(gelegt, m.gier.ent.split(","))) return nein("Der teuerste, nicht der beste");
-    if (punkte >= m.p) return nein("Viele Punkte, schwacher Rest");
-  } else if (punkte >= 0.85 * m.p) return ja("Fast genauso gut");
-  return nein(punkte >= 0.55 * m.p ? "Solide, da lag mehr" : "Da lag viel mehr");
+    if (punkte + restwert(behalten) >= m.p + restwert(rest(m.bank, loesung)) - 3) return ja("fast", "Fast genauso gut");
+    if (punkte >= m.max) return nein("teuerster", "Der teuerste, nicht der beste");
+    if (punkte >= m.p) return nein("rest", "Viele Punkte, schwacher Rest");
+  } else if (punkte >= 0.85 * m.p) return ja("fast", "Fast genauso gut");
+  return punkte >= 0.55 * m.p ? nein("mehr", "Solide, da lag mehr") : nein("vielMehr", "Da lag viel mehr");
+}
+
+// Wie nah ein Zug an der Lösung liegt, ohne sie zu verraten. Beim Endspiel führt das nur in die Irre.
+function naehe(m, gelegt) {
+  if (m.th === "endspiel") return null;
+  const loesung = m.ent.split(","), hauptwort = zug => pruefen(m, zug).woerter[0].wort, felder = new Set(gelegt.map(g => g.slice(0, -1)));
+  if (schluessel(gelegt) === schluessel(loesung)) return "Wort und Stelle stimmen, nur der Joker nicht.";
+  if (hauptwort(gelegt) === hauptwort(loesung)) return "Das Wort stimmt, die Stelle noch nicht.";
+  return loesung.filter(g => felder.has(g.slice(0, -1))).length * 2 >= loesung.length ? "Die Stelle stimmt schon." : null;
+}
+
+// Was nach dem Legen dasteht, solange man noch weitersuchen kann. platz: aus platzUnter()
+export function rueckmeldung(m, gelegt, platz) {
+  const { art, gut } = urteil(m, gelegt), { punkte, woerter } = pruefen(m, gelegt), ende = endstand(m, gelegt);
+  const zug = `${woerter[0].wort}: ${punkteText(punkte)}`, mitPlatz = `${zug}, Platz ${platz}.`;
+  const [kopf, ...saetze] = {
+    genau: ["Gefunden", mitPlatz],
+    fast: ["Fast genauso gut", `${mitPlatz} Gilt als gelöst.`],
+    gewinnt: ["Damit gewinnst du", `${zug}. Gilt als gelöst, aber es geht noch besser.`],
+    remis: ["Das reicht nicht", `${zug}. Damit endet es unentschieden.`],
+    verliert: ["Das reicht nicht", `${zug}. Damit verlierst du um ${punkteText(-ende)}.`],
+    offen: ["Ende offen", `${zug}. Diesen Zug haben wir nicht durchgerechnet.`],
+    teuerster: ["Mehr Punkte bringt kein Zug", `${zug}. Trotzdem gibt es einen besseren.`],
+    rest: ["Es gibt einen besseren", `${mitPlatz} Viele Punkte, aber ein schwacher Rest.`],
+    mehr: ["Da liegt mehr", mitPlatz],
+    vielMehr: ["Da liegt viel mehr", mitPlatz]
+  }[art];
+  return { art, gut, kopf, satz: [...saetze, art !== "genau" && naehe(m, gelegt)].filter(Boolean).join(" ") };
+}
+
+// Die Frage unter der Lösung, bevor die Begründung kommt
+export function warumFrage(m) {
+  const teurer = m.gier ?? m.teuer;
+  return teurer ? `${teurer.wort.toUpperCase()} bringt ${punkteText(teurer.p - m.p)} mehr. Warum ist ${m.wort.toUpperCase()} trotzdem besser?` : "Was macht diesen Zug so gut?";
 }
 
 // Der wievielte unter allen Zügen, wenn nur die Punkte zählen. zuege: Liste aus zugliste()

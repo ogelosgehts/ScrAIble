@@ -227,3 +227,5 @@ export function schlussabrechnung(reste, fertig = null) {
   const alle = werte.reduce((a, b) => a + b, 0);
   return werte.map((wert, i) => (i === fertig ? alle : 0) - wert);
 }
+
+export const punkteText = n => `${n} ${Math.abs(n) === 1 ? "Punkt" : "Punkte"}`;
