@@ -83,7 +83,7 @@ function starten() {
   sichern();
   verbindungStarten();
   zeichnen();
-  neigung.lauschen({ ab: STOSS_AB, kippen: gekippt, stoss: gestossen });
+  neigung.lauschen({ ab: STOSS_AB, ziehen: gezogen, kippen: gekippt, stoss: gestossen });
 
   let versteckt = 0;
   document.addEventListener("visibilitychange", () => {
@@ -238,26 +238,13 @@ async function siegFeiern() {
 
 // ---------- Kippen und Stoßen ----------
 
-const licht = { x: 0, y: 0, zeit: 0 };
+const gekippt = ({ x }) => { if (stand.einstellungen.locker) beutel.kippen({ x }); };
+const gezogen = kraft => { if (stand.einstellungen.locker) lage.ziehen(kraft); };
 
-function gekippt({ x, y }) {
+function gestossen(staerke, richtung) {
   if (!stand.einstellungen.locker) return;
-  // Die Schatten wandern nur in groben Stufen und selten: Jedes Mal wird das ganze Brett neu gezeichnet.
-  const lang = Date.now() - licht.zeit > 350;
-  for (const [achse, n] of [["x", x], ["y", y]]) {
-    if (!lang || Math.abs(n - licht[achse]) < 0.16) continue;
-    licht[achse] = Math.round(Math.max(-0.75, Math.min(0.75, n)) * 4) / 4;
-    licht.zeit = Date.now();
-    $("#brettseite").style.setProperty(`--licht-${achse}`, licht[achse]);
-  }
-  lage.kippen({ x, y });
-  beutel.kippen({ x });
-}
-
-function gestossen(staerke) {
-  if (!stand.einstellungen.locker) return;
-  lage.stossen(staerke);
-  beutel.anstossen((Math.random() - 0.5) * 10 * staerke, 5 * staerke);
+  lage.stossen(staerke, richtung);
+  beutel.anstossen(richtung.x * 8, 4 * staerke);
 }
 
 const vomIpad = (typ, mehr = {}) => {

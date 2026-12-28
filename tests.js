@@ -2,6 +2,7 @@
 
 import * as r from "./regeln.js";
 import * as p from "./partie.js";
+import { steinwelt, neuerStein } from "./physik.js";
 
 const faelle = [];
 const test = (gruppe, name, tun) => faelle.push({ gruppe, name, tun });
@@ -602,6 +603,56 @@ function zufallszug(s, wuerfel) {
   }
   return null;
 }
+
+// ---------- Physik ----------
+
+// Eine Reihe von Steinen auf den Feldern 0, 1, 2 …
+function reihe(...haftungen) {
+  const steine = new Map(haftungen.map((h, i) => [i, neuerStein(h)]));
+  const welt = steinwelt({ steine, nachbarn: i => [[i + 1, "x"]], weit: 0.065, kante: 0.95 });
+  // Rechnet, bis Ruhe ist. Liefert Dauer in ms und alle Stöße.
+  const abwarten = () => {
+    const stoesse = [];
+    for (let n = 1; n <= 240; n++) {
+      const e = welt.weiter(1 / 60);
+      stoesse.push(...e.stoesse.values());
+      if (e.ruht) return { ms: n * 1000 / 60, stoesse };
+    }
+    throw new Error("kommt nicht zur Ruhe");
+  };
+  return { steine, welt, abwarten };
+}
+const ja = (wert, was) => { if (!wert) throw new Error(was); };
+
+test("Physik", "unter der Haftgrenze rührt sich nichts", () => {
+  const { steine, welt } = reihe(0.4, 0.4);
+  for (let n = 0; n < 200; n++) ja(!welt.ziehen({ x: 0.3 + Math.sin(n) * 0.08, y: 0, z: 0.95 }), "geweckt");
+  gleich(steine.get(0).x, 0);
+});
+test("Physik", "stark gekippt: schnell bis an die Kante, ein Stoß, dann Ruhe", () => {
+  const { steine, welt, abwarten } = reihe(0.4);
+  ja(welt.ziehen({ x: 0.6, y: 0, z: 0.8 }), "rutscht nicht");
+  const { ms, stoesse } = abwarten();
+  gleich(steine.get(0).x, 0.065);
+  ja(ms < 350, `braucht ${ms} ms`);
+  ja(stoesse.length >= 1 && stoesse.length <= 2, `${stoesse.length} Stöße`);
+  ja(!welt.ziehen({ x: 0.6, y: 0, z: 0.8 }), "wacht ohne Anlass auf");
+});
+test("Physik", "jeder Stein löst sich für sich", () => {
+  const { steine, welt, abwarten } = reihe(0.5, 0.35);
+  welt.ziehen({ x: 0.4, y: 0, z: 0.92 });
+  abwarten();
+  gleich([steine.get(0).x, steine.get(1).x], [0, 0.065]);
+});
+test("Physik", "Schubs: kurzer Ruck, bleibt liegen und schiebt den Nachbarn", () => {
+  const { steine, welt, abwarten } = reihe(0.4, 0.4);
+  welt.schubsen(0, 1.8, 0);
+  const { ms, stoesse } = abwarten();
+  ja(ms < 250, `braucht ${ms} ms`);
+  ja(stoesse.length > 0, "kein Stoß");
+  ja(steine.get(1).x > 0.002, "Nachbar unberührt");
+  ja(1 + steine.get(1).x - steine.get(0).x >= 0.949, "Steine liegen ineinander");
+});
 
 // ---------- Ausführen ----------
 

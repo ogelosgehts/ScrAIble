@@ -26,9 +26,6 @@
   --papier: #F3EDDC;
   --graphit: #3D3B3A;
   --warnung: #FFB08A;
-  /* Wohin die Schatten fallen. Folgt dem Kippen, siehe brett.js und baenkchen.js. */
-  --licht-x: 0;
-  --licht-y: 0;
   --hand: Handschrift, "Bradley Hand", cursive;
   --rund: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --feder: cubic-bezier(.3, 1.6, .5, 1);
@@ -107,7 +104,8 @@ dialog button { background: #54463A; }
 /* Der Stein ist fast so hell wie das Brett. Was ihn abhebt, sind Maserung, Kante und Schlagschatten. */
 .stein {
   --kante: inset 0 0 0 1px var(--stein-kontur), inset 0 calc(var(--mass) * -.065) 0 var(--stein-schatten);
-  --schatten: calc(var(--mass) * .1 * var(--licht-x)) calc(var(--mass) * (.05 + .1 * var(--licht-y))) calc(var(--mass) * .1) rgb(41 28 12 / .55);
+  /* Dicht an der Kante dunkel, dann schnell weg: So liegt der Stein auf. Ein weicher, weiter Schatten ließe ihn schweben. */
+  --schatten: 0 calc(var(--mass) * .012) calc(var(--mass) * .022) rgb(28 17 6 / .8), calc(var(--mass) * .012) calc(var(--mass) * .035) calc(var(--mass) * .05) rgb(41 28 12 / .4);
   position: relative; display: grid; place-items: center;
   width: 100%; height: 100%;
   border-radius: calc(var(--mass) * .1);
@@ -195,7 +193,7 @@ dialog button { background: #54463A; }
 .stein.letzter { --kante: inset 0 0 0 calc(var(--mass) * .04) var(--rand), inset 0 calc(var(--mass) * -.085) 0 var(--rand); }
 .stein.neu {
   --kante: inset 0 0 0 1px #A98D5A, inset 0 calc(var(--mass) * -.065) 0 #D9C08A;
-  --schatten: 0 0 0 calc(var(--mass) * .03) rgb(41 37 31 / .7), calc(var(--mass) * .16 * var(--licht-x)) calc(var(--mass) * (.12 + .16 * var(--licht-y))) calc(var(--mass) * .2) rgb(41 28 12 / .6);
+  --schatten: 0 0 0 calc(var(--mass) * .03) rgb(41 37 31 / .7), calc(var(--mass) * .015) calc(var(--mass) * .055) calc(var(--mass) * .06) rgb(41 28 12 / .55);
 }
 .stein.neu, .stein.fraglich { background-image: linear-gradient(rgb(255 249 230 / .72) 0 0), url(bilder/stein.webp); background-size: auto, 340px; }
 .stein.fraglich { animation: fraglich 1.3s ease-in-out infinite alternate; }
@@ -454,7 +452,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .in-bewegung #tisch .mulde.ziel { background: rgb(139 118 85 / .3); outline-color: currentColor; }
 .platz { position: relative; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; touch-action: none; perspective: 420px; transition: transform .16s cubic-bezier(.3, 1.3, .5, 1); }
 #bank .platz:active:not(:disabled) { background: none; box-shadow: none; }
-.platz > .wendestein { rotate: calc(var(--schief, 0deg) + var(--schwung, 0deg)); translate: calc(var(--kipp, 0) * var(--zaeh, 1) * 2.6px) 0; transition: transform .42s cubic-bezier(.4, 0, .3, 1.3), translate .14s ease-in, rotate .14s ease-out, scale .14s ease-out; }
+.platz > .wendestein { rotate: calc(var(--schief, 0deg) + var(--schwung, 0deg)); translate: var(--rutsch, 0) 0; transition: transform .42s cubic-bezier(.4, 0, .3, 1.3), rotate .14s ease-out, scale .14s ease-out; }
 .platz .stein { border-radius: 6px; pointer-events: none; }
 .platz .stein i { bottom: 14%; }
 .platz:not(.verdeckt) > .wendestein { transform: rotateY(180deg); }
@@ -468,7 +466,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .in-bewegung .platz:not(.gezogen) { transition: transform .14s ease-out; }
 .platz.gezogen { z-index: 2; transition: none; }
 .platz.gezogen > .wendestein { scale: 1.07; }
-.platz.gezogen .stein { --schatten: calc(12px * var(--licht-x)) 16px 22px rgb(20 10 2 / .5); }
+.platz.gezogen .stein { --schatten: 0 16px 22px rgb(20 10 2 / .5); }
 .platz.abbild { position: fixed; z-index: 6; pointer-events: none; transition: none; }
 .schuettbeutel { position: fixed; z-index: 7; pointer-events: none; transform-origin: 50% 20%; filter: drop-shadow(0 12px 14px rgb(20 10 2 / .45)); }
 .schuettbeutel svg { display: block; width: 100%; overflow: visible; }

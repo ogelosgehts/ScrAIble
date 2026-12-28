@@ -37,11 +37,13 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
 | `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel |
 | `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
-| `neigung.js`, `ton.js` | Kippen und Stöße spüren, errechnete Geräusche. Für alle Geräte |
+| `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
+| `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js`, `start.js` | Handy: Bänkchen, Startseite, QR-Scanner |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf und Punktezettel |
 | `bilder/` | Holz, Papier und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py` |
+| `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
 
 Es gibt keinen Build-Schritt. Lokal starten: `python3 -m http.server`, dann `http://localhost:8000` öffnen.
 
@@ -53,4 +55,4 @@ GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner
 
 ## Fremde Bibliotheken
 
-Liegen fest eingebunden in `lib/`: [PeerJS](https://peerjs.com) 1.5.5 (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT), [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0). Die Handschrift ist [Caveat](https://github.com/googlefonts/caveat) (OFL).
+Liegen fest eingebunden in `lib/`: [PeerJS](https://peerjs.com) 1.5.5 (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT), [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0). Die Geräusche stammen von [freesound.org](https://freesound.org), alle CC0, die Quellen stehen in `klaenge/erzeugen.py`. Die Handschrift ist [Caveat](https://github.com/googlefonts/caveat) (OFL).

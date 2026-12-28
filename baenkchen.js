@@ -11,6 +11,7 @@ import {
 } from "./hilfen.js";
 import { schuettbeutel } from "./beutel.js";
 import * as neigung from "./neigung.js";
+import { steinwelt, neuerStein, antrieb } from "./physik.js";
 import * as ton from "./ton.js";
 
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
@@ -472,7 +473,7 @@ function platzBild(nr, i) {
   const joker = x.buchstabe === "_" && nr === stand.inHand ? stand.inHandBuchstabe : null;
   return el("button", {
     type: "button", klasse: ["platz", gewaehlt && "gewaehlt", zu && "verdeckt"].filter(Boolean).join(" "), "data-stein": nr, "aria-pressed": String(gewaehlt),
-    style: `--schief:${schief(nr, i < BAENKCHEN ? 0.9 : 3.5, i)}deg;--zaeh:${(0.75 + Math.abs(schief(nr, 0.5, 5))).toFixed(2)}`,
+    style: `--schief:${schief(nr, i < BAENKCHEN ? 0.9 : 3.5, i)}deg`,
     "aria-label": zu ? "Verdeckter Stein" : steinText(x)
   }, el("span", { klasse: "wendestein" }, el("span", { klasse: "stein rueckseite", style: `--m:${nr}` }), steinBild(joker ?? x.buchstabe, x.punkte, nr)), tastfeld());
 }
@@ -491,6 +492,7 @@ function reiheZeichnen() {
     if (alt && !stand.steine.some(s => s.stein === Number(alt.dataset.stein))) abheben(alt, i);
     mulden[i].replaceChildren(...neu ? [neu] : []);
   });
+  loseAbgleichen();
   $("#tisch").classList.toggle("benutzt", plaetze.some((nr, i) => nr !== null && i >= BAENKCHEN));
 }
 
@@ -527,26 +529,48 @@ function abheben(platz, i) {
 
 // ---------- Kippen und Schütteln ----------
 
-// Kippt das Handy, rutschen die Steine in der Rille ein Stück zur Seite, und das Licht wandert mit.
-let gekippt = 0;
-function kippen({ x, y }) {
-  if (!stand?.locker || ruhig()) return;
-  const stufe = (n, grob) => Math.round(n * grob) / grob, steine = $("#steine").style;
-  steine.setProperty("--licht-x", stufe(Math.max(-0.8, Math.min(0.8, x)), 10));
-  steine.setProperty("--licht-y", stufe(Math.max(0, Math.min(0.8, y)) * 0.6, 10));
-  const kraft = Math.max(0, Math.abs(x) - 0.12) * 5, neu = Math.sign(x) * stufe(Math.min(1, kraft), 4);
-  if (neu === gekippt) return;
-  gekippt = neu;
-  steine.setProperty("--kipp", neu);
+// Wie auf dem Brett, nur dass die Steine in der Rille allein nach links und rechts können. Siehe physik.js.
+// Glattes Holz in der Rille rutscht leichter als auf Pappe: ab ungefähr 13 bis 20 Grad.
+const LUFT = 0.05; // so weit zu jeder Seite, in Steinbreiten
+const lose = new Map();
+const rille = steinwelt({ steine: lose, weit: LUFT, kante: 0.94, nachbarn: i => (i + 1) % BAENKCHEN ? [[i + 1, "x"]] : [] });
+const loslegen = antrieb(rille, stoesse => {
+  for (const [i, s] of lose) mulden[i].style.setProperty("--rutsch", `${(s.x * 100).toFixed(1)}%`);
+  if (stoesse.size && ansicht === "spiel") ton.anstossen([...stoesse].map(([i, wucht]) => ({ wucht, ort: (i % BAENKCHEN - 3) / 3 })));
+});
+
+// Welche Plätze gerade belegt sind. Wer neu kommt, liegt in der Mitte.
+function loseAbgleichen() {
+  mulden.forEach((m, i) => {
+    const nr = m.firstElementChild?.dataset.stein;
+    if (lose.get(i)?.nr === nr) return;
+    lose.delete(i);
+    m.style.removeProperty("--rutsch");
+    if (nr) lose.set(i, { ...neuerStein(0.29 + schief(Number(nr), 0.06, 5)), nr });
+  });
 }
 
+const darfRutschen = () => stand?.locker && !ruhig() && !ziehen && ansicht === "spiel";
+
+// Quer zur Rille passiert nichts, dort lehnen die Steine. Was sie hineindrückt, hält sie fest.
+function rutschenLassen({ x, y, z }) {
+  if (darfRutschen() && rille.ziehen({ x, y: 0, z: Math.hypot(y, z) })) loslegen();
+}
+
+// Ein kräftiger Ruck: Ein paar Steine hüpfen und setzen einzeln wieder auf.
 function schuetteln(staerke) {
-  if (!stand?.locker || ruhig() || ziehen || ansicht !== "spiel") return;
-  mulden.forEach((m, i) => m.firstElementChild?.animate(
-    [{ transform: "none" }, { transform: `translateY(-${3 + Math.random() * 9 * staerke}px) rotate(${(Math.random() - 0.5) * 10 * staerke}deg)`, easing: "ease-in" }, { transform: "none" }],
-    { duration: 170 + Math.random() * 60, delay: i * 6, easing: "ease-out", composite: "add" }));
-  ton.rasseln(0.3 + 0.5 * staerke);
-  ticken(10);
+  if (!darfRutschen()) return;
+  const gelandet = [];
+  for (const [i] of lose) {
+    if (Math.random() > 0.35 + 0.5 * staerke) continue;
+    const hoch = (1.5 + Math.random() * 5) * staerke, dauer = 60 + 22 * Math.sqrt(hoch) * 2;
+    mulden[i].firstElementChild.animate(
+      [{ transform: "none", easing: "cubic-bezier(.2, .6, .5, 1)" }, { transform: `translateY(-${hoch}px) rotate(${(Math.random() - 0.5) * 5 * staerke}deg)`, easing: "cubic-bezier(.5, 0, .8, .4)" }, { transform: "none" }],
+      { duration: dauer, composite: "add" });
+    gelandet.push([i, dauer]);
+  }
+  ton.anstossen(gelandet.map(([i, dauer]) => ({ wucht: 0.5 + staerke * Math.random(), wann: dauer / 1000, ort: (i % BAENKCHEN - 3) / 3 })));
+  if (gelandet.length) ticken(10);
 }
 
 // ---------- Steine antippen und verschieben ----------
@@ -680,7 +704,7 @@ function reiheAnschliessen() {
 
 function anschliessen() {
   reiheAnschliessen();
-  neigung.lauschen({ ab: SCHUETTELN_AB, kippen, stoss: schuetteln });
+  neigung.lauschen({ ab: SCHUETTELN_AB, ziehen: rutschenLassen, stoss: schuetteln });
   neigung.erlaubnisKnopf($("#warten-bewegung"));
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !verbunden) { getrenntSeit = Date.now(); hinweisPlanen(); zeichnen(); }

@@ -1,22 +1,34 @@
-// Wie die Steine auf dem Brett liegen: nie ganz gerade. Ein neuer Stein schiebt seine Nachbarn ein wenig,
-// ein Stoß gegen den Tisch lässt alle verrutschen, und wer das iPad kippt, bringt sie ins Gleiten.
+// Wie die Steine auf dem Brett liegen: nie ganz gerade. Setzt einer auf, rühren sich die Nachbarn, ein Stoß gegen den Tisch
+// verrückt alle ein wenig, und wer das iPad kippt, bringt sie irgendwann ins Rutschen. Gerechnet wird in physik.js.
 // Reine Anzeige: Jeder Stein bleibt auf seinem Feld. Der Spielstand weiß von all dem nichts.
 
 import { feldName, feldPos } from "./regeln.js";
 import { $, ruhig, schief } from "./hilfen.js";
+import { steinwelt, neuerStein, antrieb } from "./physik.js";
 import * as ton from "./ton.js";
 
 const STEIN = 0.95;       // Kantenlänge in Feldern, wie in stil.css
 const WEIT = 0.065;       // so weit rutscht ein Stein höchstens, in Feldern
-const SCHRAEG = 4;        // so schief liegt er höchstens, in Grad
-const lagen = new Map();  // Feld → { x, y, grad, haftung, stein: Element, steht: was dort schon eingestellt ist }
-let locker = true, geraeusch = 0, gleitet = null;
+const lagen = new Map();  // Feld → Stein aus physik.js, dazu { stein: Element, steht: was dort schon eingestellt ist }
+let locker = true;
 
-const begrenzt = (n, weit) => Math.max(-weit, Math.min(weit, n));
 const zufall = weit => (Math.random() * 2 - 1) * weit;
 const ort = feld => (feldPos(feld).x - 7) / 7; // links oder rechts auf dem Brett, für den Ton
-const gedreht = () => $("#brett-rahmen").classList.contains("gedreht");
+const gedreht = () => $("#brett-rahmen").classList.contains("gedreht") ? -1 : 1;
 const steinAuf = feld => $(`[data-feld="${feld}"] .stein`);
+
+const welt = steinwelt({
+  steine: lagen, weit: WEIT, kante: STEIN,
+  nachbarn(feld) {
+    const { x, y } = feldPos(feld);
+    return [[feldName(x + 1, y), "x"], [feldName(x, y + 1), "y"]];
+  }
+});
+const loslegen = antrieb(welt, (stoesse, ruht) => {
+  $("#brett").classList.toggle("gleitet", !ruht); // sonst zieht der weiche Übergang von stil.css jeden Ruck in die Länge
+  for (const feld of lagen.keys()) anlegen(feld);
+  if (stoesse.size) ton.anstossen([...stoesse].map(([feld, wucht]) => ({ wucht, ort: ort(feld) * gedreht() })), 0.8);
+});
 
 function anlegen(feld) {
   const l = lagen.get(feld);
@@ -29,55 +41,34 @@ function anlegen(feld) {
   l.stein.style.rotate = gedreht;
 }
 
-// Steine können nicht ineinander liegen. Wo es eng wird, weichen beide aus, der gehaltene kaum.
-function entzerren(gehalten = null) {
-  const platz = l => STEIN / 2 * (1 + Math.abs(Math.sin(l.grad * Math.PI / 180)));
-  for (let runde = 0; runde < 4; runde++) {
-    for (const [feld, a] of lagen) {
-      const { x, y } = feldPos(feld);
-      for (const [dx, dy, achse] of [[1, 0, "x"], [0, 1, "y"]]) {
-        const nachbar = feldName(x + dx, y + dy), b = lagen.get(nachbar);
-        if (!b) continue;
-        const enge = platz(a) + platz(b) - (1 + b[achse] - a[achse]);
-        if (enge <= 0) continue;
-        const anteil = feld === gehalten ? 0.1 : nachbar === gehalten ? 0.9 : 0.5;
-        a[achse] = begrenzt(a[achse] - enge * anteil, WEIT);
-        b[achse] = begrenzt(b[achse] + enge * (1 - anteil), WEIT);
-        if (runde === 3) { a.grad *= 0.8; b.grad *= 0.8; }
-      }
-    }
-  }
-  for (const feld of lagen.keys()) anlegen(feld);
-}
-
-const fastGerade = nr => ({ x: schief(nr, 0.01, 1), y: schief(nr, 0.01, 2), grad: schief(nr, 0.7, 3), haftung: 0.27 + Math.abs(schief(nr, 0.2, 4)) });
+// Holz auf glatter Pappe hält ungefähr bis 18 bis 28 Grad Neigung, jeder Stein etwas anders.
+const fastGerade = nr => neuerStein(0.39 + schief(nr, 0.08, 4), { x: schief(nr, 0.01, 1), y: schief(nr, 0.01, 2), grad: schief(nr, 0.7, 3) });
 
 // Nach jedem Zeichnen: Wer neu ist, bekommt eine Lage, wer weg ist, verliert sie. belegt: Feld → Steinnummer
 export function abgleichen(belegt, einLocker) {
   locker = einLocker && !ruhig();
   for (const feld of lagen.keys()) if (!belegt.has(feld)) lagen.delete(feld);
   for (const [feld, nr] of belegt) {
-    if (!lagen.has(feld) || !locker) lagen.set(feld, locker ? fastGerade(nr) : { x: 0, y: 0, grad: 0, haftung: 1 });
+    if (!lagen.has(feld) || !locker) lagen.set(feld, locker ? fastGerade(nr) : neuerStein(1));
     anlegen(feld);
   }
 }
 
-// Von Hand hingelegt: mal so, mal so. Die Nachbarn merken es, sobald der Stein aufsetzt.
+// Von Hand hingelegt: mal so, mal so. Die Nachbarn merken es, sobald der Stein aufsetzt, die weiter weg kaum noch.
 export function hinlegen(feld, setztAufNach) {
   if (!locker || !lagen.has(feld)) return;
   Object.assign(lagen.get(feld), { x: zufall(0.04), y: zufall(0.04), grad: zufall(3.4) });
   anlegen(feld);
   setTimeout(() => {
-    if (!lagen.has(feld)) return;
+    if (!locker || !lagen.has(feld)) return;
     const { x, y } = feldPos(feld);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const l = lagen.get(feldName(x + dx, y + dy));
-      if (!l) continue;
-      l.x = begrenzt(l.x + dx * 0.014 + zufall(0.006), WEIT);
-      l.y = begrenzt(l.y + dy * 0.014 + zufall(0.006), WEIT);
-      l.grad = begrenzt(l.grad + zufall(0.9), SCHRAEG);
+    for (const anderer of lagen.keys()) {
+      const p = feldPos(anderer), dx = p.x - x, dy = p.y - y, weg = Math.hypot(dx, dy);
+      if (!weg || weg > 3) continue;
+      const v = (0.5 + Math.random() * 0.5) / weg ** 1.5;
+      welt.schubsen(anderer, dx / weg * v + zufall(0.2) / weg, dy / weg * v + zufall(0.2) / weg, zufall(45) / weg);
     }
-    entzerren(feld);
+    loslegen();
   }, setztAufNach);
 }
 
@@ -87,49 +78,26 @@ export function geraderuecken(felder, { still = false } = {}) {
   const krumm = felder.filter(f => lagen.has(f) && Math.abs(lagen.get(f).grad) + 60 * Math.hypot(lagen.get(f).x, lagen.get(f).y) > 0.9);
   for (const feld of krumm) Object.assign(lagen.get(feld), { x: zufall(0.005), y: zufall(0.005), grad: zufall(0.25) });
   if (!krumm.length) return false;
-  entzerren();
+  welt.entzerren();
+  for (const feld of lagen.keys()) anlegen(feld);
   if (!still) { ton.gleiten(0.7, { ort: ort(krumm[0]) }); ton.tupfen(0.45, { wann: 0.09, ort: ort(krumm[0]) }); }
   return true;
 }
 
-// Jemand stößt gegen den Tisch oder haut vor Freude darauf. staerke: 0 bis 1
-export function stossen(staerke) {
+// Jemand stößt gegen den Tisch oder haut vor Freude darauf. staerke: 0 bis 1, richtung: wohin es die Steine zieht
+export function stossen(staerke, richtung = { x: zufall(1), y: zufall(1) }) {
   if (!locker || !lagen.size) return;
-  for (const l of lagen.values()) {
-    const wucht = staerke * (0.35 + Math.random());
-    l.x = begrenzt(l.x + zufall(0.035) * wucht, WEIT);
-    l.y = begrenzt(l.y + zufall(0.035) * wucht, WEIT);
-    l.grad = begrenzt(l.grad + zufall(2.2) * wucht, SCHRAEG);
+  const lang = Math.max(0.3, Math.hypot(richtung.x, richtung.y)), v = 0.3 + 1.1 * staerke;
+  for (const feld of lagen.keys()) {
+    const mit = v * Math.random() * gedreht(); // manche liegen gerade satt auf und rühren sich kaum
+    welt.schubsen(feld, richtung.x / lang * mit + zufall(0.35) * v, richtung.y / lang * mit + zufall(0.35) * v, zufall(55) * v);
   }
-  entzerren();
-  ton.rasseln(0.16 + 0.35 * staerke);
+  loslegen();
 }
 
-// Erst haftet jeder Stein, ab einer gewissen Neigung gleitet er, der eine früher, der andere später.
-export function kippen({ x, y }) {
-  const neigung = Math.hypot(x, y);
-  if (!locker || neigung < 0.27) return;
-  const richtung = gedreht() ? -1 : 1;
-  let gerutscht = 0;
-  for (const l of lagen.values()) {
-    const zug = Math.min(1, (neigung - l.haftung) / 0.3);
-    if (zug <= 0) continue;
-    const vorher = [l.x, l.y];
-    l.x = begrenzt(l.x + richtung * x / neigung * zug * 0.014, WEIT);
-    l.y = begrenzt(l.y + richtung * y / neigung * zug * 0.014, WEIT);
-    const weg = Math.hypot(l.x - vorher[0], l.y - vorher[1]);
-    if (weg > 0.002) l.grad = begrenzt(l.grad + zufall(0.5), SCHRAEG);
-    gerutscht += weg;
-  }
-  if (gerutscht < 0.004) return;
-  // Die Schritte sind winzig und kommen dicht hintereinander, ein Übergang dazwischen würde nur bremsen.
-  $("#brett").classList.add("gleitet");
-  clearTimeout(gleitet);
-  gleitet = setTimeout(() => $("#brett").classList.remove("gleitet"), 200);
-  entzerren();
-  if (Date.now() - geraeusch < 200) return;
-  geraeusch = Date.now();
-  ton.gleiten(Math.min(1, 0.25 + gerutscht));
+// Was gerade an den Steinen zieht: die Neigung des iPads und jeder Ruck. Solange alles haftet, passiert nichts.
+export function ziehen({ x, y, z }) {
+  if (locker && lagen.size && welt.ziehen({ x: x * gedreht(), y: y * gedreht(), z })) loslegen();
 }
 
 // ---------- Mit dem Finger ----------
