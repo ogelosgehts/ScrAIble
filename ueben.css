@@ -1,0 +1,154 @@
+/* Allein üben. Kommt erst dazu, wenn jemand übt, und baut auf stil.css auf. */
+
+#ueben { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: auto; }
+#ueben::before { content: ""; flex: none; height: env(safe-area-inset-top); background: var(--tisch); }
+#ueben > .blatt { flex: 1 0 auto; width: 100%; min-height: 0; gap: 28px; padding-top: 24px; }
+/* Hell heißt auch hier: Du bist dran. */
+#ueben.u-hell {
+  --text: var(--stein-text); --leise: #6A573C; --linie: #B6A17D; --tisch-hell: #F3E8CC;
+  background: linear-gradient(rgb(232 217 181 / .74) 0 0), var(--holz), var(--feld); color: var(--text); overflow: hidden;
+}
+.u-hell button.haupt:not(:disabled) { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }
+.u-hell button:active:not(:disabled) { background: #DCCBA3; }
+.u-hell button.haupt:active:not(:disabled) { background: #4A4238; }
+
+#ueben button b, #ueben button small, .u-auswahl button b, .u-auswahl button small { display: block; }
+.u-begruessung { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: -20px; }
+.u-begruessung h1 { align-self: center; font-size: 34px; }
+.u-begruessung .otter { width: 104px; margin-right: 12px; }
+.u-tuer { min-height: 96px; padding: 16px 20px; border-radius: 16px; text-align: left; }
+.u-tuer b { font-size: 26px; }
+.u-tuer small { margin-top: 6px; font-size: 16px; font-weight: 500; }
+
+/* ---------- Kopfzeile und Zonen ---------- */
+
+.u-kopf { flex: none; display: flex; justify-content: space-between; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
+.u-kopf button { min-height: 44px; padding: 8px 12px; font-size: 16px; }
+.u-wahl::after { content: " ▾"; display: inline-block; margin-left: .35em; }
+.u-zonen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 8px max(12px, env(safe-area-inset-bottom)); }
+.u-oben { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 80px; padding: 0 8px; text-align: center; }
+.u-oben h1 { font-size: 25px; }
+.u-oben p { max-width: 42ch; font-size: 16px; line-height: 1.3; }
+.u-oben .u-rechnung { font-weight: 700; }
+.u-mitte { container-type: size; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto; text-align: center; }
+.u-unten { flex: none; display: grid; align-content: end; gap: 10px; }
+.u-unten button { min-height: 52px; }
+.u-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.u-unten .u-zwei button { min-height: 68px; font-size: 20px; }
+.u-knoepfe { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.u-knoepfe button { padding: 8px 2px; font-size: 16px; }
+
+/* ---------- Züge ---------- */
+
+.u-brett {
+  --mass: calc((min(100cqw, 100cqh) - 14px - 14px) / 15);
+  position: relative; flex: none; display: grid; gap: 1px;
+  grid-template: repeat(15, var(--mass)) / repeat(15, var(--mass));
+  border: 1px solid rgb(40 24 8 / .5); outline: 6px solid #6B4F33; border-radius: 1px;
+  background: var(--raster); box-shadow: 0 0 0 6px #6B4F33, 0 8px 18px 4px rgb(30 18 6 / .4);
+}
+.u-brett .feld { background-size: 160px; }
+.u-brett .stein.neu { animation: landen .16s ease-in; }
+.u-brett .stein i { display: none; }
+.u-brett .stein b { font-size: calc(var(--mass) * .74); transform: translateY(-4%); }
+.u-brett .bonus-d .kuerzel, .u-brett .bonus-t .kuerzel, .u-brett .bonus-D .kuerzel, .u-brett .bonus-T .kuerzel { font-size: max(8px, calc(var(--mass) * .36)); }
+/* Die Gegend, in der die Lösung liegt */
+.u-gegend { position: absolute; inset: 0; z-index: 3; pointer-events: none; border: 3px solid var(--glut); border-radius: 6px; box-shadow: 0 0 0 2px var(--feld), inset 0 0 0 2px var(--feld); }
+
+.u-bank {
+  --mass: min((100vw - 16px - 12px - 24px) / 7, 60px);
+  justify-self: center; display: flex; justify-content: center; gap: 4px; min-width: calc(7 * var(--mass) + 36px); padding: 8px 6px 12px; border-radius: 9px;
+  background: linear-gradient(rgb(255 226 176 / .16), transparent 5px, transparent 55%, rgb(20 10 2 / .4) 82%), var(--holz) 0 -60px, #7A5A3A;
+  box-shadow: inset 0 0 0 1px rgb(40 22 6 / .35), 0 2px 0 #3E2C1A, 0 6px 14px rgb(30 18 6 / .4);
+}
+.u-unten .u-platz, .u-unten .u-platz:active:not(:disabled) { width: var(--mass); height: calc(var(--mass) * 1.08); min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; }
+.u-platz .stein.joker i { left: 0; right: 0; bottom: 14%; text-align: center; }
+.u-platz.weg { visibility: hidden; }
+
+.u-vergleich { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.u-vergleich button { min-height: 72px; padding: 6px 2px; }
+.u-vergleich b { font-size: clamp(13px, 4.1vw, 19px); line-height: 1.3; }
+.u-vergleich small { font-size: 13px; font-weight: 500; }
+.u-hell .u-vergleich [aria-pressed="true"] { background: #FBF1D3; border-color: var(--stein-text); box-shadow: inset 0 0 0 1.5px var(--stein-text); }
+
+/* ---------- Kurze Wörter ---------- */
+
+#ueben .wort { --mass: 34px; }
+#ueben .wort.klein { --mass: 26px; }
+#ueben .wort.u-gross { --mass: 72px; gap: 4px; padding: 9px; }
+.u-hoch { flex-direction: column; }
+.u-leer { width: var(--mass); height: var(--mass); border: 2px dashed #CDBD9F; border-radius: calc(var(--mass) * .1); }
+.u-ungueltig { opacity: .45; }
+.u-dreh { display: grid; justify-items: center; gap: 10px; font-size: 30px; }
+.u-mauer { --mass: min(50px, calc((min(100vw, 560px) - 48px) / var(--anzahl))); display: grid; grid-template-columns: repeat(var(--anzahl), var(--mass)); gap: 2px; padding: 8px; border-radius: 8px; background: var(--holz), var(--rand); color: #F5EBD6; }
+.u-mauer .stein, .u-frei { width: var(--mass); height: var(--mass); }
+.u-frei { background: rgb(232 217 181 / .2); }
+.u-mauer > b { min-height: 28px; padding-top: 4px; font-size: 17px; }
+.u-mauer .u-nein { color: #FFC2B8; text-decoration: line-through; text-decoration-thickness: 2px; }
+.u-tasten { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.u-tasten button { padding: 0; font-size: 21px; }
+.u-hell .u-tasten [aria-pressed="true"] { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }
+.u-liste { display: grid; gap: 6px; width: 100%; max-width: 420px; padding: 0; list-style: none; text-align: left; }
+.u-liste li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; font-size: 16px; line-height: 1.2; }
+.u-kette { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 400px; }
+.u-lang { font-size: 14px; font-weight: 700; }
+.u-luecke { display: grid; place-items: center; width: 84px; height: 46px; border: 2px dashed var(--stein-text); border-radius: 10px; font-weight: 800; }
+.u-kette .u-neu { outline: 3px solid var(--stein-text); outline-offset: 2px; }
+
+/* ---------- Tafel ---------- */
+
+.u-tafel { flex: 1; min-height: 0; overflow: auto; width: 100%; max-width: 560px; margin: 0 auto; padding: 4px 16px 24px; }
+.u-tafel h2 { margin-bottom: 4px; }
+.u-tafel section { margin-top: 24px; }
+.u-tafel section p { font-size: 16px; color: var(--leise); }
+.u-tafel section + p { margin-top: 24px; }
+.u-gruppe { display: flex; flex-wrap: wrap; margin: 0 -5px 2px; }
+#ueben .u-gruppe button { min-height: 0; padding: 4px; border: 2px solid transparent; background: none; box-shadow: none; }
+#ueben .u-gruppe [aria-pressed="true"] { border-color: var(--stein-text); }
+#ueben .u-gruppe .u-zuletztfalsch { border: 2px dashed #8E1F1F; }
+.u-sinn {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 76px; padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  background: url(bilder/papier.webp), var(--papier); color: var(--graphit); font-size: 18px; line-height: 1.25; box-shadow: 0 -4px 14px rgb(30 18 6 / .3);
+}
+
+/* ---------- Auswahl ---------- */
+
+.u-auswahl > * + * { margin-top: 14px; }
+.u-auswahlkopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.u-auswahl p { color: var(--leise); font-size: 16px; }
+.u-auswahl button.haupt { width: 100%; }
+.u-auswahl button.haupt:not(:disabled), .u-auswahl [aria-pressed="true"], .u-auswahl [aria-pressed="true"]:active { background: var(--feld); border-color: var(--feld); color: var(--stein-text); }
+.u-themen { display: flex; flex-wrap: wrap; gap: 8px; }
+.u-themen button { min-height: 44px; padding: 8px 12px; font-size: 15px; }
+.u-nummern { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.u-nummern button { min-height: 44px; padding: 0; font-size: 16px; }
+.u-nummern .u-fertig { background: none; color: var(--leise); text-decoration: line-through; }
+.u-nummern .u-fertig[aria-pressed="true"] { background: var(--feld); color: var(--stein-text); }
+.u-zeile { text-align: left; }
+.u-zeile small { margin-top: 3px; font-size: 15px; font-weight: 500; }
+.u-auswahl input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--tisch); color: var(--text); font: 16px/1.3 ui-monospace, Menlo, monospace; }
+
+/* Handy quer: links Brett oder Wort, rechts Text und Knöpfe */
+@media (orientation: landscape) and (max-height: 480px) {
+  #ueben > .blatt { max-width: 620px; gap: 14px; }
+  #ueben > .blatt > .stapel { grid-template-columns: 1fr 1fr; }
+  .u-kopf, .u-tafel { max-width: none; }
+  .u-kopf button { min-height: 40px; }
+  .u-zonen { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); max-width: none; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .u-oben { grid-area: 1 / 2; justify-content: center; min-height: 0; overflow: auto; }
+  .u-oben h1 { font-size: 21px; }
+  .u-mitte { grid-area: 1 / 1 / 3 / 2; }
+  .u-unten { grid-area: 2 / 2; }
+  .u-bank { --mass: min((50vw - 64px) / 7, 44px); }
+  .u-unten button { min-height: 46px; }
+  .u-mauer { --mass: min(48px, calc((50vw - 60px) / var(--anzahl))); }
+}
+/* Kleine Handys hochkant: Das Brett bekommt, was geht. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .u-oben { min-height: 72px; gap: 2px; }
+  .u-oben h1 { font-size: 21px; }
+  .u-oben p { font-size: 15px; line-height: 1.25; }
+  .u-zonen { gap: 8px; }
+  .u-vergleich button { min-height: 62px; }
+  .u-knoepfe button { font-size: 15px; }
+}

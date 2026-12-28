@@ -1,0 +1,80 @@
+// Baut aus der freien Wortliste den Wortgraphen daten/woerter.bin für zuggenerator.js.
+//   git clone https://github.com/enz/german-wordlist
+//   node werkzeug/graph-bauen.js german-wordlist/words
+// Danach die Zahl der Wörter in tests.js anpassen, sie steht am Ende der Ausgabe.
+
+import fs from "node:fs";
+import zlib from "node:zlib";
+import { pathToFileURL } from "node:url";
+import { NUMMER, WURZEL } from "../zuggenerator.js";
+import { DAZU, WEG } from "../daten/ausnahmen.js";
+
+const LAENGSTES = 15; // länger passt nicht aufs Brett
+
+export function woerterLesen(pfad) {
+  const woerter = new Set();
+  for (const zeile of fs.readFileSync(pfad, "utf8").split("\n")) {
+    const wort = zeile.trim().replace(/ß/g, "ss").toUpperCase();
+    if (wort.length >= 2 && wort.length <= LAENGSTES && [...wort].every(b => b in NUMMER)) woerter.add(wort);
+  }
+  return woerter;
+}
+
+const vergleichen = (a, b) => {
+  for (let i = 0; i < a.length && i < b.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+};
+
+// Kleinster Graph zu einer sortierten Liste (Daciuk): Gleiche Wortenden teilen sich ihre Knoten.
+export function graphBauen(woerter) {
+  const liste = [...woerter].map(w => [...w].map(b => NUMMER[b])).sort(vergleichen);
+  let nummer = 0;
+  const knoten = () => ({ nummer: nummer++, ende: false, kanten: [] });
+  const wurzel = knoten(), bekannt = new Map(), offen = [];
+  const muster = k => (k.ende ? "1" : "0") + k.kanten.map(([b, ziel]) => `${b}:${ziel.nummer}`).join();
+  const abschliessen = bis => {
+    while (offen.length > bis) {
+      const { eltern, kind } = offen.pop(), m = muster(kind);
+      if (bekannt.has(m)) eltern.kanten.at(-1)[1] = bekannt.get(m); else bekannt.set(m, kind);
+    }
+  };
+  let vorher = [];
+  for (const wort of liste) {
+    let gleich = 0;
+    while (gleich < wort.length && gleich < vorher.length && wort[gleich] === vorher[gleich]) gleich++;
+    abschliessen(gleich);
+    let k = offen.length ? offen.at(-1).kind : wurzel;
+    for (const b of wort.slice(gleich)) {
+      const kind = knoten();
+      k.kanten.push([b, kind]);
+      offen.push({ eltern: k, kind });
+      k = kind;
+    }
+    k.ende = true;
+    vorher = wort;
+  }
+  abschliessen(0);
+
+  const ort = new Map([[wurzel, WURZEL]]), reihenfolge = [wurzel];
+  let platz = WURZEL + wurzel.kanten.length;
+  for (const k of reihenfolge) for (const [, ziel] of k.kanten) {
+    if (ort.has(ziel)) continue;
+    ort.set(ziel, ziel.kanten.length ? platz : 0);
+    platz += ziel.kanten.length;
+    if (ziel.kanten.length) reihenfolge.push(ziel);
+  }
+  const graph = new Uint32Array(platz);
+  for (const k of reihenfolge) k.kanten.forEach(([b, ziel], i) => {
+    graph[ort.get(k) + i] = ort.get(ziel) << 7 | (ziel.ende ? 64 : 0) | (i === k.kanten.length - 1 ? 32 : 0) | b;
+  });
+  return graph;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const woerter = woerterLesen(process.argv[2]);
+  for (const w of WEG) if (!woerter.delete(w)) console.log(`${w} steht gar nicht mehr in der Liste`);
+  for (const w of DAZU) { if (woerter.has(w)) console.log(`${w} steht jetzt schon in der Liste`); woerter.add(w); }
+  const graph = graphBauen(woerter), datei = new URL("../daten/woerter.bin", import.meta.url);
+  fs.writeFileSync(datei, zlib.gzipSync(Buffer.from(graph.buffer), { level: 9 }));
+  console.log(`${woerter.size} Wörter, ${graph.length} Kanten, ${Math.round(fs.statSync(datei).size / 1000)} kB`);
+}

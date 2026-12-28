@@ -29,6 +29,18 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 
 **Allein spielen:** Ist niemand da, reicht ein Handy. Es verbindet sich wie immer, dann auf dem iPad „Allein spielen“ antippen. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die leere Lobby.
 
+## Allein üben
+
+„Allein üben“ auf der Startseite braucht nur ein Gerät und keine Verbindung zum iPad.
+
+**Züge:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was legst du?“. Feld antippen (erneut: Pfeil dreht), dann die Steine. „Tipp“ hilft in drei Schritten, zuletzt mit der Lösung. Danach stehen der eigene Zug, die Lösung und oft auch der teuerste Zug nebeneinander, mit einer Begründung. Oft ist der teuerste Zug nicht der beste. Der „Zug des Tages“ ist für alle derselbe und lässt sich teilen, ohne die Lösung zu verraten.
+
+**Kurze Wörter:** Alle 78 gültigen Wörter aus zwei Buchstaben, in fünf Übungen und als Tafel. Was zuletzt falsch war, kommt zuerst wieder dran.
+
+**Stand mitnehmen:** Der Fortschritt liegt nur auf dem Gerät. Als kurzer Text lässt er sich auf ein anderes übertragen, auch von Safari in die App auf dem Home-Bildschirm.
+
+Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbst. Läuft auf dem Handy gerade eine Partie, fragt die App vor dem Üben nach.
+
 ## Dateien
 
 | Datei | Inhalt |
@@ -43,7 +55,14 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js`, `start.js` | Handy: Bänkchen, Startseite, QR-Scanner |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
-| `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf und Punktezettel |
+| `ueben.js`, `ueben.css` | Allein üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`), Tafel, Stand mitnehmen |
+| `zug.js`, `kurz.js`, `uebteile.js` | Oberfläche für einen Turnierzug und für die fünf Übungen, gemeinsame Teile |
+| `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
+| `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
+| `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
+| `daten/` | 76 Turnierzüge, die Zweier mit Bedeutung, der Wortgraph und unsere Korrekturen an der Wortliste |
+| `werkzeug/` | Nur zum Erzeugen von `daten/`: `graph-bauen.js` baut den Wortgraphen, `zuege-suchen.js` sucht neue Stellungen |
+| `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, Punktezettel und Üben |
 | `bilder/` | Holz, Papier und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py` |
 | `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt. Der gekritzelte Otter steht als Striche in `zettel.js` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
@@ -55,6 +74,12 @@ Tests: `tests.html` im Browser öffnen oder `node tests.js`.
 ## Veröffentlichen
 
 GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
+
+## Wörter
+
+Der Wortgraph hat 590.750 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/german-wordlist](https://github.com/enz/german-wordlist) (CC0). Bei Zwei- und Dreibuchstabenwörtern ist sie nach dem Spickzettel von Scrabble Deutschland (29. Auflage) berichtigt, siehe `daten/ausnahmen.js`. Bei längeren Wörtern hat die Liste Fehler, sie ersetzt keinen Duden.
+
+Neue Turnierzüge kommen in `daten/aufgaben.js` immer hinten an und bekommen einen Stichtag in `STAFFEL` (`uebstand.js`), sonst stimmen gespeicherte Stände und der Zug des Tages nicht mehr. `zuege-suchen.js` liefert dafür Rohmaterial, Auswahl und Begründung bleiben Handarbeit.
 
 ## Fremde Bibliotheken
 

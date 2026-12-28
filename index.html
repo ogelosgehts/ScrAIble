@@ -26,6 +26,7 @@
   <p class="gross">Das iPad ist das Brett, dein Handy hält deine Steine.</p>
   <div class="stapel">
     <button id="start-scannen" class="haupt">QR-Code scannen</button>
+    <button id="start-ueben">Allein üben</button>
     <button id="start-link">Link einfügen</button>
     <button id="start-weiter" hidden>Letzte Partie fortsetzen</button>
   </div>
@@ -57,6 +58,7 @@
       <button id="verbinden-nochmal" class="haupt">Erneut versuchen</button>
       <button id="verbinden-scannen">Neu scannen</button>
     </div>
+    <button id="verbinden-ueben">Allein üben</button>
   </section>
 
   <form id="bank-name" class="blatt" hidden>
@@ -93,6 +95,9 @@
     <div id="spiel-haupt"></div>
   </section>
 </main>
+
+<!-- ==================== Allein üben, gefüllt von ueben.js ==================== -->
+<main id="ueben" hidden></main>
 
 <dialog id="joker" class="frage">
   <h2>Welcher Buchstabe?</h2>

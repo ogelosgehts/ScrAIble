@@ -16,6 +16,7 @@ export function startseite(letzte) {
   $("#start-weiter").hidden = !letzte;
   $("#start-weiter").onclick = () => beitreten(letzte);
   $("#start-scannen").onclick = scannen;
+  $("#start-ueben").onclick = () => { location.hash = "#ueben"; };
   $("#start-brett").onclick = () => { location.hash = "#brett"; };
   $("#start-link").onclick = async () => {
     let text = "";

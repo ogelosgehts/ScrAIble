@@ -3,6 +3,13 @@
 import * as r from "./regeln.js";
 import * as p from "./partie.js";
 import { steinwelt, neuerStein } from "./physik.js";
+import { entpacken, hat, alleWoerter, zugliste } from "./zuggenerator.js";
+import { DAZU, WEG } from "./daten/ausnahmen.js";
+import { AUFGABEN } from "./daten/aufgaben.js";
+import { ZWEIER, UNGEWOHNT, GRUPPEN, TAFEL, FALSCHE, gilt } from "./daten/zweier.js";
+import { THEMEN, brettVon, entwurfVon, pruefen, rest, schluessel, urteil, endstand, platzUnter } from "./aufgabe.js";
+import { WOERTER, mauerAufgabe, luecke, stapel } from "./kurzaufgaben.js";
+import { standText, standLesen, zugDesTages } from "./uebstand.js";
 
 const faelle = [];
 const test = (gruppe, name, tun) => faelle.push({ gruppe, name, tun });
@@ -652,6 +659,180 @@ test("Physik", "Schubs: kurzer Ruck, bleibt liegen und schiebt den Nachbarn", ()
   ja(stoesse.length > 0, "kein Stoß");
   ja(steine.get(1).x > 0.002, "Nachbar unberührt");
   ja(1 + steine.get(1).x - steine.get(0).x >= 0.949, "Steine liegen ineinander");
+});
+
+// ---------- Allein üben: Wörterbuch und Zuggenerator ----------
+
+const GRAPH = await entpacken(await (typeof document === "undefined"
+  ? (await import("node:fs/promises")).readFile(new URL("daten/woerter.bin", import.meta.url))
+  : (await fetch(new URL("daten/woerter.bin", import.meta.url))).arrayBuffer()));
+const LEERES_BRETT = Array(15).fill(".".repeat(15));
+const kurzeWoerter = [];
+let anzahlWoerter = 0;
+for (const w of alleWoerter(GRAPH)) { anzahlWoerter++; if (w.length <= 4) kurzeWoerter.push(w); }
+
+test("Wörterbuch", "ist vollständig geladen", () => gleich(anzahlWoerter, 590750));
+test("Wörterbuch", "kennt genau die 78 Zweier", () => gleich(kurzeWoerter.filter(w => w.length === 2).sort(), Object.keys(ZWEIER).sort()));
+test("Wörterbuch", "Berichtigungen sind drin", () => {
+  gleich(DAZU.filter(w => !hat(GRAPH, w)), []);
+  gleich(WEG.filter(w => hat(GRAPH, w)), []);
+  gleich(["APP", "HAUS", "ÄQUATOR", "HAU", "HAUSX", "XYZ"].map(w => hat(GRAPH, w)), [true, true, true, true, false, false]);
+});
+
+// Jeder gefundene Zug muss erlaubt sein, aus echten Wörtern bestehen und genau so viel zählen wie in der Partie.
+function zuegePruefen(brett, bank, hoechstens = 300) {
+  const alle = zugliste(GRAPH, brett, bank), schritt = Math.ceil(alle.length / hoechstens), belegt = brettVon(brett);
+  for (let i = 0; i < alle.length; i += schritt) {
+    const { punkte, gelegt } = alle[i], e = r.pruefeEntwurf(belegt, entwurfVon(gelegt));
+    if (!e.gueltig || e.punkte !== punkte || !e.woerter.every(w => hat(GRAPH, w.wort))) throw new Error(`${gelegt}: ${punkte} statt ${e.punkte}, ${e.grund ?? ""}`);
+    rest(bank, gelegt);
+  }
+  return alle;
+}
+test("Zuggenerator", "stimmt auf allen Übungsbrettern mit den Regeln überein", () => { for (const m of AUFGABEN) zuegePruefen(m.brett, m.bank, 60); });
+test("Zuggenerator", "leeres Brett, auch mit Joker", () => {
+  const alle = zuegePruefen(LEERES_BRETT, "ERNST_A");
+  ja(alle.every(z => z.gelegt.some(g => g.startsWith("H8"))), "nicht über den Stern");
+  ja(alle.some(z => z.gelegt.length === 7 && /[a-zäöü]/.test(z.wort)), "kein Siebener mit Joker");
+});
+// Probiert jedes Wort bis vier Buchstaben an jeder Stelle. Langsam, aber ohne jeden Trick.
+test("Zuggenerator", "findet alles, was eine Vollsuche findet", () => {
+  for (const [nr, joker] of [[11, false], [18, false], [5, false], [4, true]]) {
+    const m = AUFGABEN[nr - 1], bank = joker ? "_DN" : m.bank.replace("_", "E"), belegt = brettVon(m.brett), soll = new Set();
+    for (const w of kurzeWoerter) for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      if (x + dx * w.length > 15 || y + dy * w.length > 15) continue;
+      const vorrat = [...bank], gelegt = [];
+      let passt = true;
+      for (let i = 0; i < w.length && passt; i++) {
+        const feld = r.feldName(x + dx * i, y + dy * i), liegt = belegt[feld]?.buchstabe;
+        if (liegt) { passt = liegt === w[i]; continue; }
+        const platz = vorrat.includes(w[i]) ? vorrat.indexOf(w[i]) : vorrat.indexOf("_");
+        passt = platz >= 0;
+        if (passt) gelegt.push(feld + (vorrat.splice(platz, 1)[0] === "_" ? w[i].toLowerCase() : w[i]));
+      }
+      if (!passt || !gelegt.length) continue;
+      const e = r.pruefeEntwurf(belegt, entwurfVon(gelegt));
+      if (e.gueltig && e.woerter.every(q => hat(GRAPH, q.wort))) soll.add(schluessel(gelegt));
+    }
+    const ist = new Set(zugliste(GRAPH, m.brett, bank).map(z => schluessel(z.gelegt)));
+    gleich([...soll].filter(s => !ist.has(s)).slice(0, 5), [], `Zug ${nr}`);
+    ja(soll.size > 10, `Zug ${nr}: nur ${soll.size} Züge verglichen`);
+  }
+});
+
+// ---------- Allein üben: Turnierzüge ----------
+
+const jeAufgabe = tun => { for (const m of AUFGABEN) try { tun(m, m.ent.split(",")); } catch (e) { throw new Error(`Zug ${m.nr}: ${e.message}`); } };
+
+test("Übungszüge", "76 Stück, fest nummeriert, jedes Thema bekannt", () => {
+  gleich(AUFGABEN.map(m => m.nr), Array.from({ length: 76 }, (_, i) => i + 1));
+  jeAufgabe(m => ja(m.th in THEMEN && m.satz && m.brett.length === 15 && m.brett.every(z => z.length === 15), "unvollständig"));
+});
+test("Übungszüge", "Punkte und Wörter der Lösung stimmen", () => jeAufgabe((m, loesung) => {
+  const e = pruefen(m, loesung);
+  gleich([e.gueltig, e.punkte, e.woerter.map(w => [w.wort, w.punkte])], [true, m.p, m.woerter]);
+  for (const anderer of [m.gier, m.teuer]) if (anderer) gleich(pruefen(m, anderer.ent.split(",")).punkte, anderer.p, anderer.wort);
+}));
+test("Übungszüge", "kein Stein kommt öfter vor als im Beutel", () => jeAufgabe(m => {
+  const zahl = {};
+  for (const b of m.brett.join("").replaceAll(".", "") + m.bank + (m.gegner ?? "")) {
+    const art = b === b.toUpperCase() ? b : "_";
+    zahl[art] = (zahl[art] ?? 0) + 1;
+    ja(zahl[art] <= r.STEINE[art][0], `zu viele ${art}`);
+  }
+  if (m.th === "endspiel") gleich(Object.values(zahl).reduce((a, b) => a + b), r.ANZAHL_STEINE, "Steine im Spiel");
+}));
+test("Übungszüge", "alle Wörter auf den Brettern stehen im Wörterbuch", () => jeAufgabe(m => {
+  const spalten = Array.from({ length: 15 }, (_, x) => m.brett.map(z => z[x]).join(""));
+  gleich([...m.brett, ...spalten].flatMap(z => z.toUpperCase().match(/[A-ZÄÖÜ]{2,}/g) ?? []).filter(w => !hat(GRAPH, w)), []);
+}));
+test("Übungszüge", "die Lösung ist der teuerste Zug, außer wo weniger mehr ist", () => jeAufgabe((m, loesung) => {
+  const alle = zugliste(GRAPH, m.brett, m.bank);
+  ja(alle.some(z => schluessel(z.gelegt) === schluessel(loesung)), "Lösung nicht gefunden");
+  gleich(alle[0].punkte, m.max);
+  if (m.werte) {
+    gleich(alle.filter(z => endstand(m, z.gelegt) === null).map(z => z.gelegt.join()), [], "ohne Endstand");
+    gleich(Math.max(...Object.values(m.werte)), m.werte[schluessel(loesung)], "bester Endstand");
+  }
+  gleich(m.max === m.p, !m.gier && !m.teuer);
+}));
+test("Übungszüge", "Lösung zählt, teuerster Zug bei „Weniger ist mehr“ und Endspiel nicht", () => jeAufgabe((m, loesung) => {
+  gleich(urteil(m, loesung), { genau: true, gut: true, kopf: "Gefunden" });
+  if (m.gier ?? m.teuer) gleich(urteil(m, (m.gier ?? m.teuer).ent.split(",")).gut, false);
+  if (m.th === "endspiel") ja(endstand(m, loesung) > 0 && endstand(m, m.teuer.ent.split(",")) < 0, "Endstand");
+}));
+test("Übungszüge", "Joker verschwendet ist nicht dasselbe wie gefunden", () => {
+  const kuerze = AUFGABEN[1];
+  gleich(urteil(kuerze, ["L8k", "L9Ü", "L11Z", "L12E"]).genau, false);
+  gleich(rest("_KEZÄÜG", ["L8k", "L9Ü"]), ["K", "E", "Z", "Ä", "G"]);
+});
+test("Übungszüge", "ein Zug ohne Rechnung wird nicht schlechtgeredet", () => {
+  const m = AUFGABEN[8], e = ["A1C"];
+  gleich(endstand(m, e), null);
+});
+test("Übungszüge", "Platz unter allen Zügen", () => {
+  const z = (punkte, ...gelegt) => ({ punkte, gelegt });
+  gleich(platzUnter([z(9, "A1E"), z(7, "A1e"), z(7, "B1E"), z(5, "C1E")], 5), 3);
+});
+
+// ---------- Allein üben: kurze Wörter ----------
+
+test("Kurze Wörter", "78 Zweier mit Bedeutung, ohne Doppelte", () => {
+  gleich(Object.keys(ZWEIER).length, 78);
+  ja(Object.entries(ZWEIER).every(([w, sinn]) => w.length === 2 && w === w.toUpperCase() && sinn), "unvollständig");
+});
+test("Kurze Wörter", "keine Fälschung gilt, keine ist doppelt", () => {
+  gleich(FALSCHE.filter(w => gilt(w) || hat(GRAPH, w)), []);
+  gleich(new Set(FALSCHE).size, FALSCHE.length);
+  gleich(GRUPPEN.flatMap(g => g.falsch ?? []).filter(w => gilt(w) || hat(GRAPH, w)), []);
+  gleich(UNGEWOHNT.filter(w => !gilt(w)), []);
+});
+test("Kurze Wörter", "auf der Tafel stehen alle und nur gültige", () => gleich([...new Set(TAFEL.flatMap(g => g.w))].sort(), Object.keys(ZWEIER).sort()));
+test("Kurze Wörter", "Darf das so liegen: keins oder genau ein falsches Paar", () => {
+  gleich(WOERTER.filter(w => !hat(GRAPH, w)), []);
+  for (let i = 0; i < 1000; i++) {
+    const a = mauerAufgabe(), falsch = a.paare.filter(p => !gilt(p));
+    ja(falsch.length === (a.stimmt ? 0 : 1) && a.paare.length >= 3 && Math.max(a.oben.length, a.ab + a.unten.length) <= 7, JSON.stringify(a));
+  }
+});
+test("Kurze Wörter", "Was fehlt: vier verschiedene Antworten, eine richtige", () => {
+  for (const g of GRUPPEN.filter(g => g.w.length > 1)) for (let i = 0; i < 100; i++) {
+    const { kette, fehlt, antworten } = luecke(g);
+    ja(new Set(antworten).size === 4 && antworten.filter(w => kette.includes(w) || g.w.includes(w)).join() === fehlt, `${g.name}: ${antworten}`);
+  }
+});
+test("Kurze Wörter", "nichts wiederholt sich, bis alles dran war, Falsches kommt zuerst", () => {
+  const ziehen = stapel(["A", "B", "C", "D"]);
+  gleich([1, 2, 3, 4].map(() => ziehen()).sort(), ["A", "B", "C", "D"]);
+  gleich(ziehen(new Set(["C"])), "C");
+});
+
+// ---------- Allein üben: Stand und Zug des Tages ----------
+
+const ZWEIERLISTE = Object.keys(ZWEIER);
+test("Stand", "Text hin und zurück, leer und voll", () => {
+  const alleZuegeNr = AUFGABEN.map(m => m.nr);
+  for (const [geloest, falsch] of [[[], []], [alleZuegeNr, ZWEIERLISTE], [[1, 23, 76], ["AA", "NY", "ZU"]]]) {
+    const text = standText({ geloest: new Set(geloest), falsch: new Set(falsch) }, ZWEIERLISTE), s = standLesen(` ${text}\n`, ZWEIERLISTE);
+    ja(/^QW1\.[\w-]{27}$/.test(text), text);
+    gleich([[...s.geloest], [...s.falsch]], [geloest, falsch]);
+  }
+});
+test("Stand", "Fremdes und Abgeschnittenes wird abgelehnt", () => {
+  const text = standText({ geloest: new Set([5]), falsch: new Set() }, ZWEIERLISTE);
+  for (const kaputt of [null, undefined, "", "Hallo", "QW1.", "QW2." + text.slice(4), text.slice(0, -3), text + "AAAA", "QW1.ä€", text.slice(0, -1) + "_", 42, {}]) gleich(standLesen(kaputt, ZWEIERLISTE), null, String(kaputt));
+});
+test("Zug des Tages", "wechselt genau um Mitternacht, auch bei Zeitumstellung", () => {
+  for (const [jahr, monat, tag] of [[2026, 11, 28], [2027, 2, 28], [2027, 9, 31], [2027, 11, 31]]) {
+    const nr = zugDesTages(new Date(jahr, monat, tag, 0, 0));
+    gleich(zugDesTages(new Date(jahr, monat, tag, 23, 59)), nr);
+    gleich(zugDesTages(new Date(jahr, monat, tag + 1, 0, 0)), nr % 76 + 1);
+  }
+});
+test("Zug des Tages", "neue Züge zählen erst ab ihrem Stichtag", () => {
+  const staffel = [{ ab: "2026-01-01", anzahl: 76 }, { ab: "2027-06-01", anzahl: 100 }], davor = new Date(2027, 4, 31), danach = new Date(2027, 5, 1);
+  gleich(zugDesTages(davor, staffel), zugDesTages(davor));
+  gleich(zugDesTages(danach, staffel), Date.UTC(2027, 5, 1) / 864e5 % 100 + 1);
 });
 
 // ---------- Ausführen ----------

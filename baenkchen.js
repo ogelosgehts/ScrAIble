@@ -93,6 +93,8 @@ function empfangen(n) {
     stand = n;
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
     ton.toeneSchalten(n.toene);
+    // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
+    schreiben("partie", { laeuft: !n.allein && !["lobby", "ende"].includes(n.phase), zeit: Date.now() });
     const gewendet = bankWechseln(vorher);
     plaetzeAbgleichen(vorher, gewendet);
     ueben(vorher);
@@ -772,4 +774,5 @@ function anschliessen() {
   $("#verbinden-nochmal").onclick = () => { getrenntSeit = Date.now(); netz.sofort(); };
   $("#ersetzt-hier").onclick = () => { ansicht = "verbinden"; getrenntSeit = Date.now(); verbinden(); };
   $("#verbinden-scannen").onclick = () => { location.hash = "#start"; };
+  $("#verbinden-ueben").onclick = () => { location.hash = "#ueben"; };
 }

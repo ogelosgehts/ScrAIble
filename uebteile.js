@@ -1,0 +1,50 @@
+// Kleine Bausteine, die sich alle Übungen teilen.
+
+import { STEINE } from "./regeln.js";
+import { el, steinBild, schief, tastfeld, ticken } from "./hilfen.js";
+
+export const knopf = (text, tun, { klasse = "", aus = false, ...mehr } = {}) =>
+  el("button", { type: "button", klasse, disabled: aus, onclick: () => { ticken(); tun(); }, ...mehr }, text, tastfeld());
+
+// Kleinbuchstabe oder "_" ist ein Joker
+export const stein = (b, nr) => {
+  const gross = b.toUpperCase();
+  return steinBild(gross, b === gross && b !== "_" ? STEINE[b][1] : 0, nr);
+};
+
+export const wort = (w, klasse = "") => el("span", { klasse: `wort ${klasse}`, role: "img", "aria-label": w, style: `--anzahl:${w.length}` },
+  ...[...w].map((b, i) => {
+    const s = stein(b);
+    s.style.rotate = `${schief(i + b.codePointAt(0), 1.6)}deg`;
+    return s;
+  }));
+
+// Drei feste Zonen wie im Spiel: oben die Lage, in der Mitte Wort oder Brett, unten Steine und Knöpfe.
+const SPERRE_MS = 350;
+export function zonenBauen() {
+  const oben = el("div", { klasse: "u-oben", "aria-live": "polite" }), mitte = el("div", { klasse: "u-mitte" }), unten = el("div", { klasse: "u-unten" });
+  let gewechselt = 0, lauf = 0;
+  // Wer zweimal schnell tippt, soll nicht gleich die nächste Aufgabe wegtippen. Steine sind davon ausgenommen.
+  unten.addEventListener("click", e => {
+    if (e.timeStamp - gewechselt >= SPERRE_MS || e.target.closest(".u-bank")) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+  return {
+    alles: [oben, mitte, unten],
+    // Setzt nur die genannten Zonen neu. Wer mit der Tastatur übt, landet danach auf dem wichtigsten Knopf.
+    zeigen(neu) {
+      const tastatur = unten.contains(document.activeElement);
+      if (neu.oben) oben.replaceChildren(...neu.oben);
+      if (neu.mitte) mitte.replaceChildren(...neu.mitte);
+      if (!neu.unten) return;
+      unten.replaceChildren(...neu.unten);
+      gewechselt = performance.now();
+      if (tastatur) (unten.querySelector(".haupt:not(:disabled)") ?? unten.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
+    },
+    // Neue Aufgabe. Die Antwort sagt später, ob sie noch zu sehen ist.
+    beginnen() { const meiner = ++lauf; return () => meiner === lauf; }
+  };
+}
+
+export const titel = (text, ...saetze) => [el("h1", {}, text), ...saetze.filter(Boolean).map(s => el("p", {}, s))];
