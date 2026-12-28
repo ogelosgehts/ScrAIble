@@ -84,6 +84,8 @@ Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das 
 
 **Kurze Wörter:** Alle 78 gültigen Wörter aus zwei Buchstaben, in fünf Übungen und als Tafel. Was zuletzt falsch war, kommt zuerst wieder dran.
 
+**Nachschlagen:** Beim Üben auf ein liegendes Wort tippen, dann steht auf einem Zettel, was es heißt, mit einem Link in den Duden. Unterstrichene Wörter im Text gehen genauso. Die Bedeutungen liegen im Gerät, nur der Duden braucht Internet.
+
 **Stand mitnehmen:** Der Fortschritt liegt nur auf dem Gerät. Als kurzer Text lässt er sich auf ein anderes übertragen, auch von Safari in die App auf dem Home-Bildschirm.
 
 Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbst. Läuft auf dem Handy gerade eine Partie, fragt die App vor dem Üben nach.
@@ -113,7 +115,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
-| `daten/` | 76 Turnierzüge, die Zweier mit Bedeutung, der Wortgraph und unsere Korrekturen an der Wortliste |
+| `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph und unsere Korrekturen an der Wortliste |
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `zuege-suchen.js` sucht neue Stellungen |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
@@ -157,7 +159,7 @@ Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und 
 
 Der Wortgraph hat 590.750 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/german-wordlist](https://github.com/enz/german-wordlist) (CC0). Bei Zwei- und Dreibuchstabenwörtern ist sie nach dem Spickzettel von Scrabble Deutschland (29. Auflage) berichtigt, siehe `daten/ausnahmen.js`. Bei längeren Wörtern hat die Liste Fehler, sie ersetzt keinen Duden.
 
-Neue Turnierzüge kommen in `daten/aufgaben.js` immer hinten an und bekommen einen Stichtag in `STAFFEL` (`uebstand.js`), sonst stimmen gespeicherte Stände und der Zug des Tages nicht mehr. `zuege-suchen.js` liefert dafür Rohmaterial, Auswahl und Begründung bleiben Handarbeit.
+Neue Turnierzüge kommen in `daten/aufgaben.js` immer hinten an und bekommen einen Stichtag in `STAFFEL` (`uebstand.js`), sonst stimmen gespeicherte Stände und der Zug des Tages nicht mehr. Ihre Wörter brauchen eine Zeile in `daten/bedeutungen.js`, `tests.js` nennt die fehlenden. `zuege-suchen.js` liefert dafür Rohmaterial, Auswahl und Begründung bleiben Handarbeit.
 
 ## Fremde Bibliotheken
 

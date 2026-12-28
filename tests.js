@@ -7,8 +7,9 @@ import { steinwelt, neuerStein } from "./physik.js";
 import { entpacken, hat, alleWoerter, zugliste } from "./zuggenerator.js";
 import { DAZU, WEG } from "./daten/ausnahmen.js";
 import { AUFGABEN } from "./daten/aufgaben.js";
+import { BEDEUTUNGEN } from "./daten/bedeutungen.js";
 import { ZWEIER, UNGEWOHNT, GRUPPEN, TAFEL, FALSCHE, gilt } from "./daten/zweier.js";
-import { THEMEN, brettVon, entwurfVon, pruefen, rest, schluessel, urteil, endstand, platzUnter } from "./aufgabe.js";
+import { THEMEN, brettVon, entwurfVon, pruefen, rest, schluessel, urteil, endstand, platzUnter, woerterDurch } from "./aufgabe.js";
 import { WOERTER, mauerAufgabe, luecke, stapel } from "./kurzaufgaben.js";
 import { standText, standLesen, zugDesTages } from "./uebstand.js";
 import * as packen from "./packen.js";
@@ -1048,6 +1049,27 @@ test("Übungszüge", "alle Wörter auf den Brettern stehen im Wörterbuch", () =
   const spalten = Array.from({ length: 15 }, (_, x) => m.brett.map(z => z[x]).join(""));
   gleich([...m.brett, ...spalten].flatMap(z => z.toUpperCase().match(/[A-ZÄÖÜ]{2,}/g) ?? []).filter(w => !hat(GRAPH, w)), []);
 }));
+test("Nachschlagen", "jedes Wort auf den Brettern und in den Lösungen hat eine Bedeutung", () => {
+  const noetig = new Set();
+  jeAufgabe((m, loesung) => {
+    const steine = new Map(Object.entries(brettVon(m.brett)).map(([feld, s]) => [feld, s.buchstabe]));
+    for (const feld of steine.keys()) for (const { wort } of woerterDurch(steine, feld)) noetig.add(wort);
+    for (const zug of [loesung, m.gier?.ent.split(","), m.teuer?.ent.split(",")]) if (zug) for (const { wort } of pruefen(m, zug).woerter) noetig.add(wort);
+    if (m.naheliegend) noetig.add(m.naheliegend[0].toUpperCase());
+  });
+  gleich([...noetig].filter(w => !ZWEIER[w] && !BEDEUTUNGEN[w]?.[0]), [], "ohne Bedeutung");
+  gleich(Object.keys(BEDEUTUNGEN).filter(w => !noetig.has(w) || ZWEIER[w]), [], "überflüssig");
+});
+test("Nachschlagen", "findet beide Wörter durch ein Feld", () => {
+  const steine = new Map([..."WON"].map((b, i) => [r.feldName(12 + i, 0), b]));
+  steine.set(r.feldName(13, 1), "h");
+  const woerter = feld => woerterDurch(steine, feld).map(w => w.wort);
+  gleich(woerter(r.feldName(13, 0)), ["WON", "OH"]);
+  gleich(woerter(r.feldName(14, 0)), ["WON"]);
+  gleich(woerter(r.feldName(13, 1)), ["OH"]);
+  gleich(woerter(r.feldName(0, 0)), []);
+  gleich(woerterDurch(steine, r.feldName(14, 0))[0], { wort: "WON", x: 12, y: 0, bisX: 14, bisY: 0 });
+});
 test("Übungszüge", "die Lösung ist der teuerste Zug, außer wo weniger mehr ist", () => jeAufgabe((m, loesung) => {
   const alle = zugliste(GRAPH, m.brett, m.bank);
   ja(alle.some(z => schluessel(z.gelegt) === schluessel(loesung)), "Lösung nicht gefunden");

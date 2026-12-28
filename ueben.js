@@ -9,7 +9,7 @@ import { stapel, eins } from "./kurzaufgaben.js";
 import { zug } from "./zug.js";
 import { standText, standLesen, zugDesTages } from "./uebstand.js";
 import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, punkteText, otterBild } from "./hilfen.js";
-import { knopf, wort, zonenBauen } from "./uebteile.js";
+import { knopf, wort, imDuden, zonenBauen } from "./uebteile.js";
 
 const PARTIE_GILT_MS = 3 * 3600e3;
 const LISTE = Object.keys(ZWEIER);
@@ -174,7 +174,7 @@ function tafelZeigen() {
     el("p", {}, "Mit C, K und V gibt es keinen einzigen Zweier. Dort helfen Dreier wie CUP, SKI oder VIA."));
   const zeigen = x => {
     for (const k of tafel.querySelectorAll("[data-wort]")) k.setAttribute("aria-pressed", String(k.dataset.wort === x));
-    sinn.replaceChildren(wort(x), el("span", {}, ZWEIER[x]));
+    sinn.replaceChildren(wort(x), el("span", {}, ZWEIER[x]), imDuden(x));
   };
   $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, knopf("Fertig", () => gehe("#ueben"), { klasse: "leise" }), knopf("Üben", () => gehe("#ueben-woerter"), { klasse: "leise" })), tafel, sinn);
 }

@@ -5,7 +5,7 @@
 import { ZWEIER, UNGEWOHNT, GRUPPEN, FALSCHE, gilt, auskunft } from "./daten/zweier.js";
 import { JOKER_BUCHSTABEN as ABC, mischen } from "./regeln.js";
 import { el } from "./hilfen.js";
-import { knopf, stein, wort, titel } from "./uebteile.js";
+import { knopf, stein, wort, wortImText, titel } from "./uebteile.js";
 import { stapel, mauerAufgabe, luecke } from "./kurzaufgaben.js";
 
 const ALLE = Object.keys(ZWEIER);
@@ -56,12 +56,12 @@ export function mauer(z, mehr) {
   const reihe = (w, von) => Array.from({ length: breit }, (_, i) => w[i - von] ? stein(w[i - von]) : el("span", { klasse: "u-frei" }));
   jaNein(z, mehr, {
     frage: "Darf das so liegen?", ja: "Passt", nein: "Passt nicht",
-    stimmt, satz: stimmt ? `${paare.join(", ")}: alles gültig.` : auskunft(ungueltig),
+    stimmt, satz: stimmt ? `${paare.join(", ")}: alles gültig. Tippe eins an, dann steht da, was es heißt.` : auskunft(ungueltig),
     woerter: stimmt ? paare.filter(p => UNGEWOHNT.includes(p)) : [],
     bild: auf => el("div", { klasse: "u-mauer", style: `--anzahl:${breit}` }, ...reihe(oben, 0), ...reihe(unten, ab),
       ...Array.from({ length: breit }, (_, i) => {
         const p = auf ? paare[i - ab] : null;
-        return el("b", { klasse: p && !gilt(p) ? "u-nein" : "" }, p ?? "");
+        return el("b", { klasse: p && !gilt(p) ? "u-nein" : "" }, p && gilt(p) ? wortImText(p, z.nachschlagen) : p ?? "");
       }))
   });
 }

@@ -2,9 +2,9 @@
 // Das Brett sieht aus wie das auf dem iPad, zeigt aber nur an und meldet Tipps.
 
 import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, feldName, feldPos, naechstesFreiesFeld, mischen, umlegen } from "./regeln.js";
-import { brettVon, pruefen, urteil, endstand, platzUnter, schluessel, gegend } from "./aufgabe.js";
+import { brettVon, pruefen, urteil, endstand, platzUnter, schluessel, gegend, woerterDurch } from "./aufgabe.js";
 import { $, el, ruhig, ticken, tastfeld, punkteText, aufzaehlen } from "./hilfen.js";
-import { knopf, stein, titel } from "./uebteile.js";
+import { knopf, stein, titel, wortImText } from "./uebteile.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import * as woerterbuch from "./woerterbuch.js";
 import * as ton from "./ton.js";
@@ -17,13 +17,15 @@ function brettBauen(zeilen, tippen) {
   const alsStein = (b, feld, klasse) => ({ buchstabe: b.toUpperCase(), punkte: b === b.toUpperCase() ? STEINE[b][1] : 0, nr: nr(feld), klasse });
   const fest = new Map(zeilen.flatMap((zeile, y) => [...zeile].flatMap((b, x) => b === "." ? [] : [[feldName(x, y), alsStein(b, feldName(x, y), "")]])));
   const brett = kleinesBrett({ tippen, zoomen: false });
-  for (const feld of fest.keys()) $(`[data-feld="${feld}"]`, brett.bild).tabIndex = -1;
   // neu: Feld → Buchstabe. marke: { feld, senkrecht } oder null
   const zeichnen = (neu, marke) => brett.zeichnen(new Map([...fest, ...[...neu].map(([feld, b]) => [feld, alsStein(b, feld, "neu")])]),
     marke && { feld: marke.feld, richtung: marke.senkrecht ? "senkrecht" : "waagerecht" });
   zeichnen(new Map(), null);
   return { bild: brett.bild, flaeche: brett.flaeche, zeichnen };
 }
+
+// Rahmen auf dem Brett um einen Bereich
+const rechteck = (klasse, { x, y, bisX, bisY }) => el("div", { klasse, style: `grid-area:${y + 1}/${x + 1}/${bisY + 2}/${bisX + 2}` });
 
 // Fragt mit demselben Dialog wie in der Partie, wofür der Joker steht. null: abgebrochen
 function jokerFragen() {
@@ -39,7 +41,10 @@ function jokerFragen() {
 
 const lageText = m => m.th === "endspiel"
   ? `Du liegst ${punkteText(m.rueckstand)} zurück. Gegenüber ${m.gegner.length > 1 ? "liegen" : "liegt"} noch ${aufzaehlen([...m.gegner])}. Welcher Zug gewinnt?`
-  : "Tippe auf ein Feld, dann auf deine Steine. Noch ein Tipp aufs Feld dreht den Pfeil.";
+  : "Tippe auf ein Feld, dann auf deine Steine, oder auf ein Wort zum Nachschlagen.";
+
+// "A, B und C", jedes Wort zum Antippen
+const antippbar = (woerter, tun) => woerter.flatMap((w, i) => [...(i ? [i === woerter.length - 1 ? " und " : ", "] : []), wortImText(w, tun)]);
 
 // geloest(nr): der Zug war gut. weiter(): nächste Aufgabe. teilen(nr, punkte): den eigenen Zug verschicken.
 export function zug(z, m, mehr) {
@@ -47,6 +52,7 @@ export function zug(z, m, mehr) {
   const nochDa = z.beginnen(), belegt = brettVon(m.brett), brett = brettBauen(m.brett, feldTippen);
   let gelegt = [];      // { platz, feld, b } in der Reihenfolge des Legens
   let marke = null, satz = null, tipps = 0, zu = false;
+  let liegt = new Map(Object.entries(belegt).map(([feld, s]) => [feld, s.buchstabe])); // was sich nachschlagen lässt: Feld → Buchstabe
 
   woerterbuch.laden().catch(() => {}); // schon mal holen, gebraucht wird es erst beim Legen
 
@@ -60,12 +66,21 @@ export function zug(z, m, mehr) {
   const legen = knopf("Legen", festlegen, { klasse: "haupt" });
   const beschriften = (k, text) => { k.firstChild.textContent = text; };
 
+  function wortTippen(feld) {
+    const woerter = woerterDurch(liegt, feld);
+    ticken();
+    z.nachschlagen([...new Set(woerter.map(w => w.wort))], () => brett.flaeche.querySelectorAll(".u-gesucht").forEach(r => r.remove()));
+    brett.flaeche.append(...woerter.map(w => rechteck("u-gesucht", w)));
+  }
+
   function feldTippen(feld) {
-    if (zu || belegt[feld]) return;
-    const liegt = gelegt.findIndex(g => g.feld === feld), senkrecht = marke?.senkrecht ?? false;
+    if (liegt.has(feld)) return wortTippen(feld);
+    z.zuklappen();
+    if (zu) return;
+    const schonDa = gelegt.findIndex(g => g.feld === feld), senkrecht = marke?.senkrecht ?? false;
     satz = null;
     ticken();
-    if (liegt >= 0) { gelegt.splice(liegt, 1); marke = { feld, senkrecht }; ton.tupfen(0.7); }
+    if (schonDa >= 0) { gelegt.splice(schonDa, 1); marke = { feld, senkrecht }; ton.tupfen(0.7); }
     else marke = { feld, senkrecht: marke?.feld === feld ? !senkrecht : senkrecht };
     zeichnen();
   }
@@ -181,8 +196,7 @@ export function zug(z, m, mehr) {
     if (tipps === 1) satz = m.teuer ? `Der teuerste Zug bringt ${punkteText(m.teuer.p)} und verliert.`
       : m.gier ? `Für ${punkteText(m.gier.p)} gibt es einen Zug. Aber was bleibt dir dann?` : `Der beste Zug bringt ${punkteText(m.p)}.`;
     else if (tipps === 2) {
-      const g = gegend(m);
-      brett.flaeche.append(el("div", { klasse: "u-gegend", style: `grid-area:${g.y + 1}/${g.x + 1}/${g.bisY + 2}/${g.bisX + 2}` }));
+      brett.flaeche.append(rechteck("u-gegend", gegend(m)));
       satz = "Schau in diese Gegend.";
     } else return aufloesen(null);
     zeichnen();
@@ -197,7 +211,8 @@ export function zug(z, m, mehr) {
     beschriften(links, gelegt.length || marke ? "Zurückholen" : "Mischen");
     beschriften(hilfe, tipps < 2 ? "Tipp" : "Auflösen");
     legen.disabled = zu || !p?.gueltig;
-    const text = satz ?? (!p ? lageText(m) : p.gueltig ? `${p.woerter.map(w => w.wort).join(", ")}: ${punkteText(p.punkte)}` : p.grund);
+    const text = satz ?? (p ? p.gueltig ? `${p.woerter.map(w => w.wort).join(", ")}: ${punkteText(p.punkte)}` : p.grund
+      : marke && m.th !== "endspiel" ? "Noch ein Tipp aufs Feld dreht den Pfeil." : lageText(m));
     z.zeigen({ oben: titel(m.th === "endspiel" ? "Der Beutel ist leer" : "Was legst du?", text) });
   }
 
@@ -226,7 +241,7 @@ export function zug(z, m, mehr) {
     if (!nochDa()) return;
     if (ungueltig.length) {
       zu = false;
-      satz = `${aufzaehlen(ungueltig)} ${ungueltig.length > 1 ? "stehen" : "steht"} nicht im Wörterbuch.`;
+      satz = [...antippbar(ungueltig, z.nachschlagen), ` ${ungueltig.length > 1 ? "stehen" : "steht"} nicht im Wörterbuch.`];
       return zeichnen();
     }
     aufloesen({ gelegt: mein, punkte, platz: platzUnter(alle, punkte) });
@@ -255,9 +270,11 @@ export function zug(z, m, mehr) {
 
     const waehlen = an => {
       const gelegt = reihen[an][1], p = pruefen(m, gelegt);
-      brett.zeichnen(new Map(gelegt.map(g => [g.slice(0, -1), g.at(-1)])), null);
+      const neu = new Map(gelegt.map(g => [g.slice(0, -1), g.at(-1)]));
+      brett.zeichnen(neu, null);
+      liegt = new Map([...Object.entries(belegt).map(([feld, s]) => [feld, s.buchstabe]), ...neu]);
       vergleich.childNodes.forEach((k, i) => k.setAttribute("aria-pressed", String(i === an)));
-      z.zeigen({ oben: [...titel(kopf), el("p", { klasse: "u-rechnung" }, [...p.woerter.map(w => `${w.wort} ${w.punkte}`), ...(p.extra ? [`alle ${BAENKCHEN} Steine ${p.extra}`] : [])].join(" · ")), el("p", {}, m.satz + danach)] });
+      z.zeigen({ oben: [...titel(kopf), el("p", { klasse: "u-rechnung" }, ...p.woerter.flatMap((w, i) => [i ? " · " : "", wortImText(w.wort, z.nachschlagen), ` ${w.punkte}`]), p.extra ? ` · alle ${BAENKCHEN} Steine ${p.extra}` : ""), el("p", {}, m.satz + danach)] });
     };
     const vergleich = el("div", { klasse: "u-vergleich" }, ...reihen.map(([wer, gelegt], i) => {
       const p = pruefen(m, gelegt), z = zusatz(gelegt);

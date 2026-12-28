@@ -128,6 +128,9 @@ const WARUM = {
 export const FALSCHE = [...Object.keys(WARUM), ...("BO UT WU TE WE MA PA KA LE LO DE DI SE ZA ZE HÖ ÖH ÜH BE GE EN AL EL IL OR IS UN "
   + "GÖ RÖ FÜ TÜ XU QU VA CE").split(" ")];
 
+// "salopp für nein" → "Salopp für nein."
+export const alsSatz = sinn => `${sinn[0].toUpperCase()}${sinn.slice(1)}${/[?!.]$/.test(sinn) ? "" : "."}`;
+
 // "NÖ gilt. Salopp für nein, wie NE." oder "NÜ gilt nicht. Der griechische Buchstabe schreibt sich NY."
-export const auskunft = w => gilt(w) ? `${w} gilt. ${ZWEIER[w][0].toUpperCase()}${ZWEIER[w].slice(1)}${/[?!.]$/.test(ZWEIER[w]) ? "" : "."}`
+export const auskunft = w => gilt(w) ? `${w} gilt. ${alsSatz(ZWEIER[w])}`
   : `${w} gilt nicht.${WARUM[w] ? ` ${WARUM[w]}` : ""}`;

@@ -6,7 +6,7 @@
 
 import { steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName } from "./partie.js";
-import { $, el, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, otterBild, ticken } from "./hilfen.js";
+import { $, el, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -269,7 +269,7 @@ function nachschlagen() {
   const lage = [otterBild("lupe", "prueft"), titel(`${einzeln ? "Gilt" : "Gelten"} ${aufzaehlen(z.woerter.map(w => w.wort))}?`),
     satz(ich === null ? `${zweifler} zweifelt den Zug von ${n} an.` : z.wer === ich ? `${zweifler} zweifelt deinen Zug an.` : `Du zweifelst den Zug von ${n} an.`),
     el("div", { klasse: "stapel" }, ...z.woerter.map(w => el("a", { klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
-      href: `https://www.duden.de/suchen/dudenonline/${encodeURIComponent(w.wort.toLowerCase())}` }, `${w.wort} im Duden nachschlagen`)))];
+      href: dudenAdresse(w.wort) }, `${w.wort} im Duden nachschlagen`)))];
   const ja = einzeln ? "Gilt" : "Alle gelten", nein = einzeln ? "Gilt nicht" : "Eins gilt nicht", meine = weg === "netz" ? stand.stimmen?.[ich] ?? null : null;
   if (weg === "netz") {
     const andere = stand.stimmen?.[1 - ich] ?? null, meldung = netzSatz();

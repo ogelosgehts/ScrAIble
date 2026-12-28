@@ -31,17 +31,34 @@
 .u-oben p { max-width: 42ch; font-size: 16px; line-height: 1.3; }
 .u-oben .u-rechnung { font-weight: 700; }
 .u-mitte { container-type: size; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto; text-align: center; }
-.u-unten { flex: none; display: grid; align-content: end; gap: 10px; }
+.u-unten { position: relative; flex: none; display: grid; align-content: end; gap: 10px; }
 .u-unten button { min-height: 52px; }
 .u-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .u-unten .u-zwei button { min-height: 68px; font-size: 20px; }
 .u-knoepfe { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .u-knoepfe button { padding: 8px 2px; font-size: 16px; }
 
+/* ---------- Nachschlagen ---------- */
+
+/* Ein Wort im Satz, das sich antippen lässt */
+#ueben .u-wort { display: inline; min-height: 0; margin: -8px 0; padding: 8px 1px; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
+.u-duden { flex: none; padding: 12px 8px; margin: -12px -8px; color: inherit; font-size: 16px; font-weight: 600; text-underline-offset: 3px; }
+/* Der Zettel liegt über Bänkchen und Knöpfen. Was dahinter ist, bleibt stehen. */
+.u-zettel {
+  position: absolute; z-index: 4; inset: auto 0 0; display: grid; align-content: center; gap: 12px; min-height: 100%; padding: 14px 56px 14px 18px; border-radius: 4px;
+  background: url(bilder/papier.webp), var(--papier); color: var(--graphit); box-shadow: 0 4px 16px rgb(30 18 6 / .45);
+}
+.u-eintrag { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; }
+.u-eintrag b { font-size: 20px; line-height: 1.3; }
+.u-eintrag p { flex-basis: 100%; font-size: 17px; line-height: 1.3; }
+#ueben .u-zettel .u-zu { position: absolute; top: 4px; right: 4px; width: 48px; min-height: 48px; padding: 0; border: 0; background: none; box-shadow: none; font-size: 28px; line-height: 1; }
+
 /* ---------- Züge ---------- */
 
 /* Die Gegend, in der die Lösung liegt */
 .u-gegend { position: absolute; inset: 0; z-index: 3; pointer-events: none; border: 3px solid var(--glut); border-radius: 6px; box-shadow: 0 0 0 2px var(--feld), inset 0 0 0 2px var(--feld); }
+/* Die Wörter auf dem Zettel. Der Rahmen liegt außen, sonst verdeckt er auf dem Handy die Buchstaben. */
+.u-gesucht { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: 3px; outline: 2.5px solid var(--stein-text); }
 
 .u-bank {
   --mass: min((100vw - 16px - 12px - 24px) / 7, 60px);

@@ -11,7 +11,7 @@ import { neueFassungHolen } from "./fassung.js";
 import { handyseite, einladung, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
-  steineText, punkteText, aufzaehlen, ruhig, schief, ticken, tastfeld, otterBild, imWasser
+  steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser
 } from "./hilfen.js";
 import { schuettbeutel } from "./beutel.js";
 import { zuletztMerken } from "./wege.js";
@@ -281,7 +281,7 @@ function spielZeichnen(lange) {
     satz(s.allein ? `${s.name} zweifelt den Zug von ${andere} an.` : s.duBistDran ? `Du zweifelst den Zug von ${andere} an.` : `${andere} zweifelt deinen Zug an.`);
     lage.push(el("div", { klasse: "stapel" }, ...woerter.map(w => el("a", {
       klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
-      href: `https://www.duden.de/suchen/dudenonline/${encodeURIComponent(w.wort.toLowerCase())}`
+      href: dudenAdresse(w.wort)
     }, `${w.wort} im Duden nachschlagen`))));
     satz(`${s.allein ? "Entscheide" : "Entscheidet"} dann auf dem iPad. Bei „${woerter.length === 1 ? "Gilt nicht" : "Eins gilt nicht"}“ wird der Zug zurückgenommen.`);
     if (s.duBistDran) haupt = knopf("zweifelZurueckziehen", "Doch nicht anzweifeln");

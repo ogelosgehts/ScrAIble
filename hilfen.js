@@ -134,6 +134,9 @@ export function beiTun(ziel, tun) {
   });
 }
 
+// Die Suche im Duden. Bei gebeugten Formen schlägt sie meistens das Grundwort vor.
+export const dudenAdresse = wort => `https://www.duden.de/suchen/dudenonline/${encodeURIComponent(wort.toLowerCase())}`;
+
 // "TISCH und EIST", "TISCH, EIST und AB"
 export const aufzaehlen = woerter => woerter.length < 2 ? woerter.join("")
   : `${woerter.slice(0, -1).join(", ")} und ${woerter.at(-1)}`;

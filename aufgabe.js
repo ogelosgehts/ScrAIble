@@ -72,6 +72,19 @@ export function urteil(m, gelegt) {
 // Der wievielte unter allen Zügen, wenn nur die Punkte zählen. zuege: Liste aus zugliste()
 export const platzUnter = (zuege, punkte) => new Set(zuege.filter(z => z.punkte > punkte).map(z => schluessel(z.gelegt))).size + 1;
 
+// Die Wörter, die durch ein Feld laufen, erst quer, dann senkrecht. steine: Feld → Buchstabe
+export function woerterDurch(steine, feld) {
+  const { x, y } = feldPos(feld), an = (x, y) => x >= 0 && y >= 0 && x < 15 && y < 15 ? steine.get(feldName(x, y)) : undefined;
+  return [[1, 0], [0, 1]].flatMap(([dx, dy]) => {
+    let von = 0, bis = 0;
+    while (an(x + dx * (von - 1), y + dy * (von - 1))) von--;
+    while (an(x + dx * (bis + 1), y + dy * (bis + 1))) bis++;
+    if (von === bis || !an(x, y)) return [];
+    const wort = Array.from({ length: bis - von + 1 }, (_, i) => an(x + dx * (von + i), y + dy * (von + i))).join("").toUpperCase();
+    return [{ wort, x: x + dx * von, y: y + dy * von, bisX: x + dx * bis, bisY: y + dy * bis }];
+  });
+}
+
 // Die Gegend um die Lösung als Rechteck, je Seite ein Feld Luft
 export function gegend(m) {
   const orte = m.ent.split(",").map(g => feldPos(g.slice(0, -1))), xs = orte.map(o => o.x), ys = orte.map(o => o.y);
