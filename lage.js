@@ -24,10 +24,9 @@ const welt = steinwelt({
     return [[feldName(x + 1, y), "x"], [feldName(x, y + 1), "y"]];
   }
 });
-const loslegen = antrieb(welt, (stoesse, ruht) => {
+const loslegen = antrieb(welt, (_, ruht) => {
   $("#brett").classList.toggle("gleitet", !ruht); // sonst zieht der weiche Übergang von stil.css jeden Ruck in die Länge
   for (const feld of lagen.keys()) anlegen(feld);
-  if (stoesse.size) ton.anstossen([...stoesse].map(([feld, wucht]) => ({ wucht, ort: ort(feld) * gedreht() })), 0.8);
 });
 
 function anlegen(feld) {
@@ -80,7 +79,7 @@ export function geraderuecken(felder, { still = false } = {}) {
   if (!krumm.length) return false;
   welt.entzerren();
   for (const feld of lagen.keys()) anlegen(feld);
-  if (!still) { ton.gleiten(0.7, { ort: ort(krumm[0]) }); ton.tupfen(0.45, { wann: 0.09, ort: ort(krumm[0]) }); }
+  if (!still) ton.tupfen(0.7, { ort: ort(krumm[0]) });
   return true;
 }
 
@@ -117,12 +116,12 @@ export function streichenAnschliessen(brett) {
     if (!strich.laeuft) {
       if (Math.hypot(e.clientX - strich.x, e.clientY - strich.y) < 16) return;
       strich.laeuft = true;
-      geraderuecken([...strich.felder]);
+      geraderuecken([...strich.felder], { still: true });
     }
     const feld = feldUnter(e);
     if (!feld || strich.felder.has(feld)) return;
     strich.felder.add(feld);
-    geraderuecken([feld]);
+    geraderuecken([feld], { still: true });
   });
   for (const art of ["pointerup", "pointercancel"]) brett.addEventListener(art, e => {
     if (e.pointerId !== strich?.zeiger) return;

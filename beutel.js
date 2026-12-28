@@ -107,10 +107,10 @@ function wecken() {
 }
 
 function rasseln(staerke) {
-  if (Date.now() - gerasselt < 130) return;
+  if (Date.now() - gerasselt < 260) return;
   gerasselt = Date.now();
   if (drin) ton.rasseln(staerke * (0.25 + 0.75 * fuellung()), { ort: 0.7 });
-  ton.rascheln(staerke * 0.7, { ort: 0.7 });
+  else ton.rascheln(staerke * 0.7, { ort: 0.7 }); // leer hört man nur noch den Stoff
 }
 
 export function anstossen(x, y = 0, laut = 0) {
@@ -131,7 +131,6 @@ function anfassen(beutel) {
     if (griff) return;
     griff = { zeiger: e.pointerId, x: e.clientX, y: e.clientY, letztes: e.clientX + e.clientY, weg: 0, bewegt: false };
     try { beutel.setPointerCapture(e.pointerId); } catch { /* Finger schon wieder weg */ }
-    ton.rascheln(0.7, { ort: 0.7 });
     zug.y = -0.25;
     wecken();
   });
@@ -172,7 +171,6 @@ async function rieseln(n, takt = TAKT) {
   const meiner = ++lauf, weit = Math.abs(n - (drin ?? n));
   if (weit === 0 || weit > 20 || ruhig() || document.hidden) return zeigen(n);
   const hinein = n > drin, schritt = weit > 7 ? 2 : 1; // zu Beginn ziehen beide gleichzeitig
-  rasseln(0.4);
   while (drin !== n) {
     zeigen(hinein ? Math.min(n, drin + schritt) : Math.max(n, drin - schritt));
     ruck(hinein);
@@ -200,7 +198,7 @@ export function loslassen(n) { gehalten = false; abgleichen(n); }
 export async function tauschen(n, anzahl) {
   halten();
   await rieseln(n + anzahl, 45);
-  for (const x of [9, -11, 9]) { anstossen(x, 0, 0.7); await pause(140); }
+  for (const x of [9, -11, 9]) { anstossen(x); await pause(140); }
   loslassen(n);
 }
 

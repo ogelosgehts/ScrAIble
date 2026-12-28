@@ -11,7 +11,6 @@ AUFNAHMEN = {  # Nummer: (Ordner bei freesound, wer, was)
     555190: ("555/555190_2940947", "taure", "Spielsteine aus Holz, in der Schachtel und auf dem Brett"),
     569788: ("569/569788_2940947", "taure", "mit einem Spielstein aus Holz aufs Brett tippen"),
     570296: ("570/570296_12842882", "merle0092", "Knöchel auf Holz"),
-    801350: ("801/801350_17217022", "Alnotreally", "Schachfigur schiebt sich über das Brett"),
     554561: ("554/554561_456862", "dynamique", "Stoff reiben und ziehen"),
     444676: ("444/444676_5357386", "AO-SoundPawz", "Bleistift auf Papier"),
     46631: ("46/46631_326544", "123jorre456", "Papier rutscht über den Tisch"),
@@ -19,10 +18,8 @@ AUFNAHMEN = {  # Nummer: (Ordner bei freesound, wer, was)
 
 # Je Klang: Aufnahme, Dauer in s, Bereich in Hz, Stellen in s. "Schläge" behalten ihren harten Anfang, "Flächen" blenden weich ein.
 SCHLAEGE = {
-    # Ein Stein setzt auf dem Brett auf
-    "klack": (555190, 0.17, (110, 9000), [87.106, 91.931, 93.685, 101.847, 104.054, 111.447, 113.267, 116.844, 118.449]),
-    # Stein stößt an Stein oder an den Rand seines Felds: kleiner, heller, kürzer
-    "klick": (555190, 0.09, (350, 6500), [54.388, 72.906, 85.430, 97.618, 113.861, 115.655, 118.157]),
+    # Ein Stein setzt auf dem Brett auf. Nur Stellen mit einem einzigen Schlag: Prallt er nach, klingt es wie zwei Steine
+    "klack": (555190, 0.17, (110, 9000), [91.931, 93.685, 101.847, 104.054, 113.267, 116.844, 118.449]),
     # Finger tippt auf einen liegenden Stein
     "tupf": (569788, 0.12, (110, 5000), [2.860, 3.191, 3.510, 16.008, 17.754, 20.324, 23.578]),
     "klopf": (570296, 0.2, (70, 5000), [0.223, 1.814, 3.271, 4.949]),
@@ -30,7 +27,6 @@ SCHLAEGE = {
 FLAECHEN = {
     # Viele Steine zusammen im Beutel, vom Stoff gedämpft
     "rasseln": (555190, 0.5, (130, 3200), [6.0, 14.6, 15.0, 30.0, 31.5]),
-    "gleiten": (801350, 0.24, (200, 4500), [0.97]),
     "rascheln": (554561, 0.42, (180, 3800), [1.15, 3.45, 5.8, 8.35]),
     "graphit": (444676, 1.5, (400, 4200), [6.9, 14.05]),
     "blatt": (46631, 0.36, (300, 4500), [0.28, 1.98, 5.75]),

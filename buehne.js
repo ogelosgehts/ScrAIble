@@ -73,8 +73,6 @@ function anheben(feld, dauer = 460) {
   if (!stein) return;
   const auf = { transform: "perspective(5em) rotateX(68deg)", transformOrigin: "50% 0" }, zu = { transform: "perspective(5em) rotateX(0deg)", transformOrigin: "50% 0" };
   zelle.classList.add("gelupft");
-  ton.gleiten(0.4, { ort: ort(feld) });
-  ton.klack(0.55, { wann: dauer * 0.92 / 1000, ort: ort(feld) });
   stein.animate([{ ...zu, easing: "cubic-bezier(.3, 0, .2, 1)" }, { ...auf, offset: 0.32 }, { ...auf, offset: 0.72, easing: "cubic-bezier(.6, 0, 1, .7)" }, { ...zu, offset: 0.94 }, zu], { duration: dauer })
     .finished.catch(() => {}).then(() => zelle.classList.remove("gelupft"));
 }
@@ -86,12 +84,9 @@ async function zaehlen(l, w, nr) {
     if (f.bonus === "d" || f.bonus === "t") {
       anheben(f.feld);
       await l.warten(430);
-      for (let i = 1; i < (f.bonus === "d" ? 2 : 3); i++) { await l.warten(95); antippen(f.feld, { tiefe: 0.07 }); ton.tupfen(1, { ort: ort(f.feld) }); }
+      for (let i = 1; i < (f.bonus === "d" ? 2 : 3); i++) { await l.warten(95); antippen(f.feld, { tiefe: 0.07 }); }
       await l.warten(60);
-    } else {
-      antippen(f.feld);
-      ton.tupfen(nr ? 0.5 : 0.75, { ort: ort(f.feld) });
-    }
+    } else antippen(f.feld);
     await l.warten(schritt);
   }
   for (const f of w.felder) {
@@ -101,8 +96,6 @@ async function zaehlen(l, w, nr) {
     await l.warten(480);
     for (let i = 0; i < (f.bonus === "D" ? 2 : 3); i++) {
       for (const g of w.felder) antippen(g.feld, { tiefe: 0.045, dauer: 170 });
-      ton.tupfen(1.1, { ort: ort(f.feld) });
-      ton.klopfen(0.35, { ort: ort(f.feld) });
       await l.warten(170);
     }
   }
@@ -112,27 +105,23 @@ async function zaehlen(l, w, nr) {
 export function wertungZeigen({ woerter, extra, aufschreiben }) {
   let steht = false;
   const notieren = () => { if (!steht) { steht = true; aufschreiben(); } };
-  const neue = [...new Set(woerter.flatMap(w => w.felder).filter(f => f.neu).map(f => f.feld))];
   return auffuehren(async l => {
     if (ruhig()) return;
     // Einmal mit der Hand am Wort entlang, dann liegt es ordentlich.
-    ton.gleiten(1, { ort: ort(neue[0]) });
-    if (lage.geraderuecken(woerter[0].felder.map(f => f.feld), { still: true })) ton.klack(0.4, { wann: 0.1, ort: ort(neue[0]) });
+    lage.geraderuecken(woerter[0].felder.map(f => f.feld), { still: true });
     await l.warten(260);
 
     for (const [i, w] of woerter.entries()) await zaehlen(l, w, i);
 
     if (extra) { // alle sieben: Da haut schon mal jemand auf den Tisch
       await l.warten(120);
-      for (const staerke of [0.6, 1]) {
-        ton.klopfen(1.6 * staerke);
-        for (const stein of document.querySelectorAll("#brett .stein")) {
-          stein.animate([{ transform: "none" }, { transform: `translateY(-${(5 + Math.random() * 7) * staerke}%) rotate(${(Math.random() - 0.5) * 5}deg)`, easing: "ease-in" }, { transform: "none" }], { duration: 190, easing: "ease-out" });
-        }
-        lage.stossen(0.7 * staerke);
-        beutel.anstossen((Math.random() - 0.5) * 6, 4 * staerke);
-        await l.warten(230);
+      ton.klopfen(1.4);
+      for (const stein of document.querySelectorAll("#brett .stein")) {
+        stein.animate([{ transform: "none" }, { transform: `translateY(-${5 + Math.random() * 7}%) rotate(${(Math.random() - 0.5) * 5}deg)`, easing: "ease-in" }, { transform: "none" }], { duration: 190, easing: "ease-out" });
       }
+      lage.stossen(0.7);
+      beutel.anstossen((Math.random() - 0.5) * 6, 4);
+      await l.warten(230);
     }
     await l.warten(60);
   }, notieren);
@@ -163,7 +152,6 @@ export function abnehmen(felder) {
     const { x, y } = feldPos(feld);
     const bild = el("div", { klasse: "abbild", style: `left:${(x + 0.5) / 15 * 100}%;top:${(y + 0.5) / 15 * 100}%` }, stein.cloneNode(true));
     buehne().append(bild);
-    ton.tupfen(0.5, { ort: ort(feld) });
     bild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(-16%) scale(1.5) rotate(${(Math.random() - 0.5) * 14}deg)`, opacity: 0 }], { duration: 200, easing: "ease-in", fill: "both" })
       .finished.then(() => bild.remove(), () => bild.remove());
   }
@@ -182,7 +170,6 @@ export function einpacken(felder, { takt = 90 } = {}) {
     bild.firstChild.style.translate = "none";
     document.body.append(bild);
     const dreh = (Math.random() - 0.5) * 220, warte = i * takt;
-    if (takt > 40 || i % 8 === 0) { ton.tupfen(0.5, { wann: warte / 1000 }); ton.rasseln(0.3, { wann: (warte + 380) / 1000, ort: 0.7 }); }
     return bild.animate([
       { transform: "none", easing: "cubic-bezier(.3, 0, .5, 1)" },
       { transform: `translate(${x * 0.55}px, ${Math.min(y * 0.55, 0) - 46 + Math.max(y, 0) * 0.3}px) rotate(${dreh * 0.5}deg) scale(1.12)`, offset: 0.55, easing: "cubic-bezier(.6, 0, .9, .6)" },
@@ -196,10 +183,7 @@ export function einpacken(felder, { takt = 90 } = {}) {
 // Das angezweifelte Wort gilt: Die Steine nicken. Das Häkchen kommt auf den Zettel.
 export function nicken(felder) {
   if (ruhig()) return;
-  felder.forEach((feld, i) => {
-    antippen(feld, { tiefe: 0.08, dauer: 220, wann: i * 45 });
-    ton.tupfen(0.7, { wann: i * 0.045, ort: ort(feld) });
-  });
+  felder.forEach((feld, i) => antippen(feld, { tiefe: 0.08, dauer: 220, wann: i * 45 }));
 }
 
 // ---------- Auslosung und Ende ----------
@@ -213,9 +197,8 @@ export function auslosungZeigen(lose, satz, danach) {
     const tafel = el("div", { klasse: "schleier" }, el("div", { klasse: "lose" }, ...karten), text);
     l.flaeche.append(tafel);
     if (!ruhig()) tafel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-    ton.rasseln(0.6);
     await l.warten(700);
-    for (const k of karten) { k.classList.add("offen"); ton.klack(1, { wann: 0.32 }); await l.warten(650); }
+    for (const k of karten) { k.classList.add("offen"); ton.klack(0.6, { wann: 0.32 }); await l.warten(650); }
     for (const [i, k] of karten.entries()) k.classList.add(lose[i].beginnt ? "beginnt" : "wartet");
     text.classList.add("da");
     await l.warten(2000);
@@ -239,11 +222,11 @@ export function siegZeigen(name, satz) {
     l.flaeche.append(tafel);
     if (!ruhig()) tafel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
     await l.warten(260);
-    for (const _ of zeichen) { ton.klack(0.8); await l.warten(90); }
+    await l.warten(zeichen.length * 90);
+    ton.klopfen(0.9);
     // Zum Schluss rückt jemand die Reihe gerade.
     await l.warten(700);
     for (const s of zug.querySelectorAll(".stein")) s.style.rotate = "0deg";
-    ton.gleiten(1);
     await l.warten(3000);
     if (!ruhig()) tafel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
     await l.warten(400);

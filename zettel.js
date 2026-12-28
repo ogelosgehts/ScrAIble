@@ -152,7 +152,7 @@ async function ziehen(pfade) {
     stift.style.transition = "none";
     p.style.opacity = "";
     const dauer = Math.max(60, laenge / TEMPO);
-    ton.kratzen(dauer / 1000, 0.8 + schief(laenge, 0.3));
+    ton.kratzen(dauer / 1000, 0.6 + schief(laenge, 0.2));
     await new Promise(fertig => {
       const beginn = performance.now(), wecker = setTimeout(fertig, dauer + 400);
       const bild = jetzt => {
@@ -213,7 +213,6 @@ async function schritt(platz) {
   const pfade = [...r.querySelectorAll("path")], hoch = vorher - oben();
   for (const p of pfade) p.style.opacity = 0;
   if (hoch > 1) { // unten angekommen: das Blatt ein Stück hochschieben
-    ton.blatt(0.7);
     s.reihen.animate([{ transform: `translateY(${hoch}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(.3, 0, .2, 1)" });
     await pause(200);
   }
@@ -230,7 +229,7 @@ function abreissen(s) {
   alt.classList.add("alt");
   alt.style.top = `${s.reihen.offsetTop}px`;
   s.rechnung.append(alt);
-  ton.blatt(1.6);
+  ton.blatt(1.2);
   alt.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-60%) rotate(-3deg)", opacity: 0 }], { duration: 380, easing: "ease-in", fill: "both" })
     .finished.then(() => alt.remove(), () => alt.remove());
 }

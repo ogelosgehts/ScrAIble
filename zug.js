@@ -80,7 +80,7 @@ export function zug(z, m, mehr) {
     const schonDa = gelegt.findIndex(g => g.feld === feld), senkrecht = marke?.senkrecht ?? false;
     satz = null;
     ticken();
-    if (schonDa >= 0) { gelegt.splice(schonDa, 1); marke = { feld, senkrecht }; ton.tupfen(0.7); }
+    if (schonDa >= 0) { gelegt.splice(schonDa, 1); marke = { feld, senkrecht }; }
     else marke = { feld, senkrecht: marke?.feld === feld ? !senkrecht : senkrecht };
     zeichnen();
   }
@@ -103,7 +103,6 @@ export function zug(z, m, mehr) {
   }
 
   function zurueckholen() {
-    if (gelegt.length) ton.tupfen();
     gelegt = [];
     marke = satz = null;
     zeichnen();
@@ -112,7 +111,7 @@ export function zug(z, m, mehr) {
   function durchmischen() {
     if (ziehen) return;
     umordnen(mischen(plaetze), 240);
-    ton.gleiten();
+    ton.rasseln(0.4);
   }
 
   // ---------- Verschieben ----------
@@ -158,7 +157,6 @@ export function zug(z, m, mehr) {
       ziehen.laeuft = true;
       try { bank.setPointerCapture(e.pointerId); } catch { /* Zeiger schon wieder weg */ }
       ticken();
-      ton.tupfen(0.5);
       bank.classList.add("in-bewegung");
       platz.classList.add("gezogen");
     }

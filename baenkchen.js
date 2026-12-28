@@ -389,8 +389,6 @@ function wenden(richtung) {
     $("#bank").append(alt);
     alt.animate([{ transform: seite(0) }, { transform: seite(90) }], { duration: 190, easing: "ease-in", fill: "forwards" })
       .finished.then(() => alt.remove(), () => alt.remove());
-    ton.gleiten(0.8);
-    ton.klack(0.4, { wann: 0.4 });
     steine.style.pointerEvents = "none"; // in Bewegung stimmen die Orte zum Verschieben nicht
     const frei = () => { steine.style.pointerEvents = ""; };
     steine.animate([{ transform: seite(-90) }, { transform: seite(0) }], { duration: 260, delay: 190, easing: "cubic-bezier(.2, .8, .3, 1)", fill: "backwards" })
@@ -499,8 +497,7 @@ function beutelHolen() {
   bild.style.cssText = `left:${mund.x - BEUTEL_BREIT / 2}px;top:${mund.y - hoch * 0.94}px;width:${BEUTEL_BREIT}px`;
   $("#bank").append(bild);
   bild.animate([{ transform: `translateY(${-mund.y - 40}px) rotate(-16deg)` }, { transform: "translateY(4px) rotate(5deg)", offset: 0.7 }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2, .7, .3, 1)" });
-  ton.rascheln(1);
-  ton.rasseln(0.6, { wann: 0.12 });
+  ton.rasseln(0.6, { wann: 0.12 }); // steht für alles, was gleich herausfällt und sich umdreht
   beutel = { bild, mund };
 }
 
@@ -508,7 +505,6 @@ function beutelWeg() {
   if (!beutel) return;
   const { bild, mund } = beutel;
   beutel = null;
-  ton.rascheln(0.6);
   bild.animate([{ transform: "none" }, { transform: `translateY(${-mund.y - 60}px) rotate(12deg)` }], { duration: 300, easing: "cubic-bezier(.5, 0, .9, .5)", fill: "forwards" })
     .finished.then(() => bild.remove(), () => bild.remove());
 }
@@ -530,9 +526,6 @@ function herausfallen(nr) {
     { transform: `translateY(-7px) rotate(${dreh * -0.03}deg)`, offset: 0.8, easing: "ease-in" },
     { transform: "none" }
   ], { duration: 430 });
-  const ort = (plaetze.indexOf(nr) % BAENKCHEN - 3) / 3;
-  ton.klack(0.6, { wann: 0.265, ort });
-  ton.klack(0.18, { wann: 0.42, ort });
   setTimeout(ticken, 265, 6);
 }
 
@@ -546,7 +539,6 @@ function umdrehen(nr) {
   if (!platz || !stein) return;
   platz.classList.remove("verdeckt");
   platz.setAttribute("aria-label", steinText(stein));
-  ton.klack(0.5, { wann: 0.24 });
 }
 
 // Auf dem Bänkchen lehnen die Steine fast gerade, auf dem Tisch liegen sie, wie sie fallen.
@@ -607,9 +599,8 @@ function abheben(platz, i) {
   if (zurueckgelegt && beutel) {
     bild.animate([{ transform: "none" }, { transform: `${wegZumMund(r)} rotate(${schief(i, 120)}deg) scale(.5)`, opacity: 1, offset: 0.96 }, { transform: `${wegZumMund(r)} scale(.5)`, opacity: 0 }],
       { duration: 300, delay: 120 + i * 35, easing: "cubic-bezier(.3, 0, .7, 1)", fill: "both" }).finished.then(() => { beutelRucken(); fort(); }, fort);
-    return ton.rasseln(0.35, { wann: 0.4 + i * 0.035 });
+    return;
   }
-  ton.tupfen(0.7);
   bild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(-14px) scale(1.55) rotate(${schief(r.left, 9)}deg)`, opacity: 0 }], { duration: 200, easing: "ease-in", fill: "both" }).finished.then(fort, fort);
 }
 
@@ -620,9 +611,8 @@ function abheben(platz, i) {
 const LUFT = 0.05; // so weit zu jeder Seite, in Steinbreiten
 const lose = new Map();
 const rille = steinwelt({ steine: lose, weit: LUFT, kante: 0.94, nachbarn: i => (i + 1) % BAENKCHEN ? [[i + 1, "x"]] : [] });
-const loslegen = physikAntrieb(rille, stoesse => {
+const loslegen = physikAntrieb(rille, () => {
   for (const [i, s] of lose) mulden[i].style.setProperty("--rutsch", `${(s.x * 100).toFixed(1)}%`);
-  if (stoesse.size && ansicht === "spiel") ton.anstossen([...stoesse].map(([i, wucht]) => ({ wucht, ort: (i % BAENKCHEN - 3) / 3 })));
 });
 
 // Welche Plätze gerade belegt sind. Wer neu kommt, liegt in der Mitte.
@@ -646,17 +636,16 @@ function rutschenLassen({ x, y, z }) {
 // Ein kräftiger Ruck: Ein paar Steine hüpfen und setzen einzeln wieder auf.
 function schuetteln(staerke) {
   if (!darfRutschen()) return;
-  const gelandet = [];
+  let gehuepft = false;
   for (const [i] of lose) {
     if (Math.random() > 0.35 + 0.5 * staerke) continue;
     const hoch = (1.5 + Math.random() * 5) * staerke, dauer = 60 + 22 * Math.sqrt(hoch) * 2;
     mulden[i].firstElementChild.animate(
       [{ transform: "none", easing: "cubic-bezier(.2, .6, .5, 1)" }, { transform: `translateY(-${hoch}px) rotate(${(Math.random() - 0.5) * 5 * staerke}deg)`, easing: "cubic-bezier(.5, 0, .8, .4)" }, { transform: "none" }],
       { duration: dauer, composite: "add" });
-    gelandet.push([i, dauer]);
+    gehuepft = true;
   }
-  ton.anstossen(gelandet.map(([i, dauer]) => ({ wucht: 0.5 + staerke * Math.random(), wann: dauer / 1000, ort: (i % BAENKCHEN - 3) / 3 })));
-  if (gelandet.length) ticken(10);
+  if (gehuepft) ticken(10);
 }
 
 // ---------- Steine antippen und verschieben ----------
@@ -664,12 +653,11 @@ function schuetteln(staerke) {
 function steinTippen(nr) {
   const stein = stand?.steine.find(s => s.stein === nr);
   if (!stein || !verbunden) return;
-  if (verdeckt.has(nr)) return umdrehen(nr);
+  if (verdeckt.has(nr)) { ton.klack(0.4, { wann: 0.24 }); return umdrehen(nr); }
   if (stand.tippSchiebt) return hochschieben(nr);
   if (auswahl) {
     if (!auswahl.delete(nr)) auswahl.add(nr);
     ticken();
-    ton.tupfen(0.6);
     return zeichnen();
   }
   if (stand.phase !== "legen" || !stand.duBistDran) return;
@@ -685,7 +673,7 @@ function hochschieben(nr) {
   if (frei < 0) return;
   const vorher = lagen();
   ticken();
-  ton.tupfen(0.6);
+  ton.klack(0.45, { wann: 0.12, ort: (frei % BAENKCHEN - 3) / 3 });
   neuOrdnen(umlegen(plaetze, von, frei));
   zeichnen();
   gleiten(vorher, { dauer: 160 });
@@ -713,8 +701,7 @@ function durchmischen() {
   const neu = mischen(plaetze.filter((nr, i) => nr !== null && i < BAENKCHEN));
   neuOrdnen(plaetze.map((nr, i) => nr === null || i >= BAENKCHEN ? nr : neu.shift()));
   zeichnen();
-  ton.gleiten(1.1);
-  for (let i = 0; i < 4; i++) ton.klack(0.12 + Math.random() * 0.14, { wann: 0.05 + i * 0.06 + Math.random() * 0.03, ort: Math.random() * 2 - 1 });
+  ton.rasseln(0.4);
   gleiten(vorher, { bogen: 16 });
 }
 
@@ -742,7 +729,6 @@ function reiheAnschliessen() {
       if (Math.hypot(dx, dy) < ZIEHEN_AB || !verbunden) return;
       ziehen.laeuft = true;
       ticken();
-      ton.tupfen(0.5);
       steine.classList.add("in-bewegung");
       platz.classList.add("gezogen");
     }

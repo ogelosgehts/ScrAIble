@@ -136,7 +136,6 @@ function handeln(aktion) {
 
 function klingen(vorher, jetzt) {
   if (jetzt.entwurf.length > vorher.entwurf.length) ton.klack(0.8);
-  else if (jetzt.entwurf.length < vorher.entwurf.length && jetzt.phase === vorher.phase && jetzt.zugNr === vorher.zugNr) ton.tupfen(0.7);
   if (jetzt.phase === "ende" && vorher.phase !== "ende") ton.klopfen(0.9);
 }
 
@@ -533,7 +532,7 @@ function tun(was) {
   const taten = {
     start: zumStart,
     menue: menueZeigen,
-    aufdecken() { zu = gerade = false; ton.gleiten(0.8); zeigen(); },
+    aufdecken() { zu = gerade = false; zeigen(); },
     gilt: () => urteilen(true),
     giltNicht: () => urteilen(false),
     revanche() { handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" }); },
