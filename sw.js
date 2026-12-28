@@ -29,7 +29,7 @@ const DATEIEN = {
   "bilder/pappe.webp": "4b57a5a791885110",
   "bilder/stein.webp": "bebe48317ac33bf2",
   "brett.js": "6976fda7ee24c84e",
-  "briefkasten.js": "99cacc575390ecfa",
+  "briefkasten.js": "03c11412ac7df118",
   "buehne.js": "2fb94dd3c104782b",
   "daten/aufgaben.js": "30568bccb03f3550",
   "daten/ausnahmen.js": "3b7a4525eed50b9b",
