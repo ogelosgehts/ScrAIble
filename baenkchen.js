@@ -88,7 +88,7 @@ function empfangen(n) {
     $("#wer-text").textContent = "";
     einsetzen($("#wer-namen"), ...n.namen.map(name => el("button", { type: "button", "data-tun": name }, name)));
   } else {
-    if (n.version !== PROTOKOLL) return melden("Schließe Querwort auf iPad und Handy und öffne es neu.", 8000);
+    if (n.version !== PROTOKOLL) return melden("Schließe Wortotter auf iPad und Handy und öffne es neu.", 8000);
     const vorher = stand;
     stand = n;
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
@@ -160,7 +160,7 @@ function zeichnen() {
 
 function rat() {
   if (grund === "vermittler") return "Hat dieses Handy Internet?";
-  if (grund === "brettWeg") return "Ist das iPad entsperrt und Querwort dort offen? Sonst dort im Menü „Handy verbinden“ antippen und neu scannen.";
+  if (grund === "brettWeg") return "Ist das iPad entsperrt und Wortotter dort offen? Sonst dort im Menü „Handy verbinden“ antippen und neu scannen.";
   return "Sind iPad und Handy im selben WLAN? Gastnetze und VPN stören oft. Zur Not hilft ein Hotspot.";
 }
 

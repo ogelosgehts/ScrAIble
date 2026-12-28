@@ -144,14 +144,14 @@ export function schief(zahl, weit = 1, salz = 0) {
   return Number(((x - Math.floor(x)) * 2 * weit - weit).toFixed(3));
 }
 
-// Der Name des Spiels als zwei gekreuzte Wörter aus Steinen.
+// Der Name des Spiels als zwei gekreuzte Wörter aus Steinen: WORT quer, OTTER senkrecht. Beide teilen sich das O.
 export function schriftzug(ziel) {
-  const zeichen = [["W", 3, 1, 4], ["O", 2, 2, 4], ["Q", 10, 3, 1], ["U", 1, 3, 2], ["E", 1, 3, 3], ["R", 1, 3, 4], ["T", 1, 4, 4]];
-  const reihenfolge = "QUERWOT";
-  ziel.setAttribute("aria-label", "Querwort");
-  ziel.replaceChildren(...zeichen.map(([b, punkte, zeile, spalte]) => {
-    const s = steinBild(b, punkte);
-    s.style.cssText += `;grid-area:${zeile}/${spalte};--nr:${reihenfolge.indexOf(b)};rotate:${schief(b.codePointAt(0), 1.6)}deg`;
+  // Buchstabe, Punkte, Zeile, Spalte. Gelegt wird in dieser Reihenfolge.
+  const zeichen = [["W", 3, 1, 1], ["O", 2, 1, 2], ["R", 1, 1, 3], ["T", 1, 1, 4], ["T", 1, 2, 2], ["T", 1, 3, 2], ["E", 1, 4, 2], ["R", 1, 5, 2]];
+  ziel.setAttribute("aria-label", "Wortotter");
+  ziel.replaceChildren(...zeichen.map(([b, punkte, zeile, spalte], nr) => {
+    const s = steinBild(b, punkte, 60 + nr * 7);
+    s.style.cssText += `;grid-area:${zeile}/${spalte};--nr:${nr};rotate:${schief(nr + 1, 1.6)}deg`;
     s.setAttribute("aria-hidden", "true");
     return s;
   }));

@@ -478,7 +478,7 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
 // ---------- Prüfen und Laden ----------
 
 const KEINE_PARTIE = "In dieser Datei ist keine Partie.";
-const ANDERE_VERSION = "Die Partie stammt aus einer anderen Version von Querwort.";
+const ANDERE_VERSION = "Die Partie stammt aus einer anderen Version von Wortotter.";
 
 const istZahl = Number.isInteger;
 const istText = (t, max = 200) => typeof t === "string" && t.length > 0 && t.length <= max;
@@ -550,7 +550,7 @@ export function alsDatei(stand, jetzt = new Date()) {
   for (const b of bytes) binaer += String.fromCharCode(b);
   const tag = [jetzt.getFullYear(), jetzt.getMonth() + 1, jetzt.getDate()]
     .map(n => String(n).padStart(2, "0")).join("-");
-  return { name: `Querwort_${tag}_Zug-${stand.zugNr}.txt`, text: btoa(binaer) };
+  return { name: `Wortotter_${tag}_Zug-${stand.zugNr}.txt`, text: btoa(binaer) };
 }
 
 // Ergebnis: { stand } oder { fehler }.

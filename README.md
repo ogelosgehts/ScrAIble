@@ -1,4 +1,4 @@
-# Querwort
+# Wortotter
 
 Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Läuft als Webseite, ohne App Store und ohne eigenen Server.
 
@@ -10,7 +10,7 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 
 **Als App auf dem iPhone:** Seite in Safari öffnen, „Teilen“, dann „Zum Home-Bildschirm“. Danach in der App selbst den Code scannen. Der Scan mit der Kamera-App landet immer in Safari, und Safari und App teilen sich keinen Speicher. Die App merkt sich das iPad und verbindet sich beim nächsten Öffnen von allein.
 
-**Live-Kamera gesperrt?** „Code fotografieren“ nutzt die normale Kamera und braucht keine Freigabe. Für den Live-Scan: Einstellungen → Apps → Safari → Kamera auf „Fragen“, dann Querwort ganz schließen und neu öffnen.
+**Live-Kamera gesperrt?** „Code fotografieren“ nutzt die normale Kamera und braucht keine Freigabe. Für den Live-Scan: Einstellungen → Apps → Safari → Kamera auf „Fragen“, dann Wortotter ganz schließen und neu öffnen.
 
 **iPad hinlegen:** Hochkant liegt der Punktezettel unter dem Brett, quer daneben. Es gibt einen Zettel für beide, er steht immer aufrecht. Wer sich quer gegenübersitzt, kann im Menü einschalten, dass sich das Brett zur Person am Zug dreht.
 

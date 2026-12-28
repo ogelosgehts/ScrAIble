@@ -84,8 +84,8 @@ async function scannen() {
     video.hidden = true;
     foto.className = "haupt";
     text.textContent = (e.name === "NotAllowedError"
-      ? "Querwort darf die Kamera nicht direkt nutzen. Fotografiere den Code stattdessen."
-        + (istIOS ? " Für die Live-Kamera: Einstellungen → Apps → Safari → Kamera auf „Fragen“ stellen, dann Querwort ganz schließen und neu öffnen." : "")
+      ? "Wortotter darf die Kamera nicht direkt nutzen. Fotografiere den Code stattdessen."
+        + (istIOS ? " Für die Live-Kamera: Einstellungen → Apps → Safari → Kamera auf „Fragen“ stellen, dann Wortotter ganz schließen und neu öffnen." : "")
       : "Die Kamera startet nicht. Fotografiere den Code stattdessen.") + ` (${e.name}: ${e.message})`;
     return;
   }

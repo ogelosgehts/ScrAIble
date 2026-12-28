@@ -1,6 +1,6 @@
 {
-  "name": "Querwort",
-  "short_name": "Querwort",
+  "name": "Wortotter",
+  "short_name": "Wortotter",
   "description": "Wortlegespiel für zwei am selben Tisch",
   "lang": "de",
   "start_url": "./",

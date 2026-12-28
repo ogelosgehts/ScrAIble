@@ -472,7 +472,7 @@ test("Datei", "Sichern und Laden mitten im Anzweifeln, Name mit Emoji", () => {
   s.spieler[0].name = "Jörg 🦊";
   s = tu(tu(s, "zugLegen", 0), "anzweifeln", 1);
   const datei = p.alsDatei(s, new Date(2026, 11, 27, 12));
-  gleich(datei.name, "Querwort_2026-12-27_Zug-2.txt");
+  gleich(datei.name, "Wortotter_2026-12-27_Zug-2.txt");
   gleich(datei.text.includes("HAUS"), false);
   const { stand } = p.ausDatei(datei.text, neu);
   gleich([stand.phase, stand.entwurf, stand.spieler[0].steine.length, stand.spieler[0].name], ["legen", [], 7, "Jörg 🦊"]);

@@ -37,7 +37,7 @@ const nameVon = leitung => stand.spieler.find(p => p.token === leitung.geraet).n
 // Nur ein Tab darf das Brett sein, sonst überschreiben sich zwei Partien.
 export async function brettStarten() {
   if (navigator.locks && !(await sperreHolen())) {
-    await fragen("Querwort ist schon woanders offen", "", [["hier", "Hier weiterspielen", "haupt"]]);
+    await fragen("Wortotter ist schon woanders offen", "", [["hier", "Hier weiterspielen", "haupt"]]);
     await sperreHolen(true);
   }
   starten();
@@ -64,7 +64,7 @@ function abgeloest() {
   netz?.beenden();
   netz = null;
   document.body.replaceChildren(el("main", { klasse: "blatt" },
-    el("h1", {}, "Querwort ist schon woanders offen"),
+    el("h1", {}, "Wortotter ist schon woanders offen"),
     el("button", { klasse: "haupt", onclick: () => location.reload() }, "Hier weiterspielen")));
 }
 

@@ -128,7 +128,7 @@ dialog button { background: #54463A; }
 .offen > .wendestein, .wendestein.offen { transform: rotateY(180deg); }
 
 /* Schriftzug aus zwei gekreuzten Wörtern */
-.schriftzug { --mass: 52px; display: grid; justify-content: center; grid: repeat(4, var(--mass)) / repeat(4, var(--mass)); gap: 3px; font-size: 0; }
+.schriftzug { --mass: 52px; display: grid; justify-content: center; grid: repeat(5, var(--mass)) / repeat(4, var(--mass)); gap: 3px; font-size: 0; }
 .schriftzug .stein { animation: landen .32s ease-in both; animation-delay: calc(var(--nr) * 80ms + .15s); }
 
 @keyframes landen { from { transform: scale(1.7); opacity: 0; } 75% { transform: scale(.96); opacity: 1; } to { transform: none; } }

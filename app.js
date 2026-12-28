@@ -18,7 +18,7 @@ const einladung = einladungLesen(location.hash);
 const letzte = lesen("raum");
 
 if (!window.Peer) {
-  $("#meldung").textContent = "Querwort wurde nicht vollständig geladen. Lade die Seite neu.";
+  $("#meldung").textContent = "Wortotter wurde nicht vollständig geladen. Lade die Seite neu.";
   $("#meldung").hidden = false;
 } else if (einladung) bankStarten(einladung);
 else if (location.hash === "#brett" || !istKlein) brettStarten();
