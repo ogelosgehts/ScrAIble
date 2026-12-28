@@ -1,7 +1,7 @@
 {
   "name": "Wortotter",
   "short_name": "Wortotter",
-  "description": "Wortlegespiel für zwei am selben Tisch",
+  "description": "Wortlegespiel für zwei, mit oder ohne iPad",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

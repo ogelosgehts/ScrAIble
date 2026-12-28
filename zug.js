@@ -1,49 +1,26 @@
 // Ein Turnierzug: selbst legen, mit dem besten vergleichen, weiter. Die Auswertung steht in aufgabe.js.
 // Das Brett sieht aus wie das auf dem iPad, zeigt aber nur an und meldet Tipps.
 
-import { BAENKCHEN, JOKER_BUCHSTABEN, feldName, feldPos, bonusAuf, naechstesFreiesFeld, mischen, MITTE } from "./regeln.js";
+import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, feldName, feldPos, naechstesFreiesFeld, mischen } from "./regeln.js";
 import { brettVon, pruefen, urteil, endstand, platzUnter, schluessel, gegend } from "./aufgabe.js";
-import { $, el, melden, schief, ruhig, ticken, tastfeld, punkteText, aufzaehlen } from "./hilfen.js";
+import { $, el, ruhig, ticken, tastfeld, punkteText, aufzaehlen } from "./hilfen.js";
 import { knopf, stein, titel } from "./uebteile.js";
+import { kleinesBrett } from "./kleinbrett.js";
 import * as woerterbuch from "./woerterbuch.js";
 import * as ton from "./ton.js";
 
-const KUERZEL = { T: "3W", D: "2W", t: "3B", d: "2B" };
-
+// Kleinbuchstabe oder "_" ist ein Joker, wie in daten/aufgaben.js.
 function brettBauen(zeilen, tippen) {
-  const zellen = new Map(), brett = el("div", { klasse: "u-brett", role: "group", "aria-label": "Brett" });
-  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
-    const feld = feldName(x, y), b = zeilen[y][x], art = bonusAuf(feld), ort = `Zeile ${y + 1}, Spalte ${x + 1}`;
-    const zelle = el("button", { type: "button", klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld, onclick: () => tippen(feld) });
-    if (b === ".") zellen.set(feld, { zelle, ort, leer: feld === MITTE ? "★" : KUERZEL[art] ?? "", steht: null });
-    else {
-      zelle.append(schraeg(b, y * 15 + x));
-      zelle.classList.add("belegt");
-      zelle.setAttribute("aria-label", `${ort}: ${b.toUpperCase()}`);
-      zelle.tabIndex = -1;
-    }
-    brett.append(zelle);
-  }
+  const nr = feld => feldPos(feld).y * 15 + feldPos(feld).x;
+  const alsStein = (b, feld, klasse) => ({ buchstabe: b.toUpperCase(), punkte: b === b.toUpperCase() ? STEINE[b][1] : 0, nr: nr(feld), klasse });
+  const fest = new Map(zeilen.flatMap((zeile, y) => [...zeile].flatMap((b, x) => b === "." ? [] : [[feldName(x, y), alsStein(b, feldName(x, y), "")]])));
+  const brett = kleinesBrett({ tippen, zoomen: false });
+  for (const feld of fest.keys()) $(`[data-feld="${feld}"]`, brett.bild).tabIndex = -1;
   // neu: Feld → Buchstabe. marke: { feld, senkrecht } oder null
-  const zeichnen = (neu, marke) => {
-    for (const [feld, z] of zellen) {
-      const b = neu.get(feld), pfeil = !b && marke?.feld === feld ? (marke.senkrecht ? "senkrecht" : "waagerecht") : null, steht = b ?? pfeil ?? "";
-      if (z.steht === steht) continue;
-      z.steht = steht;
-      z.zelle.replaceChildren(b ? schraeg(b, feldPos(feld).y * 15 + feldPos(feld).x, "neu") : pfeil ? el("span", { klasse: `marke ${pfeil}` }) : el("span", { klasse: "kuerzel" }, z.leer));
-      z.zelle.classList.toggle("belegt", Boolean(b));
-      z.zelle.setAttribute("aria-label", b ? `${z.ort}: ${b.toUpperCase()}` : pfeil ? `${z.ort}, hier geht es ${pfeil} los` : z.ort);
-    }
-  };
+  const zeichnen = (neu, marke) => brett.zeichnen(new Map([...fest, ...[...neu].map(([feld, b]) => [feld, alsStein(b, feld, "neu")])]),
+    marke && { feld: marke.feld, richtung: marke.senkrecht ? "senkrecht" : "waagerecht" });
   zeichnen(new Map(), null);
-  return { brett, zeichnen };
-}
-
-function schraeg(b, nr, klasse = "") {
-  const s = stein(b, nr);
-  if (klasse) s.classList.add(klasse);
-  s.style.rotate = `${schief(nr, 0.9, 3)}deg`;
-  return s;
+  return { bild: brett.bild, flaeche: brett.flaeche, zeichnen };
 }
 
 // Fragt mit demselben Dialog wie in der Partie, wofür der Joker steht. null: abgebrochen
@@ -128,7 +105,7 @@ export function zug(z, m, mehr) {
       : m.gier ? `Für ${punkteText(m.gier.p)} gibt es einen Zug. Aber was bleibt dir dann?` : `Der beste Zug bringt ${punkteText(m.p)}.`;
     else if (tipps === 2) {
       const g = gegend(m);
-      brett.brett.append(el("div", { klasse: "u-gegend", style: `grid-area:${g.y + 1}/${g.x + 1}/${g.bisY + 2}/${g.bisX + 2}` }));
+      brett.flaeche.append(el("div", { klasse: "u-gegend", style: `grid-area:${g.y + 1}/${g.x + 1}/${g.bisY + 2}/${g.bisX + 2}` }));
       satz = "Schau in diese Gegend.";
     } else return aufloesen(null);
     zeichnen();
@@ -182,7 +159,7 @@ export function zug(z, m, mehr) {
   function aufloesen(du) {
     zu = true;
     marke = null;
-    brett.brett.querySelector(".u-gegend")?.remove();
+    brett.flaeche.querySelector(".u-gegend")?.remove();
     const u = du && urteil(m, du.gelegt), loesung = m.ent.split(","), teuerster = m.gier ?? m.teuer;
     if (u?.gut) geloest(m.nr);
     const reihen = [[u?.genau ? "Du" : "Lösung", loesung]];
@@ -217,6 +194,6 @@ export function zug(z, m, mehr) {
     if (u?.gut) ton.klopfen(0.8);
   }
 
-  z.zeigen({ mitte: [brett.brett], unten: [bank, el("div", { klasse: "u-knoepfe" }, links, hilfe, legen)] });
+  z.zeigen({ mitte: [brett.bild], unten: [bank, el("div", { klasse: "u-knoepfe" }, links, hilfe, legen)] });
   zeichnen();
 }

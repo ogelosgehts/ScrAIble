@@ -4,12 +4,12 @@
 import {
   STEINSATZ, BAENKCHEN, STRAFE_ANZWEIFELN, ANZAHL_STEINE, JOKER_BUCHSTABEN,
   alleSteine, steinInfo, istJoker, feldPos, mischen, zufallszahl, losRang,
-  naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung
+  naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung, ziehen
 } from "./regeln.js";
 
 export const VERSION = 1;    // Aufbau des gespeicherten Spielstands
 export const PROTOKOLL = 2;  // Aufbau der Nachrichten an die Smartphones
-const PASSEN_BIS_ENDE = 4; // beide zweimal hintereinander
+export const PASSEN_BIS_ENDE = 4; // beide zweimal hintereinander
 const PHASEN = ["lobby", "legen", "nachschlagen", "ende"];
 const EINSTELLUNGEN = {
   strafeAnzweifeln: true,
@@ -40,6 +40,8 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     auslosung: null,      // je Person der gezogene Stein
     letzterZug: null,
     offen: null,          // zuletzt gelegtes Wort, bis die andere Person selbst zu legen beginnt
+    stimmen: null,        // je Person true, false oder null, wenn jede am eigenen Handy übers Wort entscheidet
+    offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
     verlauf: []           // nur zur Fehlersuche
   };
@@ -97,7 +99,9 @@ function entwurfZurueck(s) {
 
 function auffuellen(s, person) {
   const { steine } = s.spieler[person];
-  while (steine.length < BAENKCHEN && s.beutel.length) steine.push(s.beutel.pop());
+  const { gezogen, rest } = ziehen(s.beutel, BAENKCHEN - steine.length, Boolean(s.offline) && person === 1);
+  steine.push(...gezogen);
+  s.beutel = rest;
 }
 
 function festhalten(s, zug) {
@@ -150,11 +154,29 @@ function zuruecknehmen(s, zufall) {
   auffuellen(s, wer);
 }
 
+function urteilen(s, gueltig, zufall) {
+  const { wer, woerter } = s.offen;
+  s.phase = "legen";
+  if (gueltig) {
+    const strafe = strafeFuer(s);
+    s.spieler[1 - wer].punkte -= strafe;
+    s.letzterZug = { ...s.letzterZug, geprueft: true, strafe };
+    s.verlauf.push({ zugNr: s.zugNr, wer: 1 - wer, art: "zuUnrechtAngezweifelt", strafe });
+  } else {
+    entwurfZurueck(s);
+    zuruecknehmen(s, zufall);
+    s.letzterZug = { wer, art: "abgelehnt", punkte: 0, woerter };
+    s.verlauf.push({ zugNr: s.zugNr, ...s.letzterZug });
+  }
+  s.offen = s.stimmen = null;
+  if (hatAllesGelegt(s, wer)) beenden(s, wer);
+}
+
 function starten(s, zufall) {
   s.beutel = alleSteine();
   s.brett = {};
   s.entwurf = [];
-  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.abrechnung = null;
+  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.stimmen = s.abrechnung = null;
   s.passenInFolge = 0;
   s.verlauf = [];
 
@@ -176,6 +198,22 @@ function aufsFeld(s, stein, buchstabe, feld) {
   s.entwurf.push({ stein, feld, buchstabe });
   s.offen = null; // wer selbst legt, hat das Wort davor angenommen
   s.inHand = s.inHandBuchstabe = null;
+}
+
+function zweiPlaetze(s, namen) {
+  const [a, b] = [0, 1].map(i => saubererName(namen?.[i]));
+  if (!a || !b) ablehnen("Es fehlt noch ein Name");
+  if (a.toLowerCase() === b.toLowerCase()) ablehnen("Nehmt zwei verschiedene Namen");
+  s.spieler = [a, b].map((name, i) => ({ token: `platz-${i}`, name, steine: [], punkte: 0 }));
+}
+
+// Ohne Verbindung zählt jede Änderung an Bänkchen oder Beutel. Einen neuen Code brauchen die Handys immer dann,
+// wenn sie etwas nicht selbst wissen können: nach dem Mischen und sobald sich beide Enden des Beutels zu nahe kommen.
+function codeZaehlen(s, vorher, typ) {
+  const gemischt = ["offlineStarten", "neuePartie", "tauschen"].includes(typ) || (typ === "urteil" && s.letzterZug.art === "abgelehnt");
+  if (!gemischt && typ !== "zugLegen") return;
+  s.offline.nr++;
+  if (gemischt || (vorher.beutel.length && s.beutel.length < BAENKCHEN)) s.offline.faellig = true;
 }
 
 // wer: "amZug" = Person am Zug, "zweifler" = wer das offene Wort nicht gelegt hat,
@@ -214,6 +252,24 @@ const AKTIONEN = {
       starten(s, zufall);
     }
   },
+  // iPad und zwei Handys ohne Verbindung. Die Handys erfahren alles Nötige aus dem QR-Code, siehe offline.js.
+  offlineStarten: {
+    phasen: ["lobby"], wer: "ipad",
+    tun(s, { namen, kennung }, zufall) {
+      zweiPlaetze(s, namen);
+      s.offline = { kennung, nr: 0, faellig: false };
+      starten(s, zufall);
+    }
+  },
+  gescannt: {
+    phasen: PHASEN, wer: "ipad",
+    tun(s) { if (!s.offline) ablehnen(); s.offline.faellig = false; }
+  },
+  // Beide Namen auf einmal, für Partien ohne iPad.
+  zuZweitStarten: {
+    phasen: ["lobby"], wer: "ipad",
+    tun(s, { namen }, zufall) { zweiPlaetze(s, namen); starten(s, zufall); }
+  },
   // beide: Das neue Handy übernimmt eine allein gespielte Partie ganz.
   geraetErsetzen: {
     phasen: PHASEN, wer: "ipad",
@@ -231,8 +287,9 @@ const AKTIONEN = {
   },
   neuePartie: {
     phasen: PHASEN, wer: "ipad",
-    tun(s, _, zufall) {
+    tun(s, { kennung }, zufall) {
       if (s.spieler.length !== 2) ablehnen("Es fehlt noch jemand");
+      if (s.offline) s.offline = { kennung, nr: 0, faellig: false };
       starten(s, zufall);
     }
   },
@@ -340,33 +397,29 @@ const AKTIONEN = {
         s.zugNr++;
       }
       s.phase = "nachschlagen";
+      s.stimmen = null;
     }
   },
   zweifelZurueckziehen: {
     phasen: ["nachschlagen"], wer: "zweifler",
     tun(s) {
       s.phase = "legen";
+      s.stimmen = null;
       if (hatAllesGelegt(s, s.offen.wer)) beenden(s, s.offen.wer);
     }
   },
   urteil: {
     phasen: ["nachschlagen"], wer: "ipad",
-    tun(s, { gueltig }, zufall) {
-      const { wer, woerter } = s.offen;
-      s.phase = "legen";
-      if (gueltig) {
-        const strafe = strafeFuer(s);
-        s.spieler[1 - wer].punkte -= strafe;
-        s.letzterZug = { ...s.letzterZug, geprueft: true, strafe };
-        s.verlauf.push({ zugNr: s.zugNr, wer: 1 - wer, art: "zuUnrechtAngezweifelt", strafe });
-      } else {
-        entwurfZurueck(s);
-        zuruecknehmen(s, zufall);
-        s.letzterZug = { wer, art: "abgelehnt", punkte: 0, woerter };
-        s.verlauf.push({ zugNr: s.zugNr, ...s.letzterZug });
-      }
-      s.offen = null;
-      if (hatAllesGelegt(s, wer)) beenden(s, wer);
+    tun(s, { gueltig }, zufall) { urteilen(s, Boolean(gueltig), zufall); }
+  },
+  // Jede Person stimmt am eigenen Handy ab. Das Urteil gilt erst, wenn sich beide einig sind.
+  stimmen: {
+    phasen: ["nachschlagen"], wer: "beide",
+    tun(s, { wer, gueltig }, zufall) {
+      if (typeof gueltig !== "boolean") ablehnen();
+      s.stimmen ??= [null, null];
+      s.stimmen[wer] = gueltig;
+      if (s.stimmen[1 - wer] === gueltig) urteilen(s, gueltig, zufall);
     }
   }
 };
@@ -387,6 +440,10 @@ export function ausfuehren(stand, aktion, zufall = zufallszahl) {
   const neu = structuredClone(stand);
   try {
     regel.tun(neu, aktion, zufall);
+    if (neu.offline) {
+      codeZaehlen(neu, stand, aktion.typ);
+      if (neu.phase === "ende") neu.offline.faellig = false;
+    }
   } catch (e) {
     if (e instanceof Abgelehnt) return nein(e.message || null);
     throw e;
@@ -481,6 +538,9 @@ const KEINE_PARTIE = "In dieser Datei ist keine Partie.";
 const ANDERE_VERSION = "Die Partie stammt aus einer anderen Version von Wortotter.";
 
 const istZahl = Number.isInteger;
+export const KENNUNG = /^[0-9a-f]{14}$/; // Startzeit in Sekunden, dann Zufall. Eine jüngere Partie steht so immer hinter einer älteren.
+export const neueKennung = (jetzt = Date.now()) => Math.floor(jetzt / 1000).toString(16).padStart(8, "0")
+  + Array.from(crypto.getRandomValues(new Uint8Array(3)), b => b.toString(16).padStart(2, "0")).join("");
 const istText = (t, max = 200) => typeof t === "string" && t.length > 0 && t.length <= max;
 const istObjekt = o => typeof o === "object" && o !== null && !Array.isArray(o);
 
@@ -503,7 +563,7 @@ function offenPasst(s) {
 export function anheben(s) {
   if (!istObjekt(s) || !istObjekt(s.einstellungen)) return s;
   const wartet = s.phase === "pruefen" || (s.phase === "nachschlagen" && !s.offen);
-  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
+  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, stimmen: s.stimmen ?? null, offline: s.offline ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
 }
 
 // Prüft einen gespeicherten Stand. Liefert null oder eine verständliche Fehlermeldung.
@@ -529,6 +589,8 @@ export function pruefeStand(s) {
   }
   if (s.phase === "ende" && s.abrechnung?.length !== 2) return kaputt;
   if (!offenPasst(s)) return kaputt;
+  if (s.stimmen && !(Array.isArray(s.stimmen) && s.stimmen.length === 2 && s.stimmen.every(w => w === null || typeof w === "boolean"))) return kaputt;
+  if (s.offline && !(KENNUNG.test(s.offline.kennung) && istZahl(s.offline.nr))) return kaputt;
   if (!bestandStimmt(s)) return kaputt;
   return null;
 }
@@ -540,6 +602,7 @@ export function alsDatei(stand, jetzt = new Date()) {
   // Mitten im Nachschlagen: zurück zu dem Punkt, an dem angezweifelt werden kann.
   if (s.phase === "nachschlagen") {
     s.phase = "legen";
+    s.stimmen = null;
     if (hatAllesGelegt(s, s.offen.wer)) beenden(s, s.offen.wer);
   }
   // Raum und Token gelten nur für dieses iPad. Beim Laden entstehen neue.
@@ -554,7 +617,8 @@ export function alsDatei(stand, jetzt = new Date()) {
 }
 
 // Ergebnis: { stand } oder { fehler }.
-export function ausDatei(text, { raum, vermittlerToken }) {
+// kennung: für eine Partie ohne Verbindung. Die Handys sollen den geladenen Stand nicht für einen alten halten.
+export function ausDatei(text, { raum, vermittlerToken, kennung = neueKennung() }) {
   let roh;
   try {
     const binaer = atob(text.replace(/\s+/g, ""));
@@ -572,6 +636,7 @@ export function ausDatei(text, { raum, vermittlerToken }) {
     if (typeof roh.einstellungen[name] === "boolean") stand.einstellungen[name] = roh.einstellungen[name];
   }
   stand.spieler = roh.spieler.map(({ token, name, steine, punkte }) => ({ token, name: saubererName(name) || "?", steine, punkte }));
+  if (roh.offline) stand.offline = { kennung, nr: 1, faellig: stand.phase !== "ende" };
   if (stand.phase === "ende") {
     stand.abrechnung = [0, 1].map(i => istZahl(roh.abrechnung?.[i]) ? roh.abrechnung[i] : 0);
   }

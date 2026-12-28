@@ -1,23 +1,29 @@
 // Das Handy: zeigt die eigenen Steine und schickt Wünsche an das iPad.
 // Es rechnet nichts selbst aus, maßgeblich ist immer der letzte Stand vom iPad.
 // Punktestand und Beutel stehen nur auf dem iPad, denn sie gehen beide an.
+//
+// Ohne iPad übernimmt ein Antrieb dessen Rolle, siehe bankMit(): handpartie.js für Partien nur mit Handys,
+// offlinebank.js neben einem iPad ohne Verbindung. Steine, Ziehen und Mischen bleiben überall gleich.
 
 import { BAENKCHEN, JOKER_BUCHSTABEN, mischen, umlegen } from "./regeln.js";
 import { PROTOKOLL } from "./partie.js";
+import { neueFassungHolen } from "./fassung.js";
 import { handyseite, einladung, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
   steineText, punkteText, aufzaehlen, ruhig, schief, ticken, tastfeld, otterBild
 } from "./hilfen.js";
 import { schuettbeutel } from "./beutel.js";
+import { zuletztMerken } from "./wege.js";
 import * as neigung from "./neigung.js";
-import { steinwelt, neuerStein, antrieb } from "./physik.js";
+import { steinwelt, neuerStein, antrieb as physikAntrieb } from "./physik.js";
 import * as ton from "./ton.js";
 
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const SCHUETTELN_AB = 9;    // m/s², das Handy ist in der Hand und immer ein wenig in Bewegung
 const HINWEIS_NACH = 10000;
 
+let antrieb = null;         // null: Das iPad hält die Partie
 let netz, raum, stand = null, verbunden = false, ansicht = "verbinden";
 let getrenntSeit = Date.now(), grund = null, hinweisZeit = null;
 let auswahl = null;         // Set beim Tauschen, sonst null
@@ -28,10 +34,23 @@ let geuebt = lesen("geuebt") ?? {}; // welche Handgriffe schon einmal geklappt h
 export function bankStarten(ziel) {
   raum = ziel;
   schreiben("raum", ziel);
+  zuletztMerken("raum");
   history.replaceState(null, "", einladung(ziel));
   $("#bank").hidden = false;
   anschliessen();
   verbinden();
+}
+
+// antrieb: { klasse, empfangen(nachricht), ansicht({ auswahl, tisch }) → { lage, neben, haupt }, tun(name) → true, wenn erledigt }
+// Die Antwort zeigt Nachrichten so an, als kämen sie vom iPad.
+export function bankMit(neuer) {
+  antrieb = neuer;
+  netz = { senden(n) { setTimeout(() => antrieb.empfangen(n)); return true; }, beenden() {}, sofort() {} };
+  verbunden = true;
+  $("#bank").hidden = false;
+  $("#bank").classList.add(antrieb.klasse);
+  anschliessen();
+  return { zeigen: empfangen, zeichnen };
 }
 
 const geraet = () => {
@@ -68,7 +87,7 @@ function hinweisPlanen() {
 }
 
 function empfangen(n) {
-  if (!["stand", "nameFehlt", "werBistDu", "fehler", "ersetzt"].includes(n.typ)) return;
+  if (!["stand", "nameFehlt", "werBistDu", "fehler", "ersetzt", "blatt"].includes(n.typ)) return;
   if (n.typ === "ersetzt") {
     netz.beenden();
     verbunden = false;
@@ -77,7 +96,13 @@ function empfangen(n) {
   }
   verbunden = true;
   freigeben();
-  if (n.typ === "fehler") return melden(String(n.text));
+  if (n.typ === "fehler") { melden(String(n.text)); return zeichnen(); }
+  if (n.typ === "blatt") {
+    zudecken();
+    ansicht = "blatt";
+    einsetzen($("#bank-blatt"), ...n.inhalt);
+    return zeichnen();
+  }
   if (n.typ === "nameFehlt") {
     stand = null;
     if (ansicht !== "name") $("#name-feld").value = lesen("name") ?? "";
@@ -88,8 +113,19 @@ function empfangen(n) {
     $("#wer-text").textContent = "";
     einsetzen($("#wer-namen"), ...n.namen.map(name => el("button", { type: "button", "data-tun": name }, name)));
   } else {
-    if (n.version !== PROTOKOLL) return melden("Schließe Wortotter auf iPad und Handy und öffne es neu.", 8000);
-    const vorher = stand;
+    if (n.version !== PROTOKOLL) {
+      if (n.version > PROTOKOLL) neueFassungHolen(); // dieses Handy hinkt hinterher
+      return melden("Auf iPad und Handy laufen verschiedene Fassungen von Wortotter. Öffne die App auf beiden zweimal nacheinander mit Internet.", 8000);
+    }
+    if (n.verdeckt) {
+      if (!stand?.verdeckt) { zuletztOffen = stand ?? zuletztOffen; zudecken(); }
+      stand = n;
+      ansicht = "spiel";
+      ton.toeneSchalten(n.toene);
+      schreiben("bankpartie", { laeuft: n.phase !== "ende", zeit: Date.now() });
+      return zeichnen();
+    }
+    const vorher = stand?.verdeckt ? zuletztOffen : stand;
     stand = n;
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
     ton.toeneSchalten(n.toene);
@@ -140,10 +176,10 @@ function freigeben() { wartet = false; clearTimeout(wartetEnde); }
 
 function zeichnen() {
   if (ziehen) return; // Finger liegt auf einem Stein, nach dem Loslassen wird neu gezeichnet
-  const sicht = ansicht === "verbinden" || (!verbunden && ansicht !== "spiel" && ansicht !== "ersetzt" && ansicht !== "name") ? "verbinden" : ansicht;
-  for (const name of ["verbinden", "name", "wer", "warten", "ersetzt", "spiel"]) $(`#bank-${name}`).hidden = name !== sicht;
+  const sicht = ansicht === "blatt" ? "blatt" : ansicht === "verbinden" || (!verbunden && ansicht !== "spiel" && ansicht !== "ersetzt" && ansicht !== "name") ? "verbinden" : ansicht;
+  for (const name of ["verbinden", "name", "wer", "warten", "ersetzt", "spiel", "blatt"]) $(`#bank-${name}`).hidden = name !== sicht;
   // Hell heißt: Du bist dran. Das sieht man auch aus dem Augenwinkel.
-  $("#bank").classList.toggle("dran", sicht === "spiel" && verbunden && stand.duBistDran && stand.phase === "legen");
+  $("#bank").classList.toggle("dran", sicht === "spiel" && verbunden && stand.duBistDran && !stand.verdeckt && stand.phase === "legen");
 
   const lange = !verbunden && Date.now() - getrenntSeit >= HINWEIS_NACH;
   if (sicht === "verbinden") {
@@ -168,13 +204,13 @@ function rat() {
   return "Sind iPad und Handy im selben WLAN? Gastnetze und VPN stören oft. Zur Not hilft ein Hotspot.";
 }
 
-const knopf = (tun, text, { klasse = "", aus = false } = {}) =>
+export const knopf = (tun, text, { klasse = "", aus = false } = {}) =>
   el("button", { type: "button", "data-tun": tun, klasse, disabled: aus || !verbunden || wartet }, text, tastfeld());
 const luft = () => el("span", {});
 const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Allein üben"); // geht auch ohne Verbindung
 
 // Ein Wort als Reihe kleiner Steine. Passt sich in der Größe an die Länge an.
-const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`, role: "img", "aria-label": w.wort, style: `--anzahl:${w.steine.length}` },
+export const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`, role: "img", "aria-label": w.wort, style: `--anzahl:${w.steine.length}` },
   ...w.steine.map(([buchstabe, wert], i) => {
     const s = steinBild(buchstabe, wert);
     s.style.rotate = `${schief(i + buchstabe.codePointAt(0), 1.6)}deg`;
@@ -184,6 +220,13 @@ const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`, role:
 // Feste Zonen, damit nichts unter dem Finger verrutscht: oben die Lage, dann die Steine,
 // darunter drei harmlose Knöpfe und ganz unten der eine, der den Zug beendet.
 function spielZeichnen(lange) {
+  if (antrieb) {
+    const { lage, neben = [], haupt = null } = antrieb.ansicht({ auswahl, tisch: tischSteine() });
+    einsetzen($("#spiel-lage"), ...lage);
+    einsetzen($("#spiel-neben"), ...neben);
+    einsetzen($("#spiel-haupt"), haupt);
+    return reiheZeichnen();
+  }
   const s = stand, andere = s.andere.name, z = s.letzterZug;
   const legen = s.phase === "legen" && s.duBistDran, liegt = s.imEntwurf.length > 0;
   const lage = [];
@@ -275,11 +318,28 @@ let rutschen = null;          // Lage der Steine, bevor der Tisch abgeräumt wur
 let zurueckgelegt = false;    // gerade getauscht: Was geht, fällt in den Beutel statt aufs iPad
 const heimat = new Map();     // Stein → Platz, auf dem er zuletzt lag
 let bekannt = null;           // Steine, die hier schon offen lagen. null = Seite frisch geladen
+let zuletztOffen = null;      // letzter Stand, bei dem die Steine zu sehen waren
 const verdeckt = new Set();   // liegen schon da, aber mit der Rückseite nach oben
 const unterwegs = new Set();  // gezogen, aber noch nicht angekommen
 let ziehenAb = null, ziehenLauf = 0;
 // Wer allein spielt, hat zwei Bänkchen auf einem Handy. Das andere wartet hier, bis es wieder dran ist.
 let sitz = null, baenke = [0, 1].map(() => ({ plaetze: [...LEER], bekannt: null }));
+
+const tischSteine = () => plaetze.slice(BAENKCHEN).filter(nr => nr !== null);
+
+// Alle Steine sofort vom Bildschirm, ohne jede Bewegung: Gleich schaut jemand anderes darauf.
+function zudecken() {
+  clearTimeout(ziehenAb);
+  ziehenLauf++;
+  verdeckt.clear();
+  unterwegs.clear();
+  auswahl = rutschen = ziehen = null;
+  $("#steine").classList.remove("in-bewegung");
+  for (const m of mulden) { m.classList.remove("ziel"); m.replaceChildren(); }
+  for (const bild of document.querySelectorAll("#bank > .abbild")) bild.remove();
+  beutelWeg();
+  if ($("#joker").open) $("#joker").close();
+}
 
 const pause = ms => new Promise(ja => setTimeout(ja, ms));
 
@@ -288,7 +348,7 @@ function bankWechseln(vorher) {
   const alt = sitz;
   sitz = stand.sitz;
   if (alt === null || alt === sitz) return false;
-  if (vorher && vorher.phase !== "lobby") wenden(sitz ? 1 : -1);
+  if (vorher && vorher.phase !== "lobby" && !antrieb) wenden(sitz ? 1 : -1);
   abraeumen();
   baenke[alt] = { plaetze, bekannt };
   ({ plaetze, bekannt } = baenke[sitz]);
@@ -326,7 +386,7 @@ function wenden(richtung) {
 
 function plaetzeAbgleichen(vorher, gewendet) {
   const z = stand.letzterZug, da = stand.steine.map(s => s.stein);
-  const neuePartie = stand.phase === "lobby" || (stand.zugNr === 1 && vorher && vorher.zugNr !== 1);
+  const neuePartie = stand.frisch || stand.phase === "lobby" || (stand.zugNr === 1 && vorher && vorher.zugNr !== 1);
   if (neuePartie) {
     plaetze = [...LEER];
     heimat.clear();
@@ -343,7 +403,7 @@ function plaetzeAbgleichen(vorher, gewendet) {
     unterwegs.delete(nr);
   });
   // Der eigene Zug ist vorbei: Der Tisch wird frei, bevor neue Steine kommen.
-  if (vorher?.duBistDran && !stand.duBistDran) abraeumen();
+  if (vorher?.duBistDran && !stand.duBistDran || stand.abraeumen) abraeumen();
   // Nach Tauschen oder "gilt nicht" sind manche Steine zurück im Beutel und beim nächsten Mal wieder neu.
   if (z?.ich && ["getauscht", "abgelehnt"].includes(z.art) && bekannt) {
     bekannt = new Set([...bekannt].filter(nr => da.includes(nr) || stand.imEntwurf.includes(nr)));
@@ -480,11 +540,13 @@ function platzBild(nr, i) {
   if (!x) return null;
   const zu = verdeckt.has(nr), gewaehlt = auswahl ? auswahl.has(nr) : nr === stand.inHand;
   const joker = x.buchstabe === "_" && nr === stand.inHand ? stand.inHandBuchstabe : null;
+  const bild = steinBild(joker ?? x.buchstabe, x.punkte, nr), nummer = stand.nummern?.indexOf(nr) ?? -1;
+  if (nummer >= 0) bild.append(el("em", { klasse: "nummer" }, String(nummer + 1)));
   return el("button", {
     type: "button", klasse: ["platz", gewaehlt && "gewaehlt", zu && "verdeckt"].filter(Boolean).join(" "), "data-stein": nr, "aria-pressed": String(gewaehlt),
     style: `--schief:${schief(nr, i < BAENKCHEN ? 0.9 : 3.5, i)}deg`,
-    "aria-label": zu ? "Verdeckter Stein" : steinText(x)
-  }, el("span", { klasse: "wendestein" }, el("span", { klasse: "stein rueckseite", style: `--m:${nr}` }), steinBild(joker ?? x.buchstabe, x.punkte, nr)), tastfeld());
+    "aria-label": zu ? "Verdeckter Stein" : steinText(x) + (stand.nummern ? `, Nummer ${stand.nummern.indexOf(nr) + 1}` : "")
+  }, el("span", { klasse: "wendestein" }, el("span", { klasse: "stein rueckseite", style: `--m:${nr}` }), bild), tastfeld());
 }
 
 function reiheZeichnen() {
@@ -543,7 +605,7 @@ function abheben(platz, i) {
 const LUFT = 0.05; // so weit zu jeder Seite, in Steinbreiten
 const lose = new Map();
 const rille = steinwelt({ steine: lose, weit: LUFT, kante: 0.94, nachbarn: i => (i + 1) % BAENKCHEN ? [[i + 1, "x"]] : [] });
-const loslegen = antrieb(rille, stoesse => {
+const loslegen = physikAntrieb(rille, stoesse => {
   for (const [i, s] of lose) mulden[i].style.setProperty("--rutsch", `${(s.x * 100).toFixed(1)}%`);
   if (stoesse.size && ansicht === "spiel") ton.anstossen([...stoesse].map(([i, wucht]) => ({ wucht, ort: (i % BAENKCHEN - 3) / 3 })));
 });
@@ -588,6 +650,7 @@ function steinTippen(nr) {
   const stein = stand?.steine.find(s => s.stein === nr);
   if (!stein || !verbunden) return;
   if (verdeckt.has(nr)) return umdrehen(nr);
+  if (stand.tippSchiebt) return hochschieben(nr);
   if (auswahl) {
     if (!auswahl.delete(nr)) auswahl.add(nr);
     ticken();
@@ -601,9 +664,23 @@ function steinTippen(nr) {
   else senden("steinWaehlen", { stein: nr });
 }
 
+// Neben dem iPad ohne Verbindung: Ein Tipp schiebt den Stein auf den Tisch und zurück, das ist schneller als Ziehen.
+function hochschieben(nr) {
+  const von = plaetze.indexOf(nr), unten = von < BAENKCHEN, frei = plaetze.findIndex((x, i) => x === null && (i >= BAENKCHEN) === unten);
+  if (frei < 0) return;
+  const vorher = lagen();
+  ticken();
+  ton.tupfen(0.6);
+  neuOrdnen(umlegen(plaetze, von, frei));
+  zeichnen();
+  gleiten(vorher, { dauer: 160 });
+}
+
+let jokerAb = 0;
 function jokerFragen(nr) {
   $("#joker").dataset.stein = nr;
   $("#joker").showModal();
+  jokerAb = performance.now() + 300;
 }
 
 function neuOrdnen(neu) {
@@ -719,7 +796,8 @@ function anschliessen() {
     if (!document.hidden && !verbunden) { getrenntSeit = Date.now(); hinweisPlanen(); zeichnen(); }
   });
 
-  for (const zone of ["#spiel-lage", "#spiel-neben", "#spiel-haupt"]) beiTun($(zone), async tun => {
+  for (const zone of ["#spiel-lage", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
+    if (antrieb?.tun(tun)) return;
     if (tun === "neuScannen") { location.hash = "#start"; return; }
     if (tun === "ueben") { location.hash = "#ueben"; return; }
     if (tun === "mischen") return durchmischen();
@@ -761,6 +839,8 @@ function anschliessen() {
     $("#joker").close();
     senden("steinWaehlen", { stein: Number($("#joker").dataset.stein), buchstabe });
   });
+  // Die Auswahl geht beim Loslassen auf. Der Klick desselben Tipps darf nicht schon einen Knopf darin treffen.
+  $("#joker").addEventListener("click", e => { if (e.detail && performance.now() < jokerAb) { e.stopPropagation(); e.preventDefault(); } }, true);
   $("#joker-abbrechen").onclick = () => $("#joker").close();
 
   $("#bank-name").addEventListener("submit", e => {
@@ -773,7 +853,7 @@ function anschliessen() {
   });
   beiTun($("#wer-namen"), name => {
     netz.senden({ typ: "platzWaehlen", geraet: geraet(), name });
-    $("#wer-text").textContent = "Jetzt auf dem iPad erlauben.";
+    $("#wer-text").textContent = antrieb ? "" : "Jetzt auf dem iPad erlauben.";
   });
   $("#verbinden-nochmal").onclick = () => { getrenntSeit = Date.now(); netz.sofort(); };
   $("#ersetzt-hier").onclick = () => { ansicht = "verbinden"; getrenntSeit = Date.now(); verbinden(); };

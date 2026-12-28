@@ -1,0 +1,34 @@
+// Welche Partien auf diesem Handy liegen. Jeder Weg hat seinen eigenen Platz im Speicher, so stören sie sich nicht.
+
+import { lesen, schreiben } from "./hilfen.js";
+import { aktuell } from "./post.js";
+
+const PLATZ = { reihum: "hand.reihum", netz: "hand.netz", code: "hand.code", offline: "offline" };
+
+export const partieLesen = weg => lesen(PLATZ[weg]);
+export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
+export const zuletztMerken = weg => schreiben("zuletzt", weg);
+
+const gegen = (stand, ich) => ich === 0 || ich === 1 ? stand.spieler[1 - ich]?.name : stand.spieler.map(p => p.name).join(" und ");
+
+// Liefert { weg, text, ziel } für jede Partie, die noch läuft, die zuletzt gespielte zuerst.
+export function laufende() {
+  const liste = [], dazu = (weg, text, mehr = {}) => liste.push({ weg, text, ...mehr });
+  try {
+    const offline = partieLesen("offline"), reihum = partieLesen("reihum"), netz = partieLesen("netz"), code = partieLesen("code");
+    if (offline) dazu("offline", `Neben dem iPad, ohne Internet: ${offline.namen.join(" und ")}`);
+    if (reihum && reihum.stand.phase !== "ende") dazu("reihum", `Ein Handy: ${gegen(reihum.stand)}`);
+    if (code && code.stand.phase !== "ende") dazu("code", `Mit Codes gegen ${gegen(code.stand, code.ich)}`);
+    if (netz && !netz.weg) {
+      const stand = aktuell(netz.fach);
+      dazu("netz", stand?.spieler.length === 2 ? `Übers Internet gegen ${gegen(stand, netz.ich)}` : "Übers Internet: Es fehlt noch jemand");
+    }
+  } catch { /* Ein beschädigter Eintrag soll die Startseite nicht verhindern. */ }
+  const raum = lesen("raum");
+  if (raum) dazu("raum", "Letzte Partie mit dem iPad", { ziel: raum });
+  const zuletzt = lesen("zuletzt") ?? "raum";
+  return liste.sort((a, b) => (b.weg === zuletzt) - (a.weg === zuletzt));
+}
+
+// Was sich beim Öffnen der App von allein fortsetzt
+export const zuletztGespielt = () => { const zuletzt = lesen("zuletzt") ?? "raum"; return laufende().find(o => o.weg === zuletzt) ?? null; };

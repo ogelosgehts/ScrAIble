@@ -92,6 +92,14 @@ export function mischen(liste, zufall = zufallszahl) {
   return neu;
 }
 
+// Zieht bis zu `anzahl` Steine, hinten oder vorn. Ohne Verbindung zieht eine Person vorn und eine hinten,
+// so wissen Brett und Handys auch ohne Nachricht, wer was bekommt.
+export function ziehen(beutel, anzahl, vorn = false) {
+  const n = Math.min(anzahl, beutel.length), hier = beutel.length - n;
+  return vorn ? { gezogen: beutel.slice(0, n), rest: beutel.slice(n) }
+    : { gezogen: beutel.slice(hier).reverse(), rest: beutel.slice(0, hier) };
+}
+
 // ---------- Felder ----------
 
 export const feldName = (x, y) => String.fromCharCode(65 + x) + (y + 1);

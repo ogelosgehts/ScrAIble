@@ -1,0 +1,67 @@
+/* Partien nur mit Handys: Brett und Bänkchen zusammen auf einem Bildschirm. Kommt erst dazu, wenn jemand so spielt. */
+
+/* Kopf und Meldung haben eine feste Höhe, damit das Brett nicht springt. Den Rest bekommt das Brett. */
+.hand #bank-spiel { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 2fr) minmax(0, 1fr); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.hand #spiel-lage { grid-area: 1 / 1 / 2 / -1; } .hand #spiel-brett { grid-area: 2 / 1 / 3 / -1; } .hand #steine { grid-area: 3 / 1 / 4 / -1; }
+.hand #spiel-neben { grid-area: 4 / 1; } .hand #spiel-haupt { grid-area: 4 / 2; }
+.hand #spiel-lage { min-height: 116px; justify-content: flex-start; gap: 4px; padding: 0 10px 6px; }
+.hand #spiel-lage h1 { font-size: 23px; }
+.hand #spiel-lage p { max-width: 44ch; font-size: 16px; line-height: 1.25; }
+.hand #spiel-lage .hinweis { margin: 0; font-size: 15px; }
+.hand #spiel-lage .vorschau { margin-top: 10px; font-size: 19px; font-weight: 700; }
+.hand #spiel-lage .grund { margin-top: 10px; font-size: 17px; }
+.hand .ohne-brett { grid-template-rows: minmax(0, 1fr) 0 auto auto !important; }
+.hand .ohne-brett #spiel-lage { gap: 12px; }
+.hand .ohne-brett #spiel-lage > .stapel { margin-top: 4px; }
+
+.k-kopf { display: flex; align-items: center; gap: 12px; align-self: stretch; min-height: 44px; font-size: 16px; white-space: nowrap; }
+.k-kopf > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.k-kopf .dran b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.k-kopf .im-beutel { flex: none; margin-left: auto; font-size: 14px; color: var(--leise); }
+.k-kopf button { flex: none; min-height: 44px; margin-right: -8px; padding: 8px; font-size: 15px; }
+.k-zuletzt { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
+
+.hand #spiel-brett { container-type: size; position: relative; display: grid; place-items: start center; min-height: 0; padding-top: 6px; }
+/* Lupe mit Minus: wieder das ganze Brett */
+#ganzes-brett { position: absolute; right: 8px; bottom: 4px; width: 46px; height: 46px; padding: 0 0 4px; border-radius: 50%; font-size: 30px; line-height: 1; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
+
+.hand #tisch { display: none; }
+.hand #steine { margin-top: 8px; }
+.hand .mulde { height: calc(var(--mass) * 1.1); }
+.hand #reihe { padding: 8px 6px 12px; }
+.hand #spiel-neben { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); margin-top: 10px; padding-right: 0; }
+.hand #spiel-haupt { min-height: 48px; margin-top: 10px; }
+.hand #spiel-haupt button { font-size: 18px; padding: 8px 4px; }
+.hand #spiel-neben button { font-size: 15px; }
+.hand #spiel-neben:empty { display: none; }
+.hand #spiel-neben:empty + #spiel-haupt { grid-column: 1 / -1; min-height: 58px; }
+.hand #spiel-neben:has(+ #spiel-haupt:empty) { grid-column: 1 / -1; padding-right: 8px; }
+.hand #spiel-haupt:empty { display: none; }
+@media (orientation: portrait) { .hand #bank-spiel:has(#spiel-neben > button:only-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.hand button.gewaehlt { background: var(--feld); color: var(--stein-text); }
+
+.k-code { width: min(100%, 420px, 62dvh); aspect-ratio: 1; flex: none; border-radius: 12px; overflow: hidden; background: #fff; }
+.k-code svg { display: block; width: 100%; height: 100%; fill: #000; }
+#bank-blatt { overflow: auto; justify-content: safe center; }
+#bank-blatt .k-code { width: min(100%, 46dvh); align-self: center; }
+.feldtext { width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--tisch); color: var(--text); font-size: 20px; }
+
+/* Kleine Handys und Safari mit eingeblendeten Leisten */
+@media (orientation: portrait) and (max-height: 620px) {
+  .hand #spiel-lage { min-height: 100px; gap: 2px; }
+  .hand #spiel-lage h1 { font-size: 20px; }
+  .hand #spiel-lage p { font-size: 15px; }
+  .hand #spiel-lage .hinweis { font-size: 14px; }
+}
+/* Handy quer: links das Brett, rechts alles andere */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hand #bank-spiel { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(0, .7fr) minmax(0, .45fr); padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+  .hand #spiel-brett { grid-area: 1 / 1 / 4 / 2; }
+  .hand #spiel-lage { grid-area: 1 / 2 / 2 / 4; }
+  .hand #steine { grid-area: 2 / 2 / 3 / 4; --mass: min((58vw - 70px) / 7, 44px); }
+  .hand #spiel-neben, .hand #spiel-neben:has(+ #spiel-haupt:empty) { grid-area: 3 / 2; }
+  .hand #spiel-haupt, .hand #spiel-neben:empty + #spiel-haupt { grid-area: 3 / 3; }
+  .hand #spiel-neben:empty + #spiel-haupt { grid-column: 2 / 4; }
+  .hand .ohne-brett { grid-template: minmax(0, 1fr) 0 auto / 0 minmax(0, 1fr) minmax(0, .5fr) !important; }
+}

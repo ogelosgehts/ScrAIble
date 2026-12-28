@@ -1,11 +1,15 @@
-// Startseite auf dem Handy. Eine App vom Home-Bildschirm teilt sich keinen Speicher mit Safari
-// und ein QR-Scan der Kamera landet immer im Browser. Deshalb kann die App selbst scannen.
+// Startseite auf dem Handy: führt zum passenden Weg. Ein Scanner für alles, was ein QR-Code sein kann:
+// das iPad mit Verbindung, das iPad ohne, der Zug vom anderen Handy und die Einladung übers Internet.
 
-import { $, istApp, istIOS, melden, otterBild, ruhig, schriftzug, skriptLaden } from "./hilfen.js";
+import { $, el, istApp, istIOS, melden, fragen, otterBild, ruhig, schriftzug } from "./hilfen.js";
 import { einladungLesen } from "./verbindung.js";
+import { codeArt, beutelAuspacken, zugAuspacken } from "./packen.js";
+import { netzEinladungLesen, erreichbar } from "./briefkasten.js";
 import { bankStarten } from "./baenkchen.js";
+import { scannen } from "./scanner.js";
+import { laufende } from "./wege.js";
 
-export function startseite(letzte) {
+export function startseite() {
   $("#start").hidden = false;
   const otter = otterBild("stein", "lehnt");
   otter.onclick = () => {
@@ -13,127 +17,57 @@ export function startseite(letzte) {
   };
   schriftzug($("#start .schriftzug"), otter);
   $("#start-installieren").hidden = istApp || !istIOS;
-  $("#start-weiter").hidden = !letzte;
-  $("#start-weiter").onclick = () => beitreten(letzte);
-  $("#start-scannen").onclick = scannen;
+
+  const offen = laufende();
+  $("#start-weiter").hidden = !offen.length;
+  $("#start-weiter").replaceChildren(...offen.length ? [el("h2", {}, "Weiterspielen")] : [],
+    ...offen.map(({ weg, text }) => el("button", { type: "button", onclick: () => hingehen({ weg }) }, text)));
+  // Ohne eingerichteten Briefkasten führt der Weg ins Leere, siehe README.
+  $("#start-netz").hidden = !erreichbar();
+
+  $("#start-scannen").onclick = async () => {
+    $("#start").hidden = true;
+    const ziel = await scannen("Scanne den Code", verstehen);
+    if (ziel) hingehen(ziel); else $("#start").hidden = false;
+  };
+  for (const weg of ["reihum", "netz", "code"]) $(`#start-${weg}`).onclick = async () => {
+    const alt = offen.find(o => o.weg === weg);
+    if (alt && await fragen("Neue Partie?", `Die laufende geht verloren: ${alt.text}.`, [["weiter", "Weiterspielen", "haupt"], ["neu", "Neue Partie"], ["nein", "Abbrechen"]]).then(wahl => {
+      if (wahl === "weiter") hingehen({ weg });
+      return wahl !== "neu";
+    })) return;
+    hingehen({ weg, neu: true });
+  };
   $("#start-ueben").onclick = () => { location.hash = "#ueben"; };
   $("#start-brett").onclick = () => { location.hash = "#brett"; };
   $("#start-link").onclick = async () => {
     let text = "";
     try { text = await navigator.clipboard.readText(); } catch { /* dann von Hand */ }
-    if (!einladungLesen(text)) text = prompt("Link vom iPad einfügen");
+    if (!verstehen(text).wert) text = prompt("Einladung einfügen");
     if (text === null) return;
-    const einladung = einladungLesen(text);
-    if (einladung) beitreten(einladung); else melden("Das ist kein Link vom iPad");
+    const { wert, fehler } = verstehen(text);
+    if (wert) hingehen(wert); else melden(fehler);
   };
 }
 
-function beitreten(einladung) {
-  $("#start").hidden = $("#scanner").hidden = true;
-  bankStarten(einladung);
-}
-
-async function scannen() {
-  const video = $("#scanner-bild"), text = $("#scanner-text"), foto = $("#scanner-foto"), datei = $("#scanner-datei");
-  let strom = null, aktiv = true;
-  const ende = () => {
-    aktiv = false;
-    strom?.getTracks().forEach(t => t.stop());
-    video.srcObject = null;
-    $("#scanner").hidden = true;
-    $("#start").hidden = false;
-  };
-  // Liefert true, wenn der Code eine Einladung ist.
-  const pruefen = inhalt => {
-    const einladung = inhalt && einladungLesen(inhalt);
-    if (einladung) { ende(); beitreten(einladung); return true; }
-    if (inhalt) text.textContent = "Das ist ein anderer Code.";
-    return false;
-  };
-  const abspielen = () => video.play().then(
-    () => { if (aktiv) text.textContent = ""; },
-    () => { if (aktiv && video.srcObject) text.textContent = "Tippe auf das Bild, um die Kamera zu starten."; });
-
-  $("#scanner-abbrechen").onclick = ende;
-  video.onclick = () => { if (video.srcObject) abspielen(); };
-  // Das Foto macht die Kamera-App von iOS. Das geht auch, wenn die Seite selbst nicht an die Kamera darf.
-  foto.onclick = () => { datei.value = ""; datei.click(); };
-  datei.onchange = async () => {
-    const bild = datei.files[0];
-    if (!bild) return;
-    text.textContent = "Suche den Code …";
-    try {
-      const inhalt = await codeImFoto(bild);
-      if (!aktiv) return;
-      if (!inhalt) text.textContent = "Kein Code im Foto gefunden. Geh näher ran und versuch es noch einmal.";
-      else pruefen(inhalt);
-    } catch {
-      if (aktiv) text.textContent = "Das Foto lässt sich nicht lesen. Versuch es noch einmal.";
-    }
-  };
-
-  $("#start").hidden = true;
-  $("#scanner").hidden = false;
-  video.hidden = false;
-  foto.className = "";
-  text.textContent = "Kamera startet …";
-
-  try {
-    strom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-    if (!aktiv) { strom.getTracks().forEach(t => t.stop()); return; }
-    await leserLaden();
-    if (!aktiv) return;
-  } catch (e) {
-    if (!aktiv) return;
-    strom?.getTracks().forEach(t => t.stop());
-    video.hidden = true;
-    foto.className = "haupt";
-    text.textContent = (e.name === "NotAllowedError"
-      ? "Wortotter darf die Kamera nicht direkt nutzen. Fotografiere den Code stattdessen."
-        + (istIOS ? " Für die Live-Kamera: Einstellungen → Apps → Safari → Kamera auf „Fragen“ stellen, dann Wortotter ganz schließen und neu öffnen." : "")
-      : "Die Kamera startet nicht. Fotografiere den Code stattdessen.") + ` (${e.name}: ${e.message})`;
-    return;
+// Was steckt in einem Code oder Link? Liefert { wert: { weg, … } } oder { fehler }.
+export function verstehen(text) {
+  const art = codeArt(text);
+  if (art === "neuer") return { fehler: "Der Code stammt aus einer anderen Fassung von Wortotter. Öffnet die App auf beiden Geräten einmal mit Internet." };
+  if (art) {
+    const inhalt = art === "zug" ? zugAuspacken(text) : beutelAuspacken(text);
+    return inhalt ? { wert: { weg: art === "zug" ? "code" : "offline", inhalt } } : { fehler: "Der Code ist nicht lesbar. Versuch es noch einmal." };
   }
-
-  video.srcObject = strom;
-  // Nicht darauf warten: iOS kann play() ablehnen oder offen lassen, obwohl die Kamera freigegeben ist.
-  abspielen();
-  const suchen = () => {
-    if (!aktiv) return;
-    if (video.videoWidth && !video.paused
-      && pruefen(codeLesen(video, video.videoWidth, video.videoHeight, 640, "dontInvert"))) return;
-    setTimeout(suchen, 120);
-  };
-  suchen();
+  const netz = netzEinladungLesen(text);
+  if (netz) return { wert: { weg: "netz", inhalt: netz } };
+  const raum = einladungLesen(text);
+  return raum ? { wert: { weg: "raum", inhalt: raum } } : { fehler: "Das ist keine Einladung und kein Code von Wortotter." };
 }
 
-// ---------- Code lesen ----------
-
-const leserLaden = async () => { if (!window.jsQR) await skriptLaden("lib/jsqr-1.4.0.js"); };
-
-const flaeche = document.createElement("canvas");
-const stift = flaeche.getContext("2d", { willReadFrequently: true });
-
-function codeLesen(quelle, breite, hoehe, groesse, inversionAttempts) {
-  const mass = Math.min(1, groesse / Math.max(breite, hoehe));
-  flaeche.width = Math.round(breite * mass);
-  flaeche.height = Math.round(hoehe * mass);
-  stift.drawImage(quelle, 0, 0, flaeche.width, flaeche.height);
-  const bild = stift.getImageData(0, 0, flaeche.width, flaeche.height);
-  return window.jsQR(bild.data, bild.width, bild.height, { inversionAttempts })?.data || "";
-}
-
-// Je nach Abstand findet jsQR den Code eher im kleinen oder eher im großen Bild.
-async function codeImFoto(datei) {
-  await leserLaden();
-  const bild = new Image(), adresse = URL.createObjectURL(datei);
-  try {
-    bild.src = adresse;
-    await bild.decode();
-    for (const groesse of [800, 1400, 500, 2200]) {
-      const inhalt = codeLesen(bild, bild.naturalWidth, bild.naturalHeight, groesse, "attemptBoth");
-      if (inhalt) return inhalt;
-    }
-    return "";
-  } finally { URL.revokeObjectURL(adresse); }
+// Öffnet einen Weg ohne Umweg über die Adresse. inhalt: was der Scanner mitgebracht hat. neu: frische Partie
+export async function hingehen({ weg, inhalt = null, neu = false }) {
+  $("#start").hidden = $("#scanner").hidden = true;
+  if (weg === "raum") return bankStarten(inhalt ?? laufende().find(o => o.weg === "raum").ziel);
+  if (weg === "offline") return (await import("./offlinebank.js")).offlineBankStarten(inhalt);
+  return (await import("./handpartie.js")).handpartieStarten(weg, { inhalt, neu });
 }

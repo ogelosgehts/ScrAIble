@@ -1,8 +1,22 @@
 # Wortotter
 
-Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Läuft als Webseite, ohne App Store und ohne eigenen Server.
+Wortlegespiel für zwei, notfalls auch für eine Person. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
 
-## Spielen
+## Welcher Weg wann?
+
+| Ihr seid … | Mit Internet | Ohne Internet |
+| --- | --- | --- |
+| **zusammen, mit iPad** | [iPad und zwei Handys](#ipad-und-zwei-handys) | [iPad ohne Internet](#ipad-ohne-internet) |
+| **zusammen, nur Handys** | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [zwei Handys mit Codes](#zwei-handys-ohne-internet) |
+| **getrennt** | [Jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | geht nicht |
+
+Alle Wege stehen auf der Startseite, „Ohne Internet spielen“ steht auf dem iPad. Die Regeln sind überall gleich, jede Partie merkt sich das Gerät. Auf dem Handy steht sie dann unter „Weiterspielen“.
+
+**Ohne Internet braucht es etwas Vorbereitung:** Öffnet Wortotter vorher auf jedem Gerät einmal mit Internet, und zwar dort, wo ihr später spielt. Die App vom Home-Bildschirm und Safari teilen sich keinen Speicher. Steht unten auf der Startseite „Bereit für unterwegs“ (auf dem iPad in der Lobby), liegt alles im Gerät. Danach startet Wortotter auch im Flugmodus.
+
+**Neue Fassungen** kommen von selbst, sobald Internet da ist. Sie laden im Hintergrund und gelten ab dem nächsten Öffnen, immer ganz oder gar nicht. Eine laufende Partie bleibt dabei erhalten.
+
+## iPad und zwei Handys
 
 1. Die Seite auf dem iPad öffnen. Es zeigt einen QR-Code.
 2. Beide Handys scannen den Code und geben einen Namen ein. Alle drei Geräte brauchen dasselbe WLAN.
@@ -29,6 +43,39 @@ Wortlegespiel für zwei am selben Tisch, notfalls auch für eine Person: Das iPa
 
 **Allein spielen:** Ist niemand da, reicht ein Handy. Es verbindet sich wie immer, dann auf dem iPad „Allein spielen“ antippen. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die leere Lobby.
 
+## iPad ohne Internet
+
+Das iPad ist das Brett, die Handys halten die Steine. Verbunden sind sie nicht, sie scannen nur ab und zu einen Code.
+
+1. Auf dem iPad in der Lobby „Ohne Internet spielen“ antippen und beide Namen eingeben.
+2. Beide Handys tippen auf „QR-Code scannen“, lesen denselben Code vom iPad und wählen ihren Namen.
+3. Wer dran ist, schiebt das Wort auf dem Handy nach oben (antippen genügt), tippt auf dem iPad auf das Startfeld und gibt das Wort dort ein. Buchstaben, die schon liegen, überspringt das iPad. Noch ein Tipp aufs Feld dreht den Pfeil. Dann „Legen“.
+4. Auf dem Handy „gelegt“ antippen, und die neuen Steine kommen. Dafür braucht es keinen Code: Beide Geräte kennen den Beutel und ziehen dasselbe.
+
+**Neu scannen** müssen beide nach dem Tauschen, nach „gilt nicht“ und wenn der Beutel fast leer ist. Das iPad zeigt den Code dann von selbst. Er steht auch jederzeit im Menü, falls ein Handy durcheinandergekommen ist.
+
+**Tauschen:** „Tauschen“ auf dem Handy zeigt an jedem Stein eine Nummer. Auf dem iPad tippt man nur die Nummern an, so sieht die andere Person nicht, was weggeht.
+
+## Ein Handy herumreichen
+
+Brett und Bänkchen sind auf demselben Handy. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil. Das Brett geht beim Legen näher heran, das runde Minus zeigt wieder alles.
+
+## Jeder am eigenen Handy, übers Internet
+
+Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie und schickt den Link. Die andere kopiert ihn und tippt in der App auf „Einladung einfügen“, oder sie scannt den Code.
+
+- **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
+- Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
+- Beim Anzweifeln stimmen beide ab. Das Urteil gilt, sobald ihr euch einig seid.
+- Es gibt keine Mitteilungen. Ob du dran bist, siehst du beim Öffnen.
+- Partien ohne Zug verschwinden nach 30 Tagen vom Server.
+
+Dieser Weg erscheint erst auf der Startseite, wenn der [Briefkasten eingerichtet](#briefkasten-einrichten) ist.
+
+## Zwei Handys ohne Internet
+
+Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das andere Handy scannt ihn. Eine Person startet mit „Zwei Handys ohne Internet“, die andere tippt auf „QR-Code scannen“. Alte Codes und Codes aus einer anderen Partie weist die App zurück. Ist der Code schon weg, steht er im Menü unter „Letzten Code zeigen“.
+
 ## Allein üben
 
 „Allein üben“ braucht nur ein Gerät und keine Verbindung. Auf dem iPad steht es in der Lobby, während einer Partie im Menü. Auf dem Handy steht es auf der Startseite, beim Verbinden, beim Warten und nach dem Ende der Partie.
@@ -49,11 +96,17 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `partie.js` | Phasen, erlaubte Aktionen, Sicht je Handy, Spielstand als Datei. Reine Funktionen |
 | `verbindung.js` | PeerJS, Wiederverbinden. Für einen anderen Dienst nur diese Datei ersetzen |
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
+| `eingabe.js`, `offline.js`, `offlinebank.js` | iPad ohne Internet: Tasten und Code auf dem iPad, Rechnung des Handys (reine Funktionen), Handy daneben |
+| `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Ablauf der drei Wege, kleines Brett, Aussehen |
+| `packen.js`, `qrbild.js`, `scanner.js` | Beutel und Zug als kurzer Code (reine Funktionen), QR-Codes zeichnen und lesen |
+| `post.js`, `briefkasten.js`, `briefkasten/` | Übers Internet: Was mit einem Brief passiert (reine Funktionen), verschlüsselte Leitung, der Server dazu |
+| `wege.js` | Merkt sich laufende Partien auf dem Handy |
+| `sw.js`, `fassung.js` | Start ohne Internet und neue Fassungen: Dateien im Gerät, Seite dazu |
 | `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel |
 | `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
-| `baenkchen.js`, `start.js` | Handy: Bänkchen, Startseite, QR-Scanner |
+| `baenkchen.js`, `start.js` | Handy: Bänkchen, Startseite |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `ueben.js`, `ueben.css` | Allein üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`), Tafel, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `uebteile.js` | Oberfläche für einen Turnierzug und für die fünf Übungen, gemeinsame Teile |
@@ -61,19 +114,44 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
 | `daten/` | 76 Turnierzüge, die Zweier mit Bedeutung, der Wortgraph und unsere Korrekturen an der Wortliste |
-| `werkzeug/` | Nur zum Erzeugen von `daten/`: `graph-bauen.js` baut den Wortgraphen, `zuege-suchen.js` sucht neue Stellungen |
-| `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, Punktezettel und Üben |
+| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `zuege-suchen.js` sucht neue Stellungen |
+| `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
+| `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
 | `bilder/` | Holz, Papier und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py` |
 | `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt. Der gekritzelte Otter steht als Striche in `zettel.js` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
 
 Es gibt keinen Build-Schritt. Lokal starten: `python3 -m http.server`, dann `http://localhost:8000` öffnen.
 
-Tests: `tests.html` im Browser öffnen oder `node tests.js`.
+**Nach jeder Änderung an der App, vor dem Push:** `node werkzeug/fassung.js`. Sonst bleiben alle Geräte bei der alten Fassung. `node tests.js` meldet es, wenn man es vergisst.
+
+Lokal ist der Speicher für unterwegs aus, damit jede Änderung sofort zu sehen ist. Zum Ausprobieren: `http://localhost:8000/?offline`.
+
+Tests: `tests.html` im Browser öffnen oder `node tests.js`. Einzelne Gruppen: `node tests.js Offline Codes`.
 
 ## Veröffentlichen
 
 GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
+
+## Briefkasten einrichten
+
+Nur für Partien übers Internet, einmalig. Der Briefkasten ist ein kleiner [Cloudflare Worker](https://developers.cloudflare.com/workers/) im eigenen Konto, der kostenlose Tarif reicht weit. Er merkt sich je Partie nur den letzten Stand, und der ist verschlüsselt. Den Schlüssel kennt er nicht, er steht nur im Link hinter dem `#`. Zugangsdaten gehören nicht ins Repo und sind dort auch nirgends nötig.
+
+1. Kostenloses Konto bei [Cloudflare](https://dash.cloudflare.com/sign-up) anlegen.
+2. In `briefkasten/wrangler.jsonc` steht bei `HERKUNFT`, von welcher Adresse die App kommen darf. Bei einer eigenen Kopie anpassen, ohne Pfad.
+3. Auf einem Rechner mit [Node.js](https://nodejs.org):
+   ```
+   cd briefkasten
+   npm install
+   npx wrangler login
+   npx wrangler deploy
+   ```
+   Am Ende steht die Adresse da, etwa `https://wortotter-briefkasten.name.workers.dev`. Im Browser geöffnet, antwortet sie „Der Briefkasten von Wortotter läuft“.
+4. Die Adresse in `briefkasten.js` bei `ADRESSE` eintragen, mit `wss://` statt `https://`. Dann `node werkzeug/fassung.js` und pushen. Die Adresse ist kein Geheimnis.
+
+Grenzen, damit niemand den Briefkasten missbraucht: höchstens 64 KB je Stand, 40 Nachrichten je Minute und Leitung, 6 Leitungen je Partie. Nach 30 Tagen ohne Zug löscht sich eine Partie selbst.
+
+Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und in der Browserkonsole `localStorage["wls.briefkasten"] = '"ws://localhost:8787"'`.
 
 ## Wörter
 

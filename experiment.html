@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Wortotter: Versuch mit zwei Codes</title>
+<!-- Versuch aus Ticket #5, getrennt vom Spiel: iPad und Handy liegen Bildschirm an Bildschirm, zeigen sich je einen Code
+     und lesen ihn mit der Frontkamera. Das iPad zählt und misst, das Handy antwortet nur.
+     iPad zeigt  WO:X:I:Lauf:Nummer:Stand   Stand 0: sucht, 1: hat die Antwort gelesen
+     Handy zeigt WO:X:H:Lauf:Nummer         die Nummer, die es zuletzt beim iPad gelesen hat
+     Liest das iPad seine eigene Nummer beim Handy, haben beide einander gelesen. -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 17px/1.45 system-ui, sans-serif; background: #2C241B; color: #F5EBD6; -webkit-user-select: none; user-select: none; }
+  main { max-width: 620px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 20px 40px; }
+  h1 { font-size: 26px; margin: 0 0 8px; } h2 { font-size: 19px; margin: 24px 0 8px; }
+  label { display: grid; gap: 4px; margin: 12px 0; font-weight: 600; }
+  select, input, button { font: inherit; min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 1px solid #66543D; background: #3D3226; color: inherit; width: 100%; }
+  input[type=range] { padding: 0; }
+  button { font-weight: 600; margin-top: 10px; } .haupt { background: #E8D9B5; color: #2C241B; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } td, th { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid #66543D; }
+  #flaeche { position: fixed; inset: 0; background: #fff; color: #222; touch-action: none; }
+  #code { position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; } #code svg { width: 100%; height: 100%; display: block; }
+  #kamera { position: absolute; right: 8px; bottom: 8px; width: 110px; border-radius: 8px; transform: scaleX(-1); }
+  #lage { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 140px); margin: 0; }
+  #zu, #serie { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 8px; width: auto; margin: 0; background: #fff; color: #222; }
+  #serie { right: auto; left: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="einrichten">
+  <h1>Versuch: zwei Codes auf einmal</h1>
+  <p>Öffne diese Seite auf iPad und Handy. Das iPad liegt auf dem Tisch. Halte das Handy mit dem Bildschirm nach unten darüber, bis du zwei hohe Töne hörst, und nimm es dann wieder weg.</p>
+  <label>Dieses Gerät ist <select id="rolle"><option value="I">das iPad (zählt und misst)</option><option value="H">das Handy (antwortet)</option></select></label>
+  <label>Größe des Codes <input id="groesse" type="range" min="25" max="95" value="70"></label>
+  <label>Inhalt des Codes <select id="laenge"><option value="0">klein, nur für den Versuch</option><option value="170">so viel wie der Code vom iPad (170 Zeichen)</option><option value="260">so viel wie ein ganzer Zug (260 Zeichen)</option></select></label>
+  <button id="los" class="haupt">Kamera an und Code zeigen</button>
+  <p id="fehler" role="alert"></p>
+  <section id="ergebnis" hidden>
+    <h2>Ergebnis</h2>
+    <p id="summe"></p>
+    <label>Wo und wie? <input id="notiz" placeholder="zum Beispiel: Zug, Sonne von links, etwa 15 cm" autocomplete="off"></label>
+    <button id="kopieren" class="haupt">Als Text kopieren</button>
+    <button id="leeren">Neu anfangen</button>
+    <table><thead><tr><th>Versuch</th><th>Zeit</th><th>Handy zuerst gesehen</th></tr></thead><tbody id="tabelle"></tbody></table>
+  </section>
+  <h2>So geht ihr vor</h2>
+  <ol>
+    <li>Auf beiden Geräten den Code zeigen und die Bildschirme ganz hell stellen.</li>
+    <li>Auf dem iPad dorthin tippen, wo der Code stehen soll. Die Kamera sitzt je nach iPad an einer anderen Kante. Unten rechts seht ihr, was sie sieht. Auf dem Handy geht das genauso.</li>
+    <li>Probiert Abstand und Größe aus, bis es ein paarmal klappt.</li>
+    <li>Auf dem iPad „20 Versuche“ antippen. Drei kurze Töne, beim langen Ton das Handy darüberhalten. Tiefer Ton: Nach 10 Sekunden hat es nicht geklappt.</li>
+    <li>Den Text ins Ticket #5 kopieren. Schreibt dazu, ob die Kamera jedes Mal neu gefragt hat.</li>
+  </ol>
+</main>
+<div id="flaeche" hidden>
+  <div id="code"></div>
+  <video id="kamera" autoplay playsinline muted></video>
+  <p id="lage" aria-live="polite"></p>
+  <button id="zu">Zurück</button>
+  <button id="serie">20 Versuche</button>
+</div>
+<script type="module">
+  import { $, istKlein, lesen, schreiben } from "./hilfen.js";
+  import { codeLesen, leserLaden } from "./scanner.js";
+  import { qrBild } from "./qrbild.js";
+
+  const VERSUCHE = 20, FRIST_MS = 10000, PAUSE_MS = 3500, GUT_MS = 3000;
+  const FUELLUNG = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const warte = ms => new Promise(f => setTimeout(f, ms));
+  const zufall = () => String(Math.floor(Math.random() * 9000) + 1000);
+
+  let strom = null, klang = null, laeuft = false, serie = 0;
+  let lauf = zufall(), nr = 0, stand = 0, gelesen = null; // gelesen: letzte Nachricht vom anderen Gerät
+  let versuche = lesen("versuch5") ?? [];
+  $("#rolle").value = istKlein ? "H" : "I";
+
+  // ---------- Töne: auch bei stummgeschaltetem Gerät, denn den Bildschirm sieht man nicht ----------
+
+  function ton(hoehe, dauer = 0.12, wann = 0) {
+    if (!klang) return;
+    const o = klang.createOscillator(), g = klang.createGain(), t = klang.currentTime + wann;
+    o.frequency.value = hoehe;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.01); g.gain.linearRampToValueAtTime(0.0001, t + dauer);
+    o.connect(g).connect(klang.destination);
+    o.start(t); o.stop(t + dauer + 0.02);
+  }
+  const geschafft = () => { ton(1320); ton(1760, 0.2, 0.14); };
+
+  // ---------- Zeigen ----------
+
+  let gezeichnet = "", platz = { x: 50, y: 50 };
+  async function zeichnen() {
+    const rolle = $("#rolle").value;
+    let text = rolle === "I" ? `WO:X:I:${lauf}:${nr}:${stand}` : `WO:X:H:${gelesen?.lauf ?? 0}:${gelesen?.nr ?? 0}`;
+    text += "/";
+    while (text.length < +$("#laenge").value) text += FUELLUNG[text.length * 7 % FUELLUNG.length];
+    if (text === gezeichnet) return;
+    gezeichnet = text;
+    const bild = await qrBild(text, { dicht: true });
+    if (text === gezeichnet) $("#code").replaceChildren(bild);
+  }
+  function hinlegen() {
+    $("#code").style.width = `${$("#groesse").value}vmin`;
+    $("#code").style.left = `${platz.x}%`;
+    $("#code").style.top = `${platz.y}%`;
+  }
+  $("#flaeche").addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    platz = { x: Math.round(e.clientX / innerWidth * 100), y: Math.round(e.clientY / innerHeight * 100) };
+    hinlegen();
+  });
+
+  // ---------- Lesen ----------
+
+  let runde = 0;
+  function suchen() {
+    if (!laeuft) return;
+    const v = $("#kamera");
+    if (v.videoWidth) verstehen(codeLesen(v, v.videoWidth, v.videoHeight, runde++ % 2 ? 960 : 640, "dontInvert"));
+    setTimeout(suchen, 30);
+  }
+  function verstehen(text) {
+    const [, wer, l, n, s] = /^WO:X:([IH]):(\d+):(\d+)(?::(\d))?\//.exec(text) ?? [];
+    if (!wer || wer === $("#rolle").value) return;
+    const neu = { lauf: l, nr: +n, stand: +(s ?? 0), wann: performance.now() };
+    if (wer === "I") {
+      if (gelesen?.lauf !== neu.lauf || gelesen?.nr !== neu.nr) ton(880, 0.06);   // gelesen, die Antwort steht jetzt im Code
+      else if (neu.stand && !gelesen.stand) geschafft();                          // und das iPad hat die Antwort gelesen
+    }
+    gelesen = neu;
+    if (wer === "I") zeichnen();
+    lageZeigen();
+  }
+  const antwortDa = () => gelesen?.lauf === lauf && gelesen.nr === nr;
+  function lageZeigen(text) {
+    $("#lage").textContent = text ?? ($("#rolle").value === "H" ? (gelesen ? `Beim iPad gelesen: Nummer ${gelesen.nr}` : "Sucht das iPad …") : antwortDa() ? "Beide haben sich gelesen." : "Sucht das Handy …");
+  }
+
+  // ---------- Messen, nur auf dem iPad ----------
+
+  // Zum Ausprobieren vor der Serie: Sobald ein Austausch klappt, kommt nach kurzer Pause die nächste Nummer.
+  async function ueben() {
+    const meine = ++serie;
+    while (laeuft && meine === serie) {
+      nr++; stand = 0; await zeichnen(); lageZeigen();
+      while (laeuft && meine === serie && !antwortDa()) await warte(30);
+      if (!laeuft || meine !== serie) return;
+      stand = 1; geschafft(); zeichnen(); lageZeigen();
+      await warte(PAUSE_MS);
+    }
+  }
+  async function messen() {
+    const meine = ++serie, gilt = () => laeuft && meine === serie;
+    $("#serie").textContent = "Abbrechen";
+    versuche = [];
+    for (let i = 1; i <= VERSUCHE; i++) {
+      for (let k = 3; k; k--) { if (!gilt()) return; lageZeigen(`Versuch ${i} von ${VERSUCHE} in ${k} …`); ton(660, 0.06); await warte(700); }
+      if (!gilt()) return;
+      nr++; stand = 0; gelesen = null; await zeichnen();
+      ton(990, 0.4);
+      lageZeigen(`Versuch ${i}: jetzt`);
+      const ab = performance.now();
+      let gesehen = null;
+      while (gilt() && !antwortDa() && performance.now() - ab < FRIST_MS) { if (gelesen && gesehen === null) gesehen = Math.round(gelesen.wann - ab); await warte(15); }
+      if (!gilt()) return;
+      const ok = antwortDa(), ms = ok ? Math.round(gelesen.wann - ab) : null;
+      versuche.push({ ms, gesehen: gesehen ?? ms });
+      schreiben("versuch5", versuche);
+      if (ok) { stand = 1; zeichnen(); geschafft(); } else ton(220, 0.5);
+      lageZeigen(ok ? `Versuch ${i}: ${sek(ms)}` : `Versuch ${i}: nicht geklappt`);
+      await warte(PAUSE_MS);
+    }
+    schluss();
+  }
+
+  // ---------- Ergebnis ----------
+
+  const sek = ms => ms === null ? "–" : `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+  function zusammen() {
+    const da = versuche.map(v => v.ms).filter(ms => ms !== null).sort((a, b) => a - b), schnell = da.filter(ms => ms < GUT_MS).length;
+    return `${da.length} von ${versuche.length} geklappt, ${schnell} davon unter 3 Sekunden.${da.length ? ` Mittlere Zeit ${sek(da[Math.floor(da.length / 2)])}, längste ${sek(da.at(-1))}.` : ""}`;
+  }
+  function ergebnisZeigen() {
+    $("#ergebnis").hidden = !versuche.length;
+    $("#summe").textContent = zusammen();
+    $("#tabelle").replaceChildren(...versuche.map((v, i) => {
+      const zeile = document.createElement("tr");
+      for (const t of [i + 1, v.ms === null ? "nicht geklappt" : sek(v.ms), sek(v.gesehen)]) zeile.append(Object.assign(document.createElement("td"), { textContent: t }));
+      return zeile;
+    }));
+  }
+  $("#kopieren").onclick = async () => {
+    const text = [zusammen(), `Ort: ${$("#notiz").value || "–"}`, `iPad-Code: ${$("#groesse").value} % der kurzen Kante, Mitte bei ${platz.x} % / ${platz.y} %, Bildschirm ${innerWidth} × ${innerHeight}, Inhalt ${+$("#laenge").value || "klein"}`,
+      `Einzeln: ${versuche.map(v => sek(v.ms)).join(", ")}`].join("\n");
+    try { await navigator.clipboard.writeText(text); $("#kopieren").textContent = "Kopiert"; } catch { prompt("Text kopieren", text); }
+  };
+  $("#leeren").onclick = () => { versuche = []; schreiben("versuch5", versuche); ergebnisZeigen(); };
+
+  // ---------- An und aus ----------
+
+  $("#los").onclick = async () => {
+    $("#fehler").textContent = "";
+    klang ??= new (window.AudioContext || window.webkitAudioContext)();
+    klang.resume();
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    try {
+      await leserLaden();
+      strom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+      if (navigator.audioSession) navigator.audioSession.type = "playback"; // die Kamera stellt es sonst um
+    } catch (e) { $("#fehler").textContent = `Die Kamera startet nicht (${e.name}: ${e.message}).`; return; }
+    $("#kamera").srcObject = strom;
+    $("#kamera").play().catch(() => {});
+    $("#einrichten").hidden = true;
+    $("#flaeche").hidden = false;
+    const ipad = $("#rolle").value === "I";
+    $("#serie").hidden = !ipad;
+    lauf = zufall(); nr = 0; stand = 0; gelesen = null; gezeichnet = ""; laeuft = true;
+    hinlegen(); lageZeigen(); suchen();
+    if (ipad) ueben(); else zeichnen();
+    navigator.wakeLock?.request("screen").catch(() => {});
+  };
+  function schluss() {
+    laeuft = false; serie++;
+    strom?.getTracks().forEach(t => t.stop());
+    $("#serie").textContent = "20 Versuche";
+    $("#flaeche").hidden = true;
+    $("#einrichten").hidden = false;
+    ergebnisZeigen();
+  }
+  $("#zu").onclick = schluss;
+  $("#serie").onclick = () => { if ($("#serie").textContent === "Abbrechen") schluss(); else messen(); };
+  ergebnisZeigen();
+</script>
+</body>
+</html>

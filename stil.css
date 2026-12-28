@@ -235,6 +235,28 @@ dialog button { background: #54463A; }
 .marke::before { content: "→"; font: 800 calc(var(--mass) * .7)/1 system-ui, sans-serif; }
 .marke.senkrecht::before { content: "↓"; }
 
+/* ---------- Kleines Brett auf dem Handy, siehe kleinbrett.js ---------- */
+
+.k-brett {
+  --mass: calc((min(100cqw, 100cqh) - 14px - 16px) / 15);
+  position: relative; flex: none; width: calc(15 * var(--mass) + 16px); height: calc(15 * var(--mass) + 16px); overflow: hidden;
+  border: 1px solid rgb(40 24 8 / .5); outline: 6px solid #6B4F33; border-radius: 1px;
+  background: var(--raster); box-shadow: 0 0 0 6px #6B4F33, 0 8px 18px 4px rgb(30 18 6 / .4);
+}
+.k-brett.nah { touch-action: none; }
+.k-flaeche {
+  position: absolute; inset: 0; display: grid; gap: 1px; background: var(--raster);
+  grid-template: repeat(15, minmax(0, 1fr)) / repeat(15, minmax(0, 1fr));
+  transform-origin: 0 0; transition: transform .26s cubic-bezier(.3, 0, .2, 1);
+}
+.k-brett .feld { background-size: 160px; }
+.k-brett .stein.neu { animation: landen .16s ease-in; }
+.k-brett .stein i { display: none; }
+.k-brett .stein b { font-size: calc(var(--mass) * .74); transform: translateY(-4%); }
+.k-brett .bonus-d .kuerzel, .k-brett .bonus-t .kuerzel, .k-brett .bonus-D .kuerzel, .k-brett .bonus-T .kuerzel { font-size: max(8px, calc(var(--mass) * .36)); }
+.k-brett.nah .stein i { display: block; }
+.k-brett.nah .stein b { font-size: calc(var(--mass) * .62); transform: translate(-6%, -5%); }
+
 /* ---------- Bühne über dem Brett ---------- */
 
 #buehne { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
@@ -425,6 +447,47 @@ dialog button { background: #54463A; }
 #lobby-plaetze .leer { background: none; border: 2px dashed var(--linie); color: var(--leise); }
 #qr.blass { opacity: .25; }
 
+/* ---------- Ohne Verbindung: Zug am iPad eingeben ---------- */
+
+#code-bild { width: min(74vh, 86vw, 620px); aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #fff; }
+#code-bild svg { display: block; width: 100%; height: 100%; fill: #000; }
+@media (orientation: portrait) { #code-bild { width: min(58vh, 86vw, 620px); } }
+.namensfeld { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--tisch); color: var(--text); font-size: 20px; }
+.nummern { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 16px; }
+.nummern button { padding: 0; font-size: 22px; }
+.nummern [aria-pressed="true"], .nummern [aria-pressed="true"]:active { background: var(--feld); color: var(--stein-text); }
+.zugknoepfe { grid-column: 1 / -1; grid-row: 1; display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 10px; }
+.zugknoepfe .breit { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.zugknoepfe:has(.breit) { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+.urteil .leise, .urteil .leise:active { grid-column: 1 / -1; min-height: 44px; background: none; color: var(--leise); border-color: transparent; }
+
+/* Die Tasten stehen dort, wo sonst Beutel und Knöpfe liegen. Das Brett bleibt frei. */
+#eingabe { grid-area: ablage; display: grid; gap: 10px; min-width: 0; padding: 14px 0 12px 18px; transition: transform .7s cubic-bezier(.5, 0, .2, 1); }
+#eingabe.gedreht { transform: rotate(180deg); padding: 12px 18px 14px 0; }
+#eingabe-text { display: grid; place-items: center; min-height: 46px; font-size: 17px; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.tasten { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.tasten button { padding: 0; font-size: 21px; touch-action: manipulation; }
+.tasten .joker { grid-column: span 2; font-size: 17px; }
+.tasten .joker[aria-pressed="true"] { background: var(--feld); color: var(--stein-text); }
+.tasten-unten { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tasten-unten button { padding: 8px 4px; font-size: 16px; }
+.tasten-unten .haupt { grid-column: 1 / -1; min-height: 56px; font-size: 19px; }
+.tippt #ablage { display: none; }
+@media (orientation: portrait) {
+  #eingabe { grid-area: 2 / 1 / 3 / -1; align-self: end; width: 100%; padding: 0; gap: 8px; }
+  #eingabe-text { min-height: 24px; }
+  .tippt #zettel { visibility: hidden; }
+  .tasten { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .tasten .joker { grid-column: auto; font-size: 15px; }
+  .tasten-unten { grid-template-columns: 1fr 1fr 2fr; }
+  .tasten-unten .haupt { grid-column: auto; min-height: 48px; }
+}
+@media (orientation: portrait) and (max-height: 1080px) {
+  .tasten button, .tasten-unten button { min-height: 40px !important; }
+  .tasten-unten button, .tasten-unten .haupt { padding: 4px; }
+  #eingabe { gap: 6px; } #eingabe-text { font-size: 16px; } .tasten { gap: 5px; }
+}
+
 /* ---------- Menü ---------- */
 
 #menue-zu { display: block; margin: 0 0 14px auto; }
@@ -446,8 +509,16 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 /* ---------- Handy ---------- */
 
 .gross { font-size: 19px; }
+/* Über dem Bänkchen: Gescannt wird auch mitten in der Partie. */
+#scanner { position: fixed; inset: 0; z-index: 10; overflow: hidden auto; background: var(--holz), var(--tisch); }
 #scanner-bild { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #000; }
 #name-feld { font-size: 20px; }
+#start { justify-content: safe center; }
+#start h2 { font-size: 17px; color: var(--leise); }
+.weg { text-align: left; }
+.weg b, .weg small { display: block; }
+.weg small { margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--leise); }
+.unterwegs:empty { display: none; }
 
 #bank { position: fixed; inset: 0; display: flex; flex-direction: column; transition: background-color .25s, color .25s; }
 #bank > .blatt { flex: 1; min-height: 0; width: 100%; }
@@ -516,6 +587,13 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .schuettbeutel svg { display: block; width: 100%; overflow: visible; }
 .schuettbeutel .sack { stroke-width: 1.6; } .schuettbeutel .falten { stroke-width: 2; } .schuettbeutel .schnur { stroke-width: 3; }
 .oeffnung { fill: #241708; stroke: #59452C; stroke-width: 1.4; }
+/* Neben dem iPad ohne Verbindung: Der Tisch über dem Bänkchen ist hier die Hauptsache und immer zu sehen. */
+.offline-schild { padding: 4px 14px; border: 2px solid currentColor; border-radius: 99px; font-size: 15px !important; font-weight: 700; }
+.offline #spiel-lage .unten { margin-top: auto; font-size: 15px; }
+.offline #tisch { padding-bottom: 14px; }
+.offline #tisch .mulde { outline: 2px dashed var(--linie); outline-offset: -2px; }
+.schritte { display: grid; gap: 8px; max-width: 34ch; padding-left: 1.4em; text-align: left; font-size: 17px; }
+.nummer { position: absolute; left: 50%; top: -.2em; translate: -50% -50%; min-width: 1.5em; padding: 0 .3em; border-radius: 99px; background: var(--glut); color: #fff; font: 800 calc(var(--mass) * .42)/1.5 var(--rund); text-align: center; }
 /* Unsichtbarer Systemschalter für das Ticken unter iOS, siehe tastfeld() */
 .tastfeld { position: absolute; inset: 0; opacity: 0; touch-action: inherit; }
 .tastfeld input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; }

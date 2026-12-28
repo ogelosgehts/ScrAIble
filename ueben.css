@@ -40,18 +40,6 @@
 
 /* ---------- Züge ---------- */
 
-.u-brett {
-  --mass: calc((min(100cqw, 100cqh) - 14px - 14px) / 15);
-  position: relative; flex: none; display: grid; gap: 1px;
-  grid-template: repeat(15, var(--mass)) / repeat(15, var(--mass));
-  border: 1px solid rgb(40 24 8 / .5); outline: 6px solid #6B4F33; border-radius: 1px;
-  background: var(--raster); box-shadow: 0 0 0 6px #6B4F33, 0 8px 18px 4px rgb(30 18 6 / .4);
-}
-.u-brett .feld { background-size: 160px; }
-.u-brett .stein.neu { animation: landen .16s ease-in; }
-.u-brett .stein i { display: none; }
-.u-brett .stein b { font-size: calc(var(--mass) * .74); transform: translateY(-4%); }
-.u-brett .bonus-d .kuerzel, .u-brett .bonus-t .kuerzel, .u-brett .bonus-D .kuerzel, .u-brett .bonus-T .kuerzel { font-size: max(8px, calc(var(--mass) * .36)); }
 /* Die Gegend, in der die Lösung liegt */
 .u-gegend { position: absolute; inset: 0; z-index: 3; pointer-events: none; border: 3px solid var(--glut); border-radius: 6px; box-shadow: 0 0 0 2px var(--feld), inset 0 0 0 2px var(--feld); }
 

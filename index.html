@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Wortotter</title>
-<meta name="description" content="Wortlegespiel für zwei am selben Tisch.">
+<meta name="description" content="Wortlegespiel für zwei, mit oder ohne iPad.">
 <meta name="theme-color" content="#2C241B">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,6 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="stil.css">
 <script src="lib/peerjs-1.5.5.min.js" defer></script>
+<script type="module" src="fassung.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -23,22 +24,32 @@
 <!-- ==================== Start auf dem Handy ==================== -->
 <main id="start" class="blatt" hidden>
   <h1 class="schriftzug"></h1>
-  <p class="gross">Das iPad ist das Brett, dein Handy hält deine Steine.</p>
-  <div class="stapel">
+  <div id="start-weiter" class="stapel" hidden></div>
+  <section class="stapel">
+    <h2>Mit iPad als Brett</h2>
     <button id="start-scannen" class="haupt">QR-Code scannen</button>
+  </section>
+  <section class="stapel">
+    <h2>Nur mit Handys</h2>
+    <button id="start-reihum" class="weg"><b>Ein Handy herumreichen</b><small>Zusammen am Tisch, geht ohne Internet</small></button>
+    <button id="start-netz" class="weg"><b>Jeder am eigenen Handy</b><small>Übers Internet, auch an verschiedenen Orten</small></button>
+    <button id="start-code" class="weg"><b>Zwei Handys ohne Internet</b><small>Nach jedem Zug scannt ihr einen Code</small></button>
+  </section>
+  <section class="stapel">
+    <h2>Und sonst</h2>
     <button id="start-ueben">Allein üben</button>
-    <button id="start-link">Link einfügen</button>
-    <button id="start-weiter" hidden>Letzte Partie fortsetzen</button>
-  </div>
+    <button id="start-link">Einladung einfügen</button>
+  </section>
   <section id="start-installieren" class="hinweis" hidden>
     <h2>Als App nutzen</h2>
     <p>In Safari <b>Teilen</b> antippen, dann <b>Zum Home-Bildschirm</b>. Danach in der App neu scannen.</p>
   </section>
+  <p class="unterwegs hinweis" role="status"></p>
   <button id="start-brett" class="leise">Dieses Handy als Brett nutzen</button>
 </main>
 
 <main id="scanner" class="blatt" hidden>
-  <h1>Scanne den Code auf dem iPad</h1>
+  <h1 id="scanner-titel"></h1>
   <video id="scanner-bild" autoplay playsinline muted></video>
   <p id="scanner-text" class="hinweis"></p>
   <div class="stapel">
@@ -87,8 +98,12 @@
     <button id="ersetzt-hier" class="haupt">Hier weiterspielen</button>
   </section>
 
+  <!-- Gefüllt von handpartie.js und offlinebank.js -->
+  <section id="bank-blatt" class="blatt" hidden></section>
+
   <section id="bank-spiel" hidden>
     <div id="spiel-lage" aria-live="polite"></div>
+    <div id="spiel-brett" hidden></div>
     <div id="steine">
       <div id="tisch" role="group" aria-label="Auf dem Tisch"></div>
       <div id="reihe" role="group" aria-label="Dein Bänkchen"></div>
@@ -115,7 +130,16 @@
     <div id="beutel" role="img"></div>
     <div id="ablage-rest"></div>
   </section>
+  <section id="eingabe" aria-label="Wort eingeben" hidden></section>
 </main>
+
+<!-- Ohne Verbindung: Beide Handys scannen hier ihre Steine, gefüllt von eingabe.js -->
+<section id="codeseite" class="decke" hidden>
+  <div class="lobby-innen">
+    <div id="code-bild" role="img" aria-label="QR-Code mit den Steinen"></div>
+    <div id="code-text" class="lobby-text"></div>
+  </div>
+</section>
 
 <section id="lobby" class="decke" hidden>
   <div class="lobby-innen">
@@ -133,12 +157,14 @@
       <div class="stapel">
         <button id="lobby-starten" class="haupt">Partie starten</button>
         <button id="lobby-allein" hidden>Allein spielen</button>
+        <button id="lobby-offline">Ohne Internet spielen</button>
         <button id="lobby-ueben">Allein üben</button>
         <button id="lobby-schliessen">Zurück zum Brett</button>
         <button id="lobby-andere" hidden>Neue Partie mit anderen</button>
         <button id="lobby-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
         <button id="lobby-menue" class="leise">Menü</button>
       </div>
+      <p class="unterwegs hinweis" role="status"></p>
     </div>
   </div>
 </section>

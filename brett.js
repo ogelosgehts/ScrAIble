@@ -1,10 +1,10 @@
 // Das iPad: hält die Partie, zeigt das Brett und ist die einzige Stelle, die den Spielstand ändert.
 
 import { ANZAHL_STEINE, bonusAuf, feldName, feldPos, steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, rechnungVon, anheben, pruefeStand, alsDatei, ausDatei } from "./partie.js";
+import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, rechnungVon, anheben, pruefeStand, neueKennung, alsDatei, ausDatei } from "./partie.js";
 import { brettseite, einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import {
-  $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, skriptLaden, steinBild, schriftzug, ruhig,
+  $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild, schriftzug, ruhig,
   steineText, aufzaehlen, otterBild
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
@@ -12,6 +12,8 @@ import * as beutel from "./beutel.js";
 import * as lage from "./lage.js";
 import * as neigung from "./neigung.js";
 import * as zettel from "./zettel.js";
+import * as eingabe from "./eingabe.js";
+import { qrBild } from "./qrbild.js";
 import { toeneSchalten } from "./ton.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
@@ -22,6 +24,7 @@ const STOSS_AB = 1.8; // m/s², ein Finger auf dem Glas bleibt darunter
 const URTEIL_SPERRE_MS = 500; // das Urteil lässt sich nicht zurücknehmen, deshalb kein Tipp aus Versehen
 
 let stand, netz, vermittler = lesen("vermittler") ?? "", vermittlerStatus = "verbinde";
+let codeOffen = false, codeSpaeter = false; // Code für Handys ohne Verbindung: auf Wunsch gezeigt, gerade zurückgestellt
 let qrOffen = false, qrInhalt = "", letzteAblage = { feld: null, zeit: 0 }, gespeichert = true, urteilAb = 0;
 const aktiv = new Map();       // Gerätekennung → neueste Leitung
 const leitungen = new Set();   // alle Leitungen, die sich gemeldet haben, auch ohne Platz
@@ -81,6 +84,7 @@ function starten() {
     el("div", { klasse: "paar" }, el("i", { klasse: "links" }), el("i", { klasse: "rechts" })), otterBild("teich", "vorn")));
   brettAufbauen();
   zettel.aufbauen();
+  eingabe.aufbauen({ stand: () => stand, handeln, neuZeichnen: () => zeichnen() });
   bedienungAnschliessen();
   sichern();
   verbindungStarten();
@@ -103,8 +107,10 @@ function starten() {
 
 function verbindungStarten() {
   netz?.beenden();
+  netz = null;
   aktiv.clear();
   leitungen.clear();
+  if (stand.offline) return; // die Handys erfahren alles aus dem QR-Code
   netz = brettseite({
     raum: stand.raum, token: stand.vermittlerToken, vermittler,
     aufNachricht: empfangen,
@@ -157,8 +163,11 @@ function uebernehmen(neu, danach) {
   const plaetze = s => JSON.stringify([s.phase === "lobby", s.spieler.map(p => p.token)]);
   const andereLeute = plaetze(neu) !== plaetze(stand);
   if (neu.phase !== stand.phase) urteilAb = Date.now() + URTEIL_SPERRE_MS;
+  const offlineGewechselt = Boolean(neu.offline) !== Boolean(stand.offline);
+  if (neu.offline?.nr !== stand.offline?.nr || neu.phase !== stand.phase) codeSpaeter = codeOffen = false;
   stand = neu;
   sichern();
+  if (offlineGewechselt) verbindungStarten();
   if (andereLeute) for (const l of leitungen) begruessen(l); else verteilen();
   zeichnen();
   danach?.();
@@ -176,7 +185,7 @@ function inszenieren(aktion, alt, neu) {
 
   if (aktion.typ === "zugLegen") return wertungVorbereiten(alt, neu);
   if (aktion.typ === "tauschen") return () => beutel.tauschen(neu.beutel.length, neu.letzterZug.anzahl);
-  if (["starten", "alleinStarten", "neuePartie"].includes(aktion.typ)) {
+  if (["starten", "alleinStarten", "offlineStarten", "neuePartie"].includes(aktion.typ)) {
     const eingepackt = buehne.einpacken(Object.keys(alt.brett), { takt: 7 });
     beutel.halten();
     return () => eingepackt.then(() => auslosen(neu));
@@ -215,7 +224,8 @@ function wertungVorbereiten(alt, neu) {
   });
 }
 
-function auslosen({ auslosung, spieler, amZug }) {
+function auslosen({ auslosung, spieler, amZug, offline }) {
+  if (offline) return beutel.loslassen(stand.beutel.length); // steht beim Code, siehe eingabe.js
   // Beide Handys ziehen sofort, der Beutel leert sich im selben Takt.
   if (stand.zugNr !== 1) return beutel.loslassen(stand.beutel.length);
   beutel.halten(ANZAHL_STEINE);
@@ -438,7 +448,7 @@ function spalteZeichnen(ich, pruefung) {
   const vorn = ende && du.punkte >= stand.spieler[1 - ich].punkte;
 
   if (dran && stand.inHand) zeilen.push(el("div", { klasse: "hand" }, steinBild(stand.inHandBuchstabe, steinInfo(stand.inHand).punkte, stand.inHand)));
-  if (dran && !verbunden(ich)) zeilen.push(el("p", {}, vermittlerStatus === "gestoert" ? "Kein Internet am iPad" : "Handy entsperren"));
+  if (dran && !stand.offline && !verbunden(ich)) zeilen.push(el("p", {}, vermittlerStatus === "gestoert" ? "Kein Internet am iPad" : "Handy entsperren"));
   if (ende) {
     zeilen.push(el("div", { klasse: "uebrig" }, ...du.steine.map((nr, i) => {
       const s = steinBild(steinInfo(nr).buchstabe, steinInfo(nr).punkte, nr);
@@ -464,12 +474,18 @@ function ablageZeichnen() {
     const woerter = stand.offen.woerter.map(w => w.wort), eins = woerter.length === 1;
     mitte = el("div", { klasse: "urteil" },
       el("p", {}, `${eins ? "Gilt" : "Gelten"} ${aufzaehlen(woerter)}?`),
-      knopf("gilt", eins ? "Gilt" : "Alle gelten"), knopf("giltNicht", eins ? "Gilt nicht" : "Eins gilt nicht"));
+      knopf("gilt", eins ? "Gilt" : "Alle gelten"), knopf("giltNicht", eins ? "Gilt nicht" : "Eins gilt nicht"),
+      stand.offline ? knopf("zurueckziehen", "Doch nicht anzweifeln", "leise") : null);
+  } else if (stand.offline && stand.phase === "legen") {
+    mitte = el("div", { klasse: "zugknoepfe" },
+      stand.offen ? knopf("anzweifeln", stand.offen.woerter.length === 1 ? `${stand.offen.woerter[0].wort} anzweifeln` : "Zug anzweifeln", "breit") : null,
+      stand.beutel.length >= 7 ? knopf("tauschen", "Tauschen") : null, knopf("passen", "Passen"));
   } else if (stand.phase === "ende" && !auftritt) {
     // Wer allein gespielt hat, will danach eher in die Lobby als noch einmal gegen sich selbst antreten.
     const allein = spieltAllein(stand);
     mitte = allein ? knopf("lobby", "Zur Lobby", "haupt") : knopf("revanche", "Revanche", "haupt");
     zweit = allein ? knopf("revanche", "Noch mal", "zweit") : knopf("lobby", "Zur Lobby", "zweit");
+    if (stand.offline && stand.offen) mitte = el("div", { klasse: "zugknoepfe" }, knopf("anzweifeln", "Letzten Zug anzweifeln", "breit"), knopf("revanche", "Revanche", "haupt breit"));
   }
   einsetzen($("#ablage-rest"), mitte, zweit, knopf("menue", "Menü", "leise"));
 }
@@ -496,10 +512,12 @@ function lobbyZeichnen() {
   platzfolge().forEach((i, platz) => $(platz ? ".teich .rechts" : ".teich .links").classList.toggle("da", verbunden(i)));
   $("#lobby-seiten").hidden = !lobby || stand.spieler.length < 2;
   $("#lobby-verbindung").hidden = bereit;
-  $("#lobby-verbindung").textContent = vermittlerStatus === "gestoert" ? "Keine Verbindung. Hat das iPad Internet?" : "Einen Moment …";
+  $("#lobby-verbindung").textContent = vermittlerStatus === "gestoert" ? "Keine Verbindung. Ohne Internet geht es mit „Ohne Internet spielen“ weiter." : "Einen Moment …";
   $("#qr").classList.toggle("blass", !bereit);
   $("#lobby-starten").hidden = !lobby;
   $("#lobby-starten").disabled = stand.spieler.length < 2;
+  $("#lobby-offline").hidden = !lobby || stand.spieler.length > 0;
+  $("#lobby-offline").className = vermittlerStatus === "gestoert" ? "haupt" : "";
   $("#lobby-allein").hidden = !lobby || stand.spieler.length !== 1;
   $("#lobby-schliessen").hidden = lobby;
   $("#lobby-ueben").hidden = !lobby;
@@ -510,20 +528,8 @@ function lobbyZeichnen() {
 async function qrZeichnen(inhalt) {
   if (qrInhalt === inhalt) return;
   qrInhalt = inhalt;
-  if (!window.qrcode) await skriptLaden("lib/qrcode-generator-2.0.4.js");
-  const code = window.qrcode(0, "M");
-  code.addData(inhalt);
-  code.make();
-  const n = code.getModuleCount(), rand = 4;
-  let pfad = "";
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) pfad += `M${x + rand} ${y + rand}h1v1h-1z`;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", `0 0 ${n + 2 * rand} ${n + 2 * rand}`);
-  svg.setAttribute("shape-rendering", "crispEdges");
-  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  p.setAttribute("d", pfad);
-  svg.append(p);
-  $("#qr").replaceChildren(svg);
+  const bild = await qrBild(inhalt);
+  if (qrInhalt === inhalt) $("#qr").replaceChildren(bild);
 }
 
 const QUER = matchMedia("(orientation: landscape)");
@@ -540,6 +546,9 @@ function zeichnen() {
   spalteZeichnen(1, pruefung);
   ablageZeichnen();
   lobbyZeichnen();
+  eingabe.zeichnen(stand, pruefung, $("#brett-rahmen").classList.contains("gedreht"));
+  eingabe.codeZeichnen(stand, Boolean(stand.offline) && !auftritt && (codeOffen || (stand.offline.faellig && !codeSpaeter && stand.phase === "legen")));
+  $("#m-qr").textContent = stand.offline ? "Code für die Handys zeigen" : "Handy verbinden";
   $("#m-qr").hidden = $("#m-neu").hidden = $("#m-seiten").hidden = $("#m-sichern").hidden = $("#m-ueben").hidden = lobby;
   $("#m-beenden").hidden = stand.phase !== "legen";
   for (const id of ["#m-strafe", "#m-drehen"]) $(id).hidden = allein;
@@ -552,7 +561,8 @@ function bedienungAnschliessen() {
   beiTun($("#ablage"), tun => {
     if (tun === "menue") menueOeffnen();
     if (tun === "lobby") zurLobby();
-    if (tun === "revanche") { neigung.wiederErlauben(); vomIpad("neuePartie"); }
+    if (tun === "revanche") { neigung.wiederErlauben(); neuePartie(); }
+    if (["tauschen", "passen", "anzweifeln", "zurueckziehen"].includes(tun)) amIpad(tun);
     if ((tun === "gilt" || tun === "giltNicht") && Date.now() >= urteilAb) vomIpad("urteil", { gueltig: tun === "gilt" });
   });
 
@@ -561,6 +571,7 @@ function bedienungAnschliessen() {
     if (!feld || lage.gestrichen()) return;
     if (stand.brett[feld] && !stand.inHand) return lage.geraderuecken([feld]);
     if (stand.phase !== "legen") return;
+    if (stand.offline?.faellig) { codeSpaeter = false; return zeichnen(); } // erst scannen, dann weiter
     // Ein versehentlicher Doppeltipp soll den gerade gelegten Stein nicht gleich zurückschicken.
     if (letzteAblage.feld === feld && Date.now() - letzteAblage.zeit < 400) return;
     const vorher = stand.entwurf.length;
@@ -573,6 +584,12 @@ function bedienungAnschliessen() {
   $("#lobby-menue").onclick = menueOeffnen;
   $("#lobby-starten").onclick = () => { neigung.wiederErlauben(); vomIpad("starten"); };
   $("#lobby-allein").onclick = () => { neigung.wiederErlauben(); vomIpad("alleinStarten"); };
+  $("#lobby-offline").onclick = offlineStarten;
+  beiTun($("#codeseite"), tun => {
+    if (tun === "gescannt") { codeOffen = false; if (stand.offline.faellig) vomIpad("gescannt"); else zeichnen(); }
+    if (tun === "spaeter") { codeOffen = false; codeSpaeter = true; zeichnen(); }
+    if (tun === "anzweifeln") amIpad(tun);
+  });
   $("#lobby-ueben").onclick = () => { location.hash = "#ueben"; };
   $("#m-ueben").onclick = async () => {
     menue.close();
@@ -593,7 +610,7 @@ function bedienungAnschliessen() {
     $(id).onclick = () => { menue.close(); vomIpad("einstellen", { name: "seitenTauschen", wert: !stand.einstellungen.seitenTauschen }); };
   }
 
-  $("#m-qr").onclick = () => { menue.close(); qrOffen = true; zeichnen(); };
+  $("#m-qr").onclick = () => { menue.close(); if (stand.offline) codeOffen = true; else qrOffen = true; zeichnen(); };
   $("#m-sichern").onclick = () => { menue.close(); dateiSichern(); };
   $("#m-laden").onclick = () => { menue.close(); $("#datei").click(); };
   $("#m-neu").onclick = () => { menue.close(); neuFragen(); };
@@ -635,13 +652,45 @@ function zurLobby() {
   uebernehmen(neu);
 }
 
+// Jede Partie ohne Verbindung hat ihre eigene Kennung, damit kein Handy einen alten Code annimmt.
+const neuePartie = () => vomIpad("neuePartie", stand.offline ? { kennung: neueKennung() } : {});
+
+async function offlineStarten() {
+  const namen = await eingabe.namenFragen(lesen("offlinenamen") ?? []);
+  if (!namen) return;
+  neigung.wiederErlauben();
+  if (vomIpad("offlineStarten", { namen, kennung: neueKennung() })) schreiben("offlinenamen", stand.spieler.map(p => p.name));
+}
+
+// Ohne Verbindung macht das iPad im Namen der Person, was sonst ihr Handy schickt.
+async function amIpad(tun) {
+  const { zugNr, phase, offen, offline: { kennung } } = stand, wer = stand.amZug, nochDa = () => stand.zugNr === zugNr && stand.phase === phase && stand.offline?.kennung === kennung;
+  const machen = (typ, person, mehr = {}) => { const e = handeln({ typ, wer: person, ...mehr }); if (!e.ok && e.fehler) melden(e.fehler); };
+  if ((tun === "tauschen" || tun === "passen") && stand.offline.faellig) { codeSpaeter = false; return zeichnen(); }
+  if (tun === "tauschen") {
+    const steine = await eingabe.tauschenFragen(stand);
+    if (steine && nochDa()) machen("tauschen", wer, { steine });
+  }
+  if (tun === "passen") {
+    const wahl = await fragen(`${stand.spieler[wer].name} passt?`, stand.passenInFolge === 3 ? "Dann habt ihr beide zweimal gepasst und die Partie ist zu Ende." : `Danach ist ${stand.spieler[1 - wer].name} dran.`, [["ja", "Passen", "haupt"], ["nein", "Abbrechen"]]);
+    if (wahl === "ja" && nochDa()) machen("passen", wer);
+  }
+  if (tun === "anzweifeln") {
+    const woerter = offen.woerter.map(w => w.wort);
+    if (stand.einstellungen.strafeAnzweifeln && await fragen(woerter.length === 1 ? `${woerter[0]} anzweifeln?` : "Wörter anzweifeln?",
+      `${woerter.length === 1 ? "Gilt es" : `${aufzaehlen(woerter)}. Gelten alle`} doch, verliert ${stand.spieler[1 - offen.wer].name} 5 Punkte.`, [["ja", "Anzweifeln", "haupt"], ["nein", "Abbrechen"]]) !== "ja") return;
+    if (nochDa() && stand.offen) machen("anzweifeln", 1 - stand.offen.wer);
+  }
+  if (tun === "zurueckziehen") machen("zweifelZurueckziehen", 1 - offen.wer);
+}
+
 async function neuFragen() {
   const [a, b] = stand.spieler;
   const laeuft = stand.phase !== "ende";
   const wahl = await fragen("Neue Partie?", laeuft ? "Die laufende geht verloren." : "",
     [["gleich", spieltAllein(stand) ? "Wieder allein" : `Mit ${a.name} und ${b.name}`, "haupt"], ["andere", "Mit anderen Personen"], ["nein", "Abbrechen"]]);
   if (wahl === "andere") zurLobby();
-  if (wahl === "gleich") { vomIpad("neuePartie"); qrOffen = false; zeichnen(); }
+  if (wahl === "gleich") { neuePartie(); qrOffen = false; zeichnen(); }
 }
 
 async function linkTeilen() {
@@ -677,7 +726,8 @@ async function dateiLaden(datei) {
   auftritt = null;
   beutel.loslassen(neu.beutel.length);
   stand = neu;
-  qrOffen = true;
+  codeOffen = codeSpaeter = false;
+  qrOffen = !stand.offline;
   sichern();
   verbindungStarten();
   zeichnen();
