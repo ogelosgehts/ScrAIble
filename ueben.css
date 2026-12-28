@@ -52,6 +52,10 @@
 .u-unten .u-platz, .u-unten .u-platz:active:not(:disabled) { width: var(--mass); height: calc(var(--mass) * 1.08); min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; }
 .u-platz .stein.joker i { left: 0; right: 0; bottom: 14%; text-align: center; }
 .u-platz.weg { visibility: hidden; }
+.u-bank, .u-platz { touch-action: none; }
+.in-bewegung .u-platz:not(.gezogen) { transition: transform .14s ease-out; }
+.u-platz.gezogen { position: relative; z-index: 2; }
+.u-platz.gezogen .stein { scale: 1.07; --schatten: 0 16px 22px rgb(20 10 2 / .5); }
 
 .u-vergleich { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .u-vergleich button { min-height: 72px; padding: 6px 2px; }

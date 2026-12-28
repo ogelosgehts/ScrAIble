@@ -1,13 +1,15 @@
 // Ein Turnierzug: selbst legen, mit dem besten vergleichen, weiter. Die Auswertung steht in aufgabe.js.
 // Das Brett sieht aus wie das auf dem iPad, zeigt aber nur an und meldet Tipps.
 
-import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, feldName, feldPos, naechstesFreiesFeld, mischen } from "./regeln.js";
+import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, feldName, feldPos, naechstesFreiesFeld, mischen, umlegen } from "./regeln.js";
 import { brettVon, pruefen, urteil, endstand, platzUnter, schluessel, gegend } from "./aufgabe.js";
 import { $, el, ruhig, ticken, tastfeld, punkteText, aufzaehlen } from "./hilfen.js";
 import { knopf, stein, titel } from "./uebteile.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import * as woerterbuch from "./woerterbuch.js";
 import * as ton from "./ton.js";
+
+const ZIEHEN_AB = 10; // ab so vielen Pixeln wird ein Stein verschoben statt gelegt
 
 // Kleinbuchstabe oder "_" ist ein Joker, wie in daten/aufgaben.js.
 function brettBauen(zeilen, tippen) {
@@ -93,11 +95,86 @@ export function zug(z, m, mehr) {
   }
 
   function durchmischen() {
-    const vorher = new Map(plaetze.map(p => [p, p.getBoundingClientRect().left]));
-    bank.replaceChildren(...mischen(plaetze));
+    if (ziehen) return;
+    umordnen(mischen(plaetze), 240);
     ton.gleiten();
-    if (!ruhig()) for (const [p, links] of vorher) p.animate([{ transform: `translateX(${links - p.getBoundingClientRect().left}px)` }, { transform: "none" }], { duration: 240, easing: "ease-in-out" });
   }
+
+  // ---------- Verschieben ----------
+
+  // Die Reihenfolge auf dem Bänkchen steht nur im Dokument. Gelegte Steine halten dort ihre Lücke frei.
+  let ziehen = null, geschoben = -Infinity;
+
+  // Jeder Stein gleitet von da, wo er gerade zu sehen ist, an seinen neuen Platz.
+  function umordnen(neu, dauer) {
+    const vorher = new Map(plaetze.map(p => [p, p.getBoundingClientRect()]));
+    bank.classList.remove("in-bewegung");
+    for (const p of plaetze) { p.classList.remove("gezogen"); p.style.transform = ""; }
+    if (neu.some((p, i) => p !== bank.children[i])) bank.replaceChildren(...neu);
+    if (ruhig()) return;
+    for (const [p, alt] of vorher) {
+      const r = p.getBoundingClientRect(), dx = alt.left - r.left, dy = alt.top - r.top;
+      if (dx || dy) p.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: dauer, easing: "ease-in-out" });
+    }
+  }
+
+  // Wie auf dem Bänkchen in der Partie: In eine Lücke gelegt bleibt alles andere liegen, sonst rücken die Steine auf.
+  function verschoben(von, nach) {
+    const reihe = [...bank.children], luecken = reihe.filter(p => p.disabled);
+    return umlegen(reihe.map(p => p.disabled ? null : p), von, nach).map(p => p ?? luecken.shift());
+  }
+
+  bank.addEventListener("pointerdown", e => {
+    const platz = e.target.closest(".u-platz");
+    if (!platz || platz.disabled || ziehen || e.button > 0) return;
+    const reihe = [...bank.children], von = reihe.indexOf(platz);
+    ziehen = { platz, von, nach: von, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: reihe.map(p => p.offsetLeft), laeuft: false, ende: new AbortController() };
+    // Am Fenster, denn eine Maus kann das Bänkchen verlassen, bevor das Ziehen beginnt.
+    const { signal } = ziehen.ende;
+    window.addEventListener("pointermove", bewegen, { signal });
+    window.addEventListener("pointerup", loslassen, { signal });
+    window.addEventListener("pointercancel", loslassen, { signal });
+  });
+  const bewegen = e => {
+    if (e.pointerId !== ziehen?.zeiger) return;
+    const { platz, von, orte } = ziehen, dx = e.clientX - ziehen.x, dy = e.clientY - ziehen.y;
+    if (!ziehen.laeuft) {
+      if (Math.hypot(dx, dy) < ZIEHEN_AB) return;
+      ziehen.laeuft = true;
+      try { bank.setPointerCapture(e.pointerId); } catch { /* Zeiger schon wieder weg */ }
+      ticken();
+      ton.tupfen(0.5);
+      bank.classList.add("in-bewegung");
+      platz.classList.add("gezogen");
+    }
+    platz.style.transform = `translate(${dx}px, ${Math.max(-30, Math.min(30, dy))}px)`;
+    const abstand = i => Math.abs(orte[i] - orte[von] - dx);
+    const nach = orte.reduce((nah, _, i) => abstand(i) < abstand(nah) ? i : nah, 0);
+    if (nach !== ziehen.nach) ticken(4);
+    ziehen.nach = nach;
+    // Die anderen Steine zeigen schon, wohin sie ausweichen würden.
+    const neu = verschoben(von, nach);
+    [...bank.children].forEach((p, i) => { if (p !== platz) p.style.transform = `translateX(${orte[neu.indexOf(p)] - orte[i]}px)`; });
+  };
+  const loslassen = e => {
+    if (e.pointerId !== ziehen?.zeiger) return;
+    const { von, nach, laeuft, ende } = ziehen;
+    ende.abort();
+    ziehen = null;
+    if (!laeuft) return; // ein Tipp, den Rest erledigt der Klick
+    geschoben = e.timeStamp;
+    umordnen(e.type === "pointerup" ? verschoben(von, nach) : [...bank.children], 140);
+    ton.klack(0.45, { wann: 0.1, ort: (nach - 3) / 3 });
+    ticken(10);
+  };
+  // Sonst hält Chrome schwungvolles Loslassen für Wischen mit Nachlauf und verschluckt den nächsten Tipp.
+  bank.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  // Nach dem Verschieben kommt je nach Browser noch ein Klick. Der soll den Stein nicht legen.
+  bank.addEventListener("click", e => {
+    if (e.timeStamp - geschoben > 80) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
 
   function tippGeben() {
     tipps++;

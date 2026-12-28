@@ -74,7 +74,7 @@ const DATEIEN = {
   "start.js": "59218e0e89667596",
   "stil.css": "db66ef1803b2879e",
   "ton.js": "14842cd476f25ab5",
-  "ueben.css": "bc29b2492e12c2a6",
+  "ueben.css": "826332093511e453",
   "ueben.js": "ef788ffce84a7604",
   "uebstand.js": "5b79accb0f479194",
   "uebteile.js": "07f0cd4dade50b60",
@@ -83,7 +83,7 @@ const DATEIEN = {
   "woerterbuch-helfer.js": "5ce2989aef42256d",
   "woerterbuch.js": "4ba6bcaa6dd5bbd3",
   "zettel.js": "132938ced8ff9e0c",
-  "zug.js": "fbd74863f72dad44",
+  "zug.js": "bb5f81217f321f2b",
   "zuggenerator.js": "2531defb543007c6"
 };
 /* Ende der Liste */
