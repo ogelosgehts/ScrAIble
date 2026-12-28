@@ -243,12 +243,14 @@ const AKTIONEN = {
       starten(s, zufall);
     }
   },
+  // person: wessen Handy bleibt. Ein zweiter Platz, dessen Handy längst weg ist, wird dabei frei.
   alleinStarten: {
     phasen: ["lobby"], wer: "ipad",
-    tun(s, _, zufall) {
-      if (s.spieler.length !== 1) ablehnen();
-      const [{ token, name }] = s.spieler;
-      s.spieler.push({ token, name: `${[...name].slice(0, 14).join("").trim()} 2`, steine: [], punkte: 0 });
+    tun(s, { person = null }, zufall) {
+      const bleibt = person === null && s.spieler.length === 1 ? s.spieler[0] : s.spieler[person];
+      if (!bleibt) ablehnen();
+      const { token, name } = bleibt;
+      s.spieler = [name, `${[...name].slice(0, 14).join("").trim()} 2`].map(n => ({ token, name: n, steine: [], punkte: 0 }));
       starten(s, zufall);
     }
   },

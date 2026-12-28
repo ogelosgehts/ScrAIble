@@ -9,19 +9,19 @@ import { bankStarten } from "./baenkchen.js";
 import { scannen } from "./scanner.js";
 import { laufende } from "./wege.js";
 
-export function startseite() {
+export function startseite({ gleichScannen = false } = {}) {
   $("#start").hidden = false;
   const otter = otterBild("stein", "lehnt");
   otter.onclick = () => {
     if (!ruhig()) otter.animate([0, -7, 6, -4, 2, 0].map(grad => ({ rotate: `${grad}deg` })), { duration: 620, easing: "ease-in-out" });
   };
-  schriftzug($("#start .schriftzug"), otter);
+  schriftzug($("#start .schriftzug"), { dazu: otter });
   $("#start-installieren").hidden = istApp || !istIOS;
 
   const offen = laufende();
   $("#start-weiter").hidden = !offen.length;
   $("#start-weiter").replaceChildren(...offen.length ? [el("h2", {}, "Weiterspielen")] : [],
-    ...offen.map(({ weg, text }) => el("button", { type: "button", onclick: () => hingehen({ weg }) }, text)));
+    ...offen.map(({ weg, text }) => el("button", { type: "button", klasse: "weg", onclick: () => hingehen({ weg }) }, el("b", {}, text))));
   // Ohne eingerichteten Briefkasten führt der Weg ins Leere, siehe README.
   $("#start-netz").hidden = !erreichbar();
 
@@ -30,6 +30,7 @@ export function startseite() {
     const ziel = await scannen("Scanne den Code", verstehen);
     if (ziel) hingehen(ziel); else $("#start").hidden = false;
   };
+  if (gleichScannen) { history.replaceState(null, "", "#start"); $("#start-scannen").onclick(); }
   for (const weg of ["reihum", "netz", "code"]) $(`#start-${weg}`).onclick = async () => {
     const alt = offen.find(o => o.weg === weg);
     if (alt && await fragen("Neue Partie?", `Die laufende geht verloren: ${alt.text}.`, [["weiter", "Weiterspielen", "haupt"], ["neu", "Neue Partie"], ["nein", "Abbrechen"]]).then(wahl => {

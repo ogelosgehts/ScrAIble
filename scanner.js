@@ -69,10 +69,11 @@ export function scannen(titel, lesen) {
         strom?.getTracks().forEach(t => t.stop());
         video.hidden = true;
         foto.className = "haupt";
-        text.textContent = (e.name === "NotAllowedError"
+        text.textContent = e.name === "NotAllowedError"
           ? "Wortotter darf die Kamera nicht direkt nutzen. Fotografiere den Code stattdessen."
             + (istIOS ? " Für die Live-Kamera: Einstellungen → Apps → Safari → Kamera auf „Fragen“ stellen, dann Wortotter ganz schließen und neu öffnen." : "")
-          : "Die Kamera startet nicht. Fotografiere den Code stattdessen.") + ` (${e.name}: ${e.message})`;
+          : "Die Kamera startet nicht. Fotografiere den Code stattdessen.";
+        console.info("Kamera:", e);
         return;
       }
       video.srcObject = strom;

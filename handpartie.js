@@ -87,7 +87,7 @@ function namenFragen() {
     document.activeElement?.blur();
     beginnen(start.stand);
   });
-  bank.zeigen({ typ: "blatt", inhalt: [
+  bank.zeigen({ typ: "blatt", otter: weg === "code" ? "paar" : "reicht", inhalt: [
     el("h1", {}, weg === "code" ? "Zwei Handys ohne Internet" : "Ein Handy herumreichen"),
     el("p", {}, weg === "code" ? "Nach jedem Zug zeigt dein Handy einen QR-Code. Das andere scannt ihn und ist dran. Starte die Partie nur auf einem der beiden Handys."
       : "Brett und Bänkchen sind auf diesem Handy. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person tippt."),
@@ -189,8 +189,9 @@ function brettZeichnen() {
   brett.zeichnen(steine, legt ? stand.marke : null, new Set(legt && pruefung.code === "luecke" ? pruefung.felder : []));
 }
 
+const zahl = n => String(n).replace("-", "−");
 const kopf = () => el("div", { klasse: "k-kopf" },
-  ...stand.spieler.map((p, i) => el("span", { klasse: stand.phase !== "ende" && stand.amZug === i ? "dran" : "" }, el("b", {}, p.name), ` ${p.punkte}`)),
+  ...stand.spieler.map((p, i) => el("span", { klasse: stand.phase !== "ende" && stand.amZug === i ? "dran" : "" }, el("b", {}, p.name), ` ${zahl(p.punkte)}`)),
   el("span", { klasse: "im-beutel" }, stand.beutel.length ? `${stand.beutel.length} im Beutel` : "Beutel leer"),
   el("button", { type: "button", "data-tun": "menue", klasse: "leise", "aria-label": "Menü" }, "Menü"));
 
@@ -216,7 +217,7 @@ function ansicht({ auswahl }) {
   const seite = ansichtWaehlen(auswahl);
   $("#spiel-brett").hidden = Boolean(seite.ohneBrett);
   $("#bank-spiel").classList.toggle("ohne-brett", Boolean(seite.ohneBrett));
-  $("#steine").hidden = Boolean(seite.ohneSteine);
+  $("#steine").hidden = Boolean(seite.ohneBrett); // neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles
   return { ...seite, lage: [kopf(), ...seite.lage] };
 }
 
@@ -230,7 +231,7 @@ function ansichtWaehlen(auswahl) {
 
   if (zu) return {
     lage: [titel(gerade ? `Gib das Handy an ${dran}` : `${dran} ist dran`), satz(stand.zugNr === 1 ? auslosungsSatz() : letzterSatz())],
-    haupt: knopf("aufdecken", `Ich bin ${dran}`, { klasse: "haupt" }), ohneSteine: true
+    haupt: knopf("aufdecken", `Ich bin ${dran}`, { klasse: "haupt" })
   };
   if (stand.amZug !== wer()) return {
     lage: [titel(`${dran} ist dran`), satz(meldung ?? (stand.zugNr === 1 ? auslosungsSatz() : letzterSatz()))],
@@ -240,7 +241,7 @@ function ansichtWaehlen(auswahl) {
     const n = auswahl.size;
     return {
       lage: [titel("Welche Steine tauschen?"), satz(`Danach ist ${name(1 - stand.amZug)} dran.`)],
-      neben: [knopf("tauschen-nein", "Abbrechen"), knopf("tauschen-alle", n === stand.spieler[wer()].steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")],
+      neben: [knopf("tauschen-nein", "Zurück"), knopf("tauschen-alle", n === stand.spieler[wer()].steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")],
       haupt: knopf("tauschen-ja", n ? `${n} tauschen` : "Tauschen", { klasse: "haupt", aus: !n })
     };
   }
@@ -252,7 +253,7 @@ function ansichtWaehlen(auswahl) {
     lage.push(titel(stand.zugNr === 1 ? (ich === null ? `${dran} fängt an` : "Du fängst an") : ich === null ? `${dran} ist dran` : "Du bist dran"));
     if (meldung) lage.push(satz(meldung));
     else if (stand.zugNr > 1) lage.push(el("div", { klasse: "k-zuletzt" }, satz(vorigesUrteil() + letzterSatz()), zweifel ? knopf("anzweifeln", "Anzweifeln") : null));
-    if (!stand.marke && !stand.inHand && !zweifel && stand.zugNr < 4) lage.push(satz("Tippe auf ein Feld, dann auf deine Steine. Noch ein Tipp aufs Feld dreht den Pfeil.", "hinweis"));
+    if (!stand.inHand && !zweifel && stand.zugNr < 4) lage.push(satz(stand.marke ? "Noch ein Tipp aufs Feld dreht den Pfeil." : "Tippe auf ein Feld, dann auf deine Steine.", "hinweis"));
     if (stand.inHand) lage.push(satz(brett.istNah() ? "Jetzt das Feld antippen." : "Tippe dorthin, wo der Stein liegen soll.", "hinweis"));
   }
   return {
@@ -276,11 +277,11 @@ function nachschlagen() {
       : andere !== null ? `${name(1 - ich)} sagt: ${andere ? ja : nein}.` : meine !== null ? `Warte auf ${name(1 - ich)} …` : "Entscheidet beide. Das Urteil gilt, wenn ihr euch einig seid."));
     if (meldung) lage.push(satz(meldung));
   } else lage.push(satz("Entscheidet zusammen. Gilt es nicht, kommen die Steine zurück in den Beutel."));
+  if (ich === null || z.wer !== ich) lage.push(knopf("zweifelZurueckziehen", "Doch nicht anzweifeln", { klasse: "leise" }));
   const wahl = (tun, text, an) => { const k = knopf(tun, text, { klasse: an ? "gewaehlt" : weg === "netz" ? "" : "haupt" }); k.setAttribute("aria-pressed", String(an)); return k; };
   return {
-    lage, ohneBrett: true, ohneSteine: true,
-    neben: [wahl("gilt", ja, meine === true), wahl("giltNicht", nein, meine === false)],
-    haupt: ich === null || z.wer !== ich ? knopf("zweifelZurueckziehen", "Doch nicht", { klasse: "leise" }) : null
+    lage, ohneBrett: true,
+    neben: [wahl("gilt", ja, meine === true), wahl("giltNicht", nein, meine === false)]
   };
 }
 
@@ -320,7 +321,7 @@ function codeAnsicht() {
   return {
     lage: [titel(`${andere} scannt diesen Code`), satz(stand.phase === "ende" ? "Dann seht ihr beide das Ergebnis." : stand.zugNr === 1 ? auslosungsSatz() : `${letzterSatz().replace(/[^.]$/, "$&.")} Danach ist ${name(stand.amZug)} dran.`),
       ...brettStattCode ? [] : [codeBild.bild.cloneNode(true)]],
-    ohneBrett: !brettStattCode, ohneSteine: true, neben, haupt: wieder
+    ohneBrett: !brettStattCode, neben, haupt: wieder
   };
 }
 
@@ -365,7 +366,7 @@ function netzStarten(einladung, neu) {
   }
   if (alt) return netzOeffnen(alt);
   if (!briefkasten.erreichbar()) return zumStart();
-  bank.zeigen({ typ: "nameFehlt" });
+  bank.zeigen({ typ: "nameFehlt", text: "Danach bekommst du einen Link für die andere Person.", knopf: "Weiter" });
 }
 
 function netzOeffnen(fach) {
@@ -438,10 +439,10 @@ function netzZeigen() {
   netzUebernehmen();
   const da = post.aktuell(netz.fach);
   if (stand && ich !== null) return zeigen();
-  if (!da) return bank.zeigen({ typ: "blatt", inhalt: [titel(imNetz ? "Einen Moment …" : "Verbinde …"), satz(imNetz ? "" : "Dafür brauchst du Internet."), el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start")] });
+  if (!da) return bank.zeigen({ typ: "blatt", otter: "tang", inhalt: [titel(imNetz ? "Einen Moment …" : "Verbinde …"), ...imNetz ? [] : [satz("Dafür brauchst du Internet.")], el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start")] });
   if (ich === null) {
     // Neues Handy: entweder ist noch ein Platz frei, oder jemand wechselt das Gerät.
-    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt" });
+    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", text: `${da.spieler[0].name} lädt dich zu einer Partie ein.` });
     return bank.zeigen({ typ: "werBistDu", namen: da.spieler.map(p => p.name) });
   }
   einladungZeigen(da);
@@ -455,12 +456,11 @@ function einladungZeigen(da) {
     qrBild(url).then(svg => { bild.replaceChildren(svg); if (codeBild.bild === bild) netzZeigen(); }, () => {});
   }
   // Vor der Bestätigung führt die Einladung noch ins Leere.
-  if (netz.fach.offen) return bank.zeigen({ typ: "blatt", inhalt: [titel(`Hallo ${da.spieler[0].name}`), satz(imNetz ? "Die Einladung wird vorbereitet …" : "Warte auf Internet …"),
+  if (netz.fach.offen) return bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [titel("Lade jemanden ein"), satz(imNetz ? "Die Einladung wird vorbereitet …" : "Warte auf Internet …"),
     el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start")] });
-  bank.zeigen({ typ: "blatt", inhalt: [titel(`Hallo ${da.spieler[0].name}`), satz("Schick der anderen Person den Link oder lass sie den Code in der App scannen."),
+  bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [titel("Lade jemanden ein"), satz("Schick den Link oder lass den Code in der App scannen. Es geht los, sobald jemand beitritt."),
     codeBild.bild.cloneNode(true),
     el("button", { type: "button", klasse: "haupt", "data-tun": "einladen" }, "Link teilen"),
-    satz("Bereit. Es geht los, sobald die andere Person beitritt.", "hinweis"),
     satz("Wer den Link hat, kann mitspielen und alles mitlesen.", "hinweis"),
     el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start")] });
 }

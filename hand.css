@@ -4,7 +4,7 @@
 .hand #bank-spiel { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 2fr) minmax(0, 1fr); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 .hand #spiel-lage { grid-area: 1 / 1 / 2 / -1; } .hand #spiel-brett { grid-area: 2 / 1 / 3 / -1; } .hand #steine { grid-area: 3 / 1 / 4 / -1; }
 .hand #spiel-neben { grid-area: 4 / 1; } .hand #spiel-haupt { grid-area: 4 / 2; }
-.hand #spiel-lage { min-height: 116px; justify-content: flex-start; gap: 4px; padding: 0 10px 6px; }
+.hand #spiel-lage { min-height: 130px; justify-content: flex-start; gap: 4px; padding: 0 10px 6px; }
 .hand #spiel-lage h1 { font-size: 23px; }
 .hand #spiel-lage p { max-width: 44ch; font-size: 16px; line-height: 1.25; }
 .hand #spiel-lage .hinweis { margin: 0; font-size: 15px; }
@@ -22,20 +22,20 @@
 .k-zuletzt { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
 
-.hand #spiel-brett { container-type: size; position: relative; display: grid; place-items: start center; min-height: 0; padding-top: 6px; }
+.hand #spiel-brett { container-type: size; position: relative; display: grid; place-items: center; min-height: 0; }
 /* Lupe mit Minus: wieder das ganze Brett */
 #ganzes-brett { position: absolute; right: 8px; bottom: 4px; width: 46px; height: 46px; padding: 0 0 4px; border-radius: 50%; font-size: 30px; line-height: 1; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
 
 .hand #tisch { display: none; }
-.hand #steine { margin-top: 8px; }
+.hand #steine { justify-self: center; margin-top: 8px; }
 .hand .mulde { height: calc(var(--mass) * 1.1); }
 .hand #reihe { padding: 8px 6px 12px; }
-.hand #spiel-neben { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); margin-top: 10px; padding-right: 0; }
-.hand #spiel-haupt { min-height: 48px; margin-top: 10px; }
+.hand #spiel-neben { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); padding-right: 0; }
+.hand #spiel-neben, .hand #spiel-haupt { min-height: 52px; margin-top: 10px; }
 .hand #spiel-haupt button { font-size: 18px; padding: 8px 4px; }
 .hand #spiel-neben button { font-size: 15px; }
 .hand #spiel-neben:empty { display: none; }
-.hand #spiel-neben:empty + #spiel-haupt { grid-column: 1 / -1; min-height: 58px; }
+.hand #spiel-neben:empty + #spiel-haupt { grid-column: 1 / -1; }
 .hand #spiel-neben:has(+ #spiel-haupt:empty) { grid-column: 1 / -1; padding-right: 8px; }
 .hand #spiel-haupt:empty { display: none; }
 @media (orientation: portrait) { .hand #bank-spiel:has(#spiel-neben > button:only-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
@@ -43,13 +43,18 @@
 
 .k-code { width: min(100%, 420px, 62dvh); aspect-ratio: 1; flex: none; border-radius: 12px; overflow: hidden; background: #fff; }
 .k-code svg { display: block; width: 100%; height: 100%; fill: #000; }
-#bank-blatt { overflow: auto; justify-content: safe center; }
-#bank-blatt .k-code { width: min(100%, 46dvh); align-self: center; }
+#bank-blatt { text-align: center; }
+#bank-blatt p { text-wrap: balance; }
+#bank-blatt .schalter { justify-content: center; text-align: left; }
+#bank-blatt .k-code { width: min(100%, max(30dvh, 230px)); align-self: center; }
+/* Reicht die Höhe nicht für beides, geht der Inhalt vor. */
+@media (max-height: 740px) { #bank:has(#bank-blatt:not([hidden])) #bank-see { display: none; } }
 .feldtext { width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--tisch); color: var(--text); font-size: 20px; }
 
 /* Kleine Handys und Safari mit eingeblendeten Leisten */
 @media (orientation: portrait) and (max-height: 620px) {
-  .hand #spiel-lage { min-height: 100px; gap: 2px; }
+  .hand #spiel-lage { min-height: 112px; gap: 2px; }
+  .k-kopf { min-height: 38px; } .k-kopf button { margin-block: -3px; }
   .hand #spiel-lage h1 { font-size: 20px; }
   .hand #spiel-lage p { font-size: 15px; }
   .hand #spiel-lage .hinweis { font-size: 14px; }
@@ -60,8 +65,12 @@
   .hand #spiel-brett { grid-area: 1 / 1 / 4 / 2; }
   .hand #spiel-lage { grid-area: 1 / 2 / 2 / 4; }
   .hand #steine { grid-area: 2 / 2 / 3 / 4; --mass: min((58vw - 70px) / 7, 44px); }
-  .hand #spiel-neben, .hand #spiel-neben:has(+ #spiel-haupt:empty) { grid-area: 3 / 2; }
+  .hand #spiel-neben { grid-area: 3 / 2; } .hand #spiel-neben:has(+ #spiel-haupt:empty) { grid-area: 3 / 2 / 4 / 4; }
   .hand #spiel-haupt, .hand #spiel-neben:empty + #spiel-haupt { grid-area: 3 / 3; }
   .hand #spiel-neben:empty + #spiel-haupt { grid-column: 2 / 4; }
   .hand .ohne-brett { grid-template: minmax(0, 1fr) 0 auto / 0 minmax(0, 1fr) minmax(0, .5fr) !important; }
+  /* Der Code nimmt die ganze Höhe, der Text steht daneben. */
+  .hand #spiel-lage:has(> .k-code) { display: grid; grid-template: auto 1fr auto auto 1fr / auto minmax(0, 1fr); gap: 4px 20px; }
+  .hand #spiel-lage > .k-code { grid-area: 1 / 1 / 6 / 2; width: min(100dvh - 82px, 46vw); }
+  .hand #spiel-lage:has(> .k-code) > .k-kopf { grid-area: 1 / 2; } .hand #spiel-lage:has(> .k-code) > h1 { grid-area: 3 / 2; } .hand #spiel-lage:has(> .k-code) > p { grid-area: 4 / 2; justify-self: center; }
 }

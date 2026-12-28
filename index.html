@@ -26,19 +26,19 @@
   <h1 class="schriftzug"></h1>
   <div id="start-weiter" class="stapel" hidden></div>
   <section class="stapel">
-    <h2>Mit iPad als Brett</h2>
-    <button id="start-scannen" class="haupt">QR-Code scannen</button>
+    <h2>Mitspielen</h2>
+    <button id="start-scannen" class="haupt weg"><b>QR-Code scannen</b><small>Steht auf dem iPad oder dem anderen Handy</small></button>
+    <button id="start-link" class="leise">Einladung einfügen</button>
   </section>
   <section class="stapel">
-    <h2>Nur mit Handys</h2>
+    <h2>Neue Partie ohne iPad</h2>
     <button id="start-reihum" class="weg"><b>Ein Handy herumreichen</b><small>Zusammen am Tisch, geht ohne Internet</small></button>
     <button id="start-netz" class="weg"><b>Jeder am eigenen Handy</b><small>Übers Internet, auch an verschiedenen Orten</small></button>
     <button id="start-code" class="weg"><b>Zwei Handys ohne Internet</b><small>Nach jedem Zug scannt ihr einen Code</small></button>
   </section>
   <section class="stapel">
-    <h2>Und sonst</h2>
-    <button id="start-ueben">Allein üben</button>
-    <button id="start-link">Einladung einfügen</button>
+    <h2>Allein</h2>
+    <button id="start-ueben" class="weg"><b>Üben</b><small>Turnierzüge und kurze Wörter</small></button>
   </section>
   <section id="start-installieren" class="hinweis" hidden>
     <h2>Als App nutzen</h2>
@@ -48,7 +48,7 @@
   <button id="start-brett" class="leise">Dieses Handy als Brett nutzen</button>
 </main>
 
-<main id="scanner" class="blatt" hidden>
+<main id="scanner" class="blatt mittig" hidden>
   <h1 id="scanner-titel"></h1>
   <video id="scanner-bild" autoplay playsinline muted></video>
   <p id="scanner-text" class="hinweis"></p>
@@ -61,39 +61,37 @@
 
 <!-- ==================== Handy ==================== -->
 <main id="bank" hidden>
-  <section id="bank-verbinden" class="blatt">
-    <div class="wasser spaet" aria-hidden="true"><div><img class="otter" src="bilder/otter/tang.webp" alt="" loading="lazy"></div></div>
+  <section id="bank-verbinden" class="blatt mittig">
     <h1 id="verbinden-titel">Verbinde mit dem iPad …</h1>
     <p id="verbinden-text"></p>
     <div id="verbinden-knoepfe" class="stapel" hidden>
       <button id="verbinden-nochmal" class="haupt">Erneut versuchen</button>
       <button id="verbinden-scannen">Neu scannen</button>
     </div>
-    <button data-ueben>Allein üben</button>
+    <div class="nebenbei"><button class="leise" data-ueben>Üben</button><button class="leise" data-start>Zum Start</button></div>
   </section>
 
-  <form id="bank-name" class="blatt" hidden>
+  <form id="bank-name" class="blatt mittig" hidden>
     <h1>Wie heißt du?</h1>
+    <p id="name-text"></p>
     <input id="name-feld" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" aria-label="Dein Name" required>
-    <button class="haupt">Mitspielen</button>
-    <button type="button" class="leise" data-ueben>Allein üben</button>
+    <button id="name-knopf" class="haupt">Mitspielen</button>
+    <div class="nebenbei"><button type="button" class="leise" data-ueben>Üben</button><button type="button" class="leise" data-start>Zum Start</button></div>
   </form>
 
-  <section id="bank-wer" class="blatt" hidden>
+  <section id="bank-wer" class="blatt mittig" hidden>
     <h1>Wer bist du?</h1>
     <div id="wer-namen" class="stapel"></div>
     <p id="wer-text"></p>
   </section>
 
-  <section id="bank-warten" class="blatt" hidden>
-    <div class="wasser" aria-hidden="true"><div id="warten-otter"></div></div>
+  <section id="bank-warten" class="blatt mittig" hidden>
     <h1 id="warten-titel"></h1>
     <p id="warten-text"></p>
-    <button data-ueben>Allein üben</button>
-    <button id="warten-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
+    <div class="nebenbei"><button class="leise" data-ueben>Üben</button><button class="leise" data-start>Zum Start</button></div>
   </section>
 
-  <section id="bank-ersetzt" class="blatt" hidden>
+  <section id="bank-ersetzt" class="blatt mittig" hidden>
     <h1>Wortotter ist schon woanders offen</h1>
     <button id="ersetzt-hier" class="haupt">Hier weiterspielen</button>
   </section>
@@ -111,9 +109,12 @@
     <div id="spiel-neben"></div>
     <div id="spiel-haupt"></div>
   </section>
+
+  <!-- Bleibt vom Verbinden bis zum Start der Partie an seinem Platz, nur der Text darüber wechselt. -->
+  <div id="bank-see" class="see" aria-hidden="true" hidden><div id="see-otter" class="treibt"></div></div>
 </main>
 
-<!-- ==================== Allein üben, gefüllt von ueben.js ==================== -->
+<!-- ==================== Üben, gefüllt von ueben.js ==================== -->
 <main id="ueben" hidden></main>
 
 <dialog id="joker" class="frage">
@@ -141,49 +142,43 @@
   </div>
 </section>
 
+<!-- Der QR-Code in der Mitte, links und rechts die beiden Plätze, unten das Wasser. Was hier steht, macht lobbyZeichnen(). -->
 <section id="lobby" class="decke" hidden>
-  <div class="lobby-innen">
-    <div class="lobby-qr">
+  <header id="lobby-kopf">
+    <button id="lobby-teilen" class="leise">Link teilen</button>
+    <div id="lobby-schriftzug" class="schriftzug gerade" role="img"></div>
+    <h1 id="lobby-titel">Handy verbinden</h1>
+    <button id="lobby-menue" class="leise">Menü</button>
+  </header>
+  <div id="lobby-innen">
+    <div id="lobby-mitte">
       <div id="qr" role="img" aria-label="QR-Code zum Beitreten"></div>
-      <button id="lobby-teilen" class="leise">Link teilen</button>
-    </div>
-    <div class="lobby-text">
-      <div id="lobby-schriftzug" class="schriftzug" role="img"></div>
-      <h1 id="lobby-titel">Handy verbinden</h1>
-      <p id="lobby-hinweis"></p>
       <ol id="lobby-plaetze"></ol>
-      <button id="lobby-seiten" class="leise">Seiten tauschen</button>
-      <p id="lobby-verbindung" class="warnung"></p>
-      <div class="stapel">
-        <button id="lobby-starten" class="haupt">Partie starten</button>
-        <button id="lobby-allein" hidden>Allein spielen</button>
-        <button id="lobby-offline">Ohne Internet spielen</button>
-        <button id="lobby-ueben">Allein üben</button>
-        <button id="lobby-schliessen">Zurück zum Brett</button>
-        <button id="lobby-andere" hidden>Neue Partie mit anderen</button>
-        <button id="lobby-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
-        <button id="lobby-menue" class="leise">Menü</button>
-      </div>
-      <p class="unterwegs hinweis" role="status"></p>
     </div>
+    <p id="lobby-hinweis" role="status"></p>
+    <div id="lobby-knoepfe"></div>
+  </div>
+  <div class="see" aria-hidden="true">
+    <div id="lobby-otter" class="treibt"></div>
   </div>
 </section>
 
-<dialog id="menue" aria-label="Menü">
-  <button id="menue-zu">Schließen</button>
-  <div class="stapel">
+<dialog id="menue" aria-labelledby="menue-titel">
+  <div class="menue-kopf"><h2 id="menue-titel">Menü</h2><button id="menue-zu">Schließen</button></div>
+  <h3>Partie</h3>
+  <div id="menue-partie">
     <button id="m-qr">Handy verbinden</button>
     <button id="m-neu">Neue Partie</button>
     <button id="m-beenden">Partie beenden</button>
-    <button id="m-seiten">Seiten tauschen</button>
     <button id="m-sichern">Partie sichern</button>
     <button id="m-laden">Partie laden</button>
-    <button id="m-ueben">Allein üben</button>
+    <button id="m-ueben">Üben</button>
   </div>
+  <h3>Einstellungen</h3>
   <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>
-  <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
   <label class="schalter"><input type="checkbox" data-einstellung="locker"><span>Steine liegen locker und verrutschen</span></label>
-  <button id="m-bewegung" class="leise" hidden>Steine aufs Kippen reagieren lassen</button>
+  <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
+  <label class="schalter"><input type="checkbox" data-einstellung="seitenTauschen"><span>Namen links und rechts tauschen</span></label>
   <label class="schalter" id="m-drehen"><input type="checkbox" data-einstellung="drehen"><span>Brett dreht sich im Querformat zur Person am Zug</span></label>
   <details id="m-technik">
     <summary>Technik</summary>
@@ -196,6 +191,7 @@
     <ol id="protokoll-liste"></ol>
     <button id="protokoll-leeren" class="leise">Liste leeren</button>
   </details>
+  <p class="unterwegs hinweis" role="status"></p>
 </dialog>
 <input id="datei" type="file" accept=".txt,text/plain" hidden>
 

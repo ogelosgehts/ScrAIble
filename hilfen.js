@@ -145,10 +145,11 @@ export function schief(zahl, weit = 1, salz = 0) {
 }
 
 // Der Name des Spiels als zwei gekreuzte Wörter aus Steinen: WORT quer, OTTER senkrecht. Beide teilen sich das O.
-// dazu: was in die freie Ecke rechts unten kommt
-export function schriftzug(ziel, dazu = null) {
+// dazu: was in die freie Ecke rechts unten kommt. gerade: alles in einer Zeile, wo die Höhe knapp ist
+export function schriftzug(ziel, { dazu = null, gerade = false } = {}) {
   // Buchstabe, Punkte, Zeile, Spalte. Gelegt wird in dieser Reihenfolge.
-  const zeichen = [["W", 3, 1, 1], ["O", 2, 1, 2], ["R", 1, 1, 3], ["T", 1, 1, 4], ["T", 1, 2, 2], ["T", 1, 3, 2], ["E", 1, 4, 2], ["R", 1, 5, 2]];
+  const zeichen = gerade ? [["W", 3], ["O", 2], ["R", 1], ["T", 1], ["O", 2], ["T", 1], ["T", 1], ["E", 1], ["R", 1]].map((z, i) => [...z, 1, i + 1])
+    : [["W", 3, 1, 1], ["O", 2, 1, 2], ["R", 1, 1, 3], ["T", 1, 1, 4], ["T", 1, 2, 2], ["T", 1, 3, 2], ["E", 1, 4, 2], ["R", 1, 5, 2]];
   ziel.setAttribute("aria-label", "Wortotter");
   ziel.replaceChildren(...zeichen.map(([b, punkte, zeile, spalte], nr) => {
     const s = steinBild(b, punkte, 60 + nr * 7);
@@ -156,6 +157,16 @@ export function schriftzug(ziel, dazu = null) {
     s.setAttribute("aria-hidden", "true");
     return s;
   }), ...dazu ? [dazu] : []);
+}
+
+// Der Otter im Wasser. Wechselt das Bild, taucht der alte ab und der neue auf.
+export async function imWasser(ziel, name) {
+  if (ziel.dataset.otter === name) return;
+  ziel.dataset.otter = name;
+  let bild = $(`.${name}`, ziel);
+  if (!bild) ziel.append(bild = otterBild(name, name));
+  await bild.decode().catch(() => {}); // sonst taucht ein leeres Bild auf
+  if (ziel.dataset.otter === name) for (const o of ziel.children) o.classList.toggle("da", o === bild);
 }
 
 // Der Otter aus Filz. Reine Zierde, deshalb ohne Beschreibung für Vorleseprogramme.

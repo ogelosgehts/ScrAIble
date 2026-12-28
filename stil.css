@@ -29,7 +29,9 @@
   --hand: Handschrift, "Bradley Hand", cursive;
   --rund: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --feder: cubic-bezier(.3, 1.6, .5, 1);
-  --holz: url(bilder/holz.webp);
+  --eiche: url(bilder/tisch.webp) 50% 0 / 1100px;  /* der dunkle Tisch */
+  --birke: url(bilder/birke.webp) 50% 0 / 900px;   /* der helle Tisch: Du bist dran */
+  --nuss: url(bilder/nuss.webp);                   /* Rahmen und Bänkchen */
   color-scheme: dark;
 }
 
@@ -38,7 +40,7 @@
 
 html, body { height: 100%; overscroll-behavior: none; }
 body {
-  background: var(--tisch) var(--holz);
+  background: var(--tisch) var(--eiche);
   color: var(--text);
   font: 17px/1.4 var(--rund);
   -webkit-text-size-adjust: 100%;
@@ -79,6 +81,10 @@ button.leise:active:not(:disabled) { color: var(--text); }
   max-width: 460px; min-height: 100%; margin: 0 auto;
   padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
 }
+.mittig { text-align: center; }
+.mittig p, #spiel-lage p { text-wrap: balance; }
+/* Kleine Auswege unter dem, worum es gerade geht */
+.nebenbei { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
 .hinweis { color: var(--leise); font-size: 15px; }
 .warnung { color: var(--warnung); }
 
@@ -90,7 +96,7 @@ button.leise:active:not(:disabled) { color: var(--text); }
 }
 
 dialog {
-  margin: auto; width: min(92vw, 440px); max-height: 88dvh; overflow: auto;
+  margin: auto; width: min(92vw, 440px); max-height: 94dvh; overflow: auto;
   padding: 22px; border: 1px solid var(--linie); border-radius: 18px;
   background: var(--tisch-hell); color: var(--text);
 }
@@ -136,32 +142,29 @@ dialog button { background: #54463A; }
 /* Alles aus Filz, wie im Puppentheater: eine Welle hinten, eine vorn, dazwischen schaukelt der Otter. */
 .otter { display: block; flex: none; -webkit-user-drag: none; }
 .lehnt { grid-area: 2 / 3 / 6 / 5; align-self: end; width: 150px; margin: 0 -40px -6px 2px; transform-origin: 50% 90%; animation: plumpsen .55s .95s cubic-bezier(.3, 1.4, .5, 1) both; }
-.wasser { position: relative; height: 212px; margin: 0 -24px 4px; overflow: hidden; }
-.wasser::before, .wasser::after { content: ""; position: absolute; left: -40px; right: -40px; bottom: 0; height: 74px; background: url(bilder/otter/welle.webp) 0 0 / auto 100% repeat-x; animation: wiegen 4.6s ease-in-out infinite alternate; }
-.wasser::before { bottom: 22px; background-image: url(bilder/otter/welle-hinten.webp); background-position-x: 48px; animation-duration: 6.2s; animation-direction: alternate-reverse; }
-.wasser > div { position: absolute; left: 0; right: 0; bottom: 34px; display: grid; justify-items: center; animation: schaukeln 3.4s ease-in-out infinite alternate; }
-.wasser .otter { width: 262px; }
-.wasser .otter.zuzweit { width: 200px; margin-bottom: -24px; }
+
+/* Das Wasser liegt immer am unteren Rand: auf dem iPad in der Lobby, auf dem Handy vom Verbinden bis zum Start.
+   Alle Maße hängen an der Höhe vom Wasser, so passt es auf jeden Bildschirm. */
+.see { position: relative; flex: 0 1 clamp(120px, 30dvh, 380px); min-height: 84px; overflow: hidden; }
+.see::before, .see::after { content: ""; position: absolute; left: -40px; right: -40px; bottom: 0; height: 44%; background: url(bilder/otter/welle.webp) 50% 0 / auto 116% repeat-x; animation: wiegen 4.6s ease-in-out infinite alternate; }
+.see::before { bottom: 16%; background-image: url(bilder/otter/welle-hinten.webp); animation-duration: 6.2s; animation-direction: alternate-reverse; }
+.treibt { position: absolute; inset: 4% 0 20%; animation: schaukeln 3.4s ease-in-out infinite alternate; }
+/* Wechselt der Otter, taucht der alte ab und der neue auf, siehe imWasser(). */
+.treibt .otter { position: absolute; left: 50%; bottom: 0; height: 100%; translate: -50% 62%; opacity: 0; transition: translate .7s cubic-bezier(.5, 0, .8, .4), opacity .25s .4s; }
+.treibt .otter.da { translate: -50% 0; opacity: 1; transition: translate .9s .55s cubic-bezier(.2, 1.3, .4, 1), opacity .2s .55s; }
+.treibt .tang { height: 58%; bottom: 14%; }
 /* Meist steht die Verbindung sofort, dann blitzt hier nichts auf. */
-.wasser.spaet { animation: erscheinen .5s .9s both; }
-.teich { grid-area: 2 / 3 / 6 / 5; align-self: end; position: relative; width: 224px; height: 218px; margin: 0 -100px -4px 0; }
-.teich > .otter { position: absolute; left: 0; bottom: 0; width: 100%; animation: wiegen-wenig 4.6s ease-in-out infinite alternate; }
-.teich > .hinten { bottom: 20px; animation-duration: 6.2s; animation-direction: alternate-reverse; }
-.teich .paar { position: absolute; left: 20px; bottom: 30px; width: 184px; height: 173px; animation: schaukeln 3.4s ease-in-out infinite alternate; }
-/* Ein Bild, zwischen den Pfoten geteilt */
-.teich .paar i { position: absolute; inset: 0; background: url(bilder/otter/paar.webp) 0 0 / 100% auto no-repeat; opacity: 0; transition: translate 1.1s cubic-bezier(.3, 0, .2, 1), opacity .5s; }
-.teich .links { translate: -34px 26px; clip-path: polygon(0 0, 48.5% 0, 48.5% 44%, 53% 47%, 53% 60%, 48.5% 62%, 48.5% 100%, 0 100%); }
-.teich .rechts { translate: 34px 26px; clip-path: polygon(48.5% 0, 100% 0, 100% 100%, 48.5% 100%, 48.5% 62%, 53% 60%, 53% 47%, 48.5% 44%); }
-.teich .paar .da { translate: 0 0; opacity: 1; }
+.see.spaet { animation: erscheinen .5s .9s both; }
 .prueft { width: 112px; margin-bottom: -4px; transform-origin: 50% 85%; animation: pruefen 1.5s .3s ease-in-out both; }
-.treibt { width: 168px; animation: schaukeln 3.4s ease-in-out infinite alternate; }
-@media (max-height: 700px) { .prueft, .treibt { display: none; } .wasser { height: 178px; } .wasser .otter { width: 210px; } .wasser .otter.zuzweit { width: 164px; } }
-@media (max-height: 480px) { .wasser { display: none; } }
+#bank-verbinden .nebenbei { animation: erscheinen .5s .9s both; }
+.doest { width: 168px; animation: schaukeln 3.4s ease-in-out infinite alternate; }
+.feiert { width: auto; height: min(26dvh, 220px); transform-origin: 50% 90%; animation: plumpsen .55s .2s cubic-bezier(.3, 1.4, .5, 1) both; }
+@media (max-height: 700px) { .prueft, .doest { display: none; } }
+@media (max-height: 480px) { .feiert { display: none; } #bank-see { display: none; } }
 
 @keyframes plumpsen { from { transform: translateY(-36px) rotate(9deg); opacity: 0; } 55% { opacity: 1; } to { transform: none; } }
 @keyframes schaukeln { from { transform: translateY(4px) rotate(-1.6deg); } to { transform: translateY(-5px) rotate(1.8deg); } }
 @keyframes wiegen { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
-@keyframes wiegen-wenig { from { transform: translateX(-4px); } to { transform: translateX(4px); } }
 @keyframes pruefen { 0%, 100% { transform: none; } 30% { transform: rotate(-8deg); } 70% { transform: rotate(7deg); } }
 @keyframes landen { from { transform: scale(1.7); opacity: 0; } 75% { transform: scale(.96); opacity: 1; } to { transform: none; } }
 @keyframes pochen { 50% { opacity: .35; } }
@@ -183,7 +186,7 @@ dialog button { background: #54463A; }
   grid-area: brett;
   width: var(--brett); height: var(--brett); padding: var(--rahmen);
   border-radius: calc(var(--rahmen) * .8);
-  background: #6B4F33 var(--holz);
+  background: #6B4F33 var(--nuss) 0 0 / 640px;
   box-shadow: inset 0 1px 0 rgb(255 226 176 / .28), inset 0 0 0 1px rgb(30 18 6 / .35), 0 3px 0 #3E2C1A, 0 12px 34px rgb(0 0 0 / .5);
   transition: transform .7s cubic-bezier(.5, 0, .2, 1);
 }
@@ -239,9 +242,9 @@ dialog button { background: #54463A; }
 
 .k-brett {
   --mass: calc((min(100cqw, 100cqh) - 14px - 16px) / 15);
-  position: relative; flex: none; width: calc(15 * var(--mass) + 16px); height: calc(15 * var(--mass) + 16px); overflow: hidden;
-  border: 1px solid rgb(40 24 8 / .5); outline: 6px solid #6B4F33; border-radius: 1px;
-  background: var(--raster); box-shadow: 0 0 0 6px #6B4F33, 0 8px 18px 4px rgb(30 18 6 / .4);
+  position: relative; flex: none; width: calc(15 * var(--mass) + 28px); height: calc(15 * var(--mass) + 28px); overflow: hidden;
+  border: 7px solid #6B4F33; border-image: url(bilder/nuss.webp) 14 / 7px round;
+  background: var(--raster); box-shadow: 0 1px 0 #3E2C1A, 0 8px 18px 2px rgb(30 18 6 / .4);
 }
 .k-brett.nah { touch-action: none; }
 .k-flaeche {
@@ -321,6 +324,7 @@ dialog button { background: #54463A; }
 .reihe:not(:nth-last-child(-n+2)) { opacity: .5; }
 .reihe.otter { display: flex; justify-content: center; min-width: 0; padding: 10px 0 4px; font-size: calc(var(--zeile) * 2.7); }
 .reihen:has(.otter) + .naechste { display: none; }
+@media (orientation: portrait) and (max-width: 800px) { .uebrig { --mass: 25px; } }
 @media (orientation: portrait) { .reihe.otter { font-size: calc(var(--zeile) * 2.2); } }
 .reihe.otter path { stroke-width: 2.1; }
 .reihe .strich { position: absolute; left: -2px; right: -8px; bottom: -4px; width: calc(100% + 10px); height: 6px; }
@@ -379,7 +383,8 @@ dialog button { background: #54463A; }
 #ablage-rest > .haupt { grid-column: 1 / -1; grid-row: 1; }
 /* Am Ende ist der Beutel unsichtbar, der zweite Knopf liegt auf seinem Platz. */
 #ablage-rest > .zweit { grid-area: 2 / 1; }
-#ablage:has(.zweit) #beutel { grid-area: 2 / 1; }
+#ablage:has(.zweit) #beutel { grid-area: 1 / 1 / 3 / 2; }
+#ablage:has(.zweit) { grid-template-rows: 1fr auto; }
 .urteil, #ablage-rest > .haupt { margin-top: 22px; } /* Platz für den Stift, der über ihnen ruht */
 
 /* Kleine iPads quer */
@@ -430,24 +435,67 @@ dialog button { background: #54463A; }
 
 /* ---------- Lobby und Ergebnis ---------- */
 
-.decke { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: hidden auto; background: var(--tisch); padding: 24px; }
-.lobby-innen { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px 56px; }
-.lobby-qr { display: grid; gap: 6px; justify-items: center; }
-#qr { width: min(46vh, 80vw, 400px); aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #FFF9EA; }
+/* Der Name oben, der Code in der Mitte, links und rechts die beiden Plätze, ganz unten das Wasser. */
+.decke { position: fixed; inset: 0; z-index: 5; overflow: hidden auto; background: var(--tisch) var(--eiche); }
+#lobby { display: flex; flex-direction: column; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
+#lobby-kopf { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+#lobby-kopf > :first-child { justify-self: start; }
+#lobby-kopf > :last-child { justify-self: end; }
+#lobby-titel { font-size: 34px; }
+.schriftzug.gerade { --mass: min(5.7vw, 7.4vh, 64px); grid: var(--mass) / repeat(9, var(--mass)); }
+#lobby-innen { flex: none; display: grid; justify-items: center; gap: clamp(10px, 2.1vh, 24px); margin: auto 0; padding: clamp(12px, 2.6vh, 28px) 0 12px; }
+#lobby-mitte { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(14px, 3vw, 40px); width: min(100%, 900px); }
+#qr { grid-area: 1 / 2; width: clamp(200px, min(35vh, 42vw), 400px); aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #FFF9EA; box-shadow: 0 3px 0 #CFC19C, 0 12px 28px rgb(0 0 0 / .45); transition: opacity .3s; }
 #qr svg { display: block; width: 100%; height: 100%; fill: var(--stein-text); }
-.lobby-text { width: min(86vw, 380px); display: grid; gap: 14px; }
-.lobby-text .schriftzug { --mass: 58px; margin-bottom: 10px; }
-@media (orientation: portrait) { .lobby-text .schriftzug { --mass: 50px; margin-bottom: 4px; } .teich { height: 206px; } #qr { width: min(29vh, 80vw, 400px); } #lobby .lobby-innen { row-gap: 18px; } }
-.lobby-text h1:not(.schriftzug) { font-size: 34px; }
-#lobby-plaetze { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#lobby-plaetze li { display: grid; justify-items: center; align-content: center; min-width: 0; min-height: 104px; padding: 10px; border-radius: 14px; background: var(--rand); color: var(--feld); }
-#lobby-plaetze li.da { background: var(--stein); color: var(--stein-text); box-shadow: inset 0 -6px 0 var(--stein-schatten); animation: landen .3s ease-in; }
-#lobby-plaetze li b { max-width: 100%; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#lobby-plaetze li button { font-size: 15px; font-weight: 500; color: inherit; }
-#lobby-plaetze .leer { background: none; border: 2px dashed var(--linie); color: var(--leise); }
 #qr.blass { opacity: .25; }
+#lobby-plaetze { display: contents; list-style: none; }
+#lobby-plaetze li { grid-row: 1; justify-self: start; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2px; width: min(100%, 220px); min-height: 132px; padding: 10px; border-radius: 14px; background: rgb(102 84 61 / .55); color: var(--feld); text-align: center; }
+#lobby-plaetze li:first-child { grid-column: 1; justify-self: end; }
+#lobby-plaetze li.da {
+  color: var(--stein-text); box-shadow: inset 0 0 0 1px var(--stein-kontur), inset 0 -7px 0 var(--stein-schatten), 0 10px 22px rgb(0 0 0 / .4); animation: landen .3s ease-in;
+  background: linear-gradient(105deg, rgb(255 247 224 / .5), transparent 45%, rgb(150 104 44 / .14)), url(bilder/stein.webp) 0 0 / 420px;
+}
+#lobby-plaetze li + li.da { background-position: 0 0, -130px -210px; }
+#lobby-plaetze li b { max-width: 100%; font-size: 24px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lobby-plaetze li button { min-height: 44px; padding: 8px 4px; font-size: 15px; font-weight: 500; color: inherit; }
+#lobby-plaetze .leer { background: rgb(0 0 0 / .16); border: 2px dashed #7B6850; color: var(--leise); font-size: 18px; }
+#lobby-hinweis { min-height: 1.4em; font-size: 20px; font-weight: 600; text-align: center; }
+#lobby-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(100%, 500px); }
+#lobby-knoepfe .haupt, #lobby-knoepfe .breit { grid-column: 1 / -1; }
+#lobby-knoepfe .haupt { min-height: 60px; font-size: 21px; }
+#lobby-knoepfe .haupt:disabled { background: rgb(0 0 0 / .16); border: 2px dashed #7B6850; }
+#lobby-knoepfe button:not(.haupt) { padding: 8px 4px; font-size: 16px; }
+#lobby .see { margin: 0 calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left))); }
+
+/* Ein Handy als Brett: hochkant stehen die Plätze unter dem Code, quer rückt alles nebeneinander. */
+@media (max-width: 600px) {
+  #lobby-kopf { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+  #lobby-kopf > .schriftzug, #lobby-kopf > h1 { grid-area: 2 / 1 / 3 / -1; justify-self: center; }
+  .schriftzug.gerade { --mass: min(9vw, 40px); }
+  #lobby-mitte { grid-template-columns: 1fr 1fr; gap: 12px; }
+  #qr { grid-area: 1 / 1 / 2 / -1; justify-self: center; width: min(56vw, 34vh); }
+  #lobby-plaetze li, #lobby-plaetze li:first-child { grid-row: 2; justify-self: stretch; width: auto; min-height: 84px; padding: 6px; }
+  #lobby-hinweis { font-size: 17px; }
+}
+@media (max-width: 600px) and (max-height: 620px) {
+  #qr { width: 26vh; } #lobby-plaetze li, #lobby-plaetze li:first-child { min-height: 68px; padding: 2px; } #lobby-innen { gap: 8px; padding-top: 8px; }
+  #lobby .see { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #lobby-innen { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: 8px 20px; padding: 6px 0 max(10px, env(safe-area-inset-bottom)); }
+  #lobby-mitte { grid-row: 1 / 3; } #lobby-hinweis { align-self: end; font-size: 16px; } #lobby-knoepfe { align-self: start; }
+  #lobby-knoepfe .haupt { min-height: 50px; font-size: 18px; } #lobby-knoepfe button:not(.haupt) { font-size: 14px; }
+  #qr { width: 52vh; } #lobby-plaetze li { min-height: 96px; padding: 6px; } #lobby-plaetze li b { font-size: 18px; }
+  #lobby .see { display: none; }
+}
 
 /* ---------- Ohne Verbindung: Zug am iPad eingeben ---------- */
+
+#codeseite { display: grid; place-items: center; padding: 24px; }
+.lobby-innen { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px 56px; }
+.lobby-text { width: min(86vw, 380px); display: grid; gap: 14px; }
+.lobby-text h1 { font-size: 34px; }
+@media (orientation: portrait) { .lobby-text { width: min(86vw, 480px); text-align: center; } }
 
 #code-bild { width: min(74vh, 86vw, 620px); aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #fff; }
 #code-bild svg { display: block; width: 100%; height: 100%; fill: #000; }
@@ -490,12 +538,15 @@ dialog button { background: #54463A; }
 
 /* ---------- Menü ---------- */
 
-#menue-zu { display: block; margin: 0 0 14px auto; }
+.menue-kopf { display: flex; align-items: center; justify-content: space-between; }
+#menue h3 { margin: 18px 0 8px; font-size: 15px; color: var(--leise); }
+#menue-partie { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#menue-partie button { padding: 10px 6px; }
+#m-qr { grid-column: 1 / -1; }
+#menue .unterwegs { margin-top: 10px; }
 .schalter { display: flex; align-items: center; gap: 12px; min-height: 48px; }
-.schalter:has([data-einstellung="locker"]:not(:checked)) + button { display: none; }
-.stapel + .schalter { margin-top: 12px; }
 .schalter input { width: 24px; height: 24px; flex: none; accent-color: var(--feld); }
-details { border-top: 1px solid var(--linie); }
+details { margin-top: 10px; border-top: 1px solid var(--linie); }
 summary { min-height: 48px; padding: 12px 0; font-weight: 600; cursor: pointer; }
 details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 8px; }
 #protokoll-liste { list-style: none; padding: 0; max-height: 240px; overflow: auto; font-size: 14px; }
@@ -510,22 +561,25 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 
 .gross { font-size: 19px; }
 /* Über dem Bänkchen: Gescannt wird auch mitten in der Partie. */
-#scanner { position: fixed; inset: 0; z-index: 10; overflow: hidden auto; background: var(--holz), var(--tisch); }
+#scanner { position: fixed; inset: 0; z-index: 10; overflow: hidden auto; background: var(--tisch) var(--eiche); }
 #scanner-bild { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #000; }
-#name-feld { font-size: 20px; }
+#name-feld { font-size: 20px; text-align: center; }
 #start { justify-content: safe center; }
+#start .schriftzug { --mass: 46px; }
+#start .lehnt { width: 134px; }
 #start h2 { font-size: 17px; color: var(--leise); }
 .weg { text-align: left; }
 .weg b, .weg small { display: block; }
 .weg small { margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--leise); }
+.weg.haupt small { color: #5E4E38; }
 .unterwegs:empty { display: none; }
 
 #bank { position: fixed; inset: 0; display: flex; flex-direction: column; transition: background-color .25s, color .25s; }
-#bank > .blatt { flex: 1; min-height: 0; width: 100%; }
+#bank > .blatt { flex: 1; min-height: 0; width: 100%; overflow: auto; justify-content: safe center; }
 /* Hell heißt: Du bist dran. Oben bleibt ein dunkler Streifen, dort steht die Uhrzeit in Weiß. */
 #bank.dran {
   --text: var(--stein-text); --leise: #6A573C; --linie: #B6A17D; --tisch-hell: #F3E8CC;
-  background: linear-gradient(rgb(232 217 181 / .74) 0 0), var(--holz), var(--feld); color: var(--text);
+  background: var(--feld) var(--birke); color: var(--text);
 }
 #bank::before { content: ""; flex: none; height: env(safe-area-inset-top); background: var(--tisch); }
 #bank.dran button.haupt:not(:disabled) { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }
@@ -539,7 +593,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 #spiel-lage .hinweis { font-size: 16px; margin: auto 0 6px; }
 #spiel-lage .stapel { width: 100%; }
 #spiel-lage .von { margin: 10px 0 -4px; font-size: 16px; color: var(--leise); }
-.wort { --mass: min(46px, calc((min(100vw, 560px) - 48px - (var(--anzahl) - 1) * 2px) / var(--anzahl))); display: flex; gap: 2px; padding: 6px; border-radius: 10px; background: var(--holz), var(--rand); }
+.wort { --mass: min(46px, calc((min(100vw, 560px) - 48px - (var(--anzahl) - 1) * 2px) / var(--anzahl))); display: flex; gap: 2px; padding: 6px; border-radius: 10px; background: linear-gradient(rgb(30 18 6 / .22) 0 0), var(--nuss) 0 0 / 480px; }
 .wort.klein { --mass: 26px; padding: 4px; border-radius: 7px; }
 .wort .stein { width: var(--mass); height: var(--mass); }
 .weitere { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -551,17 +605,16 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 /* Das Bänkchen: hinten eine Lehne, vorn eine Leiste, dazwischen stecken die Steine in der Rille. */
 #reihe {
   position: relative; padding: 10px 6px 13px; border-radius: 9px;
-  background: linear-gradient(rgb(255 226 176 / .16), transparent 5px, transparent 55%, rgb(20 10 2 / .4) 82%), var(--holz) 0 -60px, #7A5A3A;
+  background: var(--daemmer, linear-gradient(transparent 0 0)), linear-gradient(rgb(255 226 176 / .16), transparent 5px, transparent 55%, rgb(20 10 2 / .4) 82%), var(--nuss) 0 -60px / 560px;
   box-shadow: inset 0 0 0 1px rgb(40 22 6 / .35), 0 2px 0 #3E2C1A, 0 8px 18px rgb(30 18 6 / .4);
 }
 #reihe::after {
   content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 17px; pointer-events: none;
   border-radius: 3px 3px 9px 9px;
-  background: linear-gradient(rgb(255 230 186 / .5), rgb(255 226 176 / .1) 2px, transparent 6px, rgb(30 16 4 / .25)), var(--holz) -200px -300px, #8A6743;
+  background: var(--daemmer, linear-gradient(transparent 0 0)), linear-gradient(rgb(255 230 186 / .55), rgb(255 226 176 / .16) 2px, rgb(255 226 176 / .08) 6px, rgb(30 16 4 / .22)), var(--nuss) -200px -300px / 560px;
   box-shadow: 0 -2px 4px rgb(20 10 2 / .35);
 }
-#bank:not(.dran) #reihe { background-color: #5C442C; }
-#bank:not(.dran) #reihe::after { background-color: #69502F; }
+#bank:not(.dran) #reihe { --daemmer: linear-gradient(rgb(20 10 2 / .28) 0 0); }
 .mulde { width: var(--mass); height: calc(var(--mass) * 1.2); border-radius: 6px; }
 .in-bewegung #tisch .mulde { outline: 2px dashed var(--linie); outline-offset: -2px; }
 .in-bewegung #tisch .mulde.ziel { background: rgb(139 118 85 / .3); outline-color: currentColor; }
@@ -600,6 +653,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 button:disabled .tastfeld { pointer-events: none; }
 
 #spiel-neben { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-height: 48px; margin-top: 16px; padding: 0 8px; }
+#spiel-neben:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
 #spiel-neben button { padding: 8px 2px; font-size: 16px; }
 #spiel-haupt { display: grid; min-height: 58px; margin-top: 12px; padding: 0 8px; }
 #spiel-haupt button { font-size: 20px; }
@@ -625,5 +679,5 @@ button:disabled .tastfeld { pointer-events: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before { transition: none !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }

@@ -70,7 +70,7 @@ async function bereitZeigen() {
   if (!dienst.controller || !await auftrag(dienst.controller, "bereit", 30000)) return;
   navigator.storage?.persist?.().catch(() => {});
   // Safari und die App vom Home-Bildschirm teilen sich keinen Speicher.
-  const text = istIOS && !istApp ? "Bereit für unterwegs, aber nur hier in Safari. Die App vom Home-Bildschirm einmal extra mit Internet öffnen." : "Bereit für unterwegs";
+  const text = istIOS && !istApp ? "Bereit für unterwegs, aber nur hier in Safari. Die App vom Home-Bildschirm einmal extra mit Internet öffnen." : "Bereit für unterwegs. Wortotter startet hier auch ohne Internet.";
   for (const e of document.querySelectorAll(".unterwegs")) e.textContent = text;
 }
 

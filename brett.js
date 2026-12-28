@@ -1,11 +1,11 @@
 // Das iPad: hält die Partie, zeigt das Brett und ist die einzige Stelle, die den Spielstand ändert.
 
 import { ANZAHL_STEINE, bonusAuf, feldName, feldPos, steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, rechnungVon, anheben, pruefeStand, neueKennung, alsDatei, ausDatei } from "./partie.js";
+import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, saubererName, rechnungVon, anheben, pruefeStand, neueKennung, alsDatei, ausDatei } from "./partie.js";
 import { brettseite, einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild, schriftzug, ruhig,
-  steineText, aufzaehlen, otterBild
+  steineText, aufzaehlen, imWasser
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
@@ -25,6 +25,7 @@ const URTEIL_SPERRE_MS = 500; // das Urteil lässt sich nicht zurücknehmen, des
 
 let stand, netz, vermittler = lesen("vermittler") ?? "", vermittlerStatus = "verbinde";
 let codeOffen = false, codeSpaeter = false; // Code für Handys ohne Verbindung: auf Wunsch gezeigt, gerade zurückgestellt
+let alleinWartet = false; // „Allein spielen“ ohne Handy: Das erste, das sich meldet, startet die Partie
 let qrOffen = false, qrInhalt = "", letzteAblage = { feld: null, zeit: 0 }, gespeichert = true, urteilAb = 0;
 const aktiv = new Map();       // Gerätekennung → neueste Leitung
 const leitungen = new Set();   // alle Leitungen, die sich gemeldet haben, auch ohne Platz
@@ -79,9 +80,7 @@ function starten() {
   navigator.storage?.persist?.().catch(() => {});
 
   $("#brettseite").hidden = false;
-  // Zwischen zwei Wellen aus Filz schwimmen die beiden Otter, siehe lobbyZeichnen().
-  schriftzug($("#lobby-schriftzug"), el("div", { klasse: "teich", "aria-hidden": "true" }, otterBild("teich-hinten", "hinten"),
-    el("div", { klasse: "paar" }, el("i", { klasse: "links" }), el("i", { klasse: "rechts" })), otterBild("teich", "vorn")));
+  schriftzug($("#lobby-schriftzug"), { gerade: true });
   brettAufbauen();
   zettel.aufbauen();
   eingabe.aufbauen({ stand: () => stand, handeln, neuZeichnen: () => zeichnen() });
@@ -250,6 +249,9 @@ async function siegFeiern() {
 
 // ---------- Kippen und Stoßen ----------
 
+// iOS fragt nur nach einem Fingertipp. Ist der Schalter aus, fragt niemand.
+const kippenErlauben = () => { if (stand.einstellungen.locker) neigung.vonAlleinFragen(); };
+
 const gekippt = ({ x }) => { if (stand.einstellungen.locker) beutel.kippen({ x }); };
 const gezogen = kraft => { if (stand.einstellungen.locker) lage.ziehen(kraft); };
 
@@ -277,7 +279,7 @@ function verteilen() {
 function begruessen(leitung) {
   const person = personVon(leitung);
   if (person >= 0) leitung.senden(fuerSmartphone(stand, person, [verbunden(0), verbunden(1)]));
-  else if (stand.phase === "lobby" && stand.spieler.length < 2) leitung.senden({ typ: "nameFehlt" });
+  else if (stand.phase === "lobby" && !(verbunden(0) && verbunden(1))) leitung.senden({ typ: "nameFehlt", locker: stand.einstellungen.locker });
   else leitung.senden({ typ: "werBistDu", namen: stand.spieler.map(p => p.name) });
 }
 
@@ -309,10 +311,11 @@ function beitreten(leitung, n) {
   aktiv.set(n.geraet, leitung);
 
   if (n.name) {
+    platzRaeumen(n);
     const e = handeln({ typ: "beitreten", wer: "ipad", geraet: n.geraet, name: n.name });
     if (!e.ok && e.fehler) leitung.senden({ typ: "fehler", text: e.fehler });
     if (!e.ok) begruessen(leitung);
-    return;
+    return alleinPruefen();
   }
   const person = personVon(leitung);
   if (neu && person >= 0) {
@@ -323,6 +326,31 @@ function beitreten(leitung, n) {
   begruessen(leitung);
   verteilen();
   zeichnen();
+  alleinPruefen();
+}
+
+// In der Lobby zählen Handys, nicht Namen. Wer neu dazukommt, bekommt den Platz eines Handys, das nicht mehr da ist:
+// den mit demselben Namen, etwa nach dem Wechsel von Safari in die App, oder irgendeinen, wenn beide belegt sind.
+function platzRaeumen({ geraet, name }) {
+  if (stand.phase !== "lobby" || stand.spieler.some(p => p.token === geraet)) return;
+  const wieIch = p => p.name.toLowerCase() === saubererName(name).toLowerCase();
+  const weg = stand.spieler.flatMap((p, i) => verbunden(i) ? [] : [i]), person = weg.find(i => wieIch(stand.spieler[i])) ?? (stand.spieler.length === 2 ? weg[0] : undefined);
+  if (person !== undefined) vomIpad("platzFreigeben", { person });
+}
+
+// Startet mit dem Handy, das da ist. Ohne eins wartet die Lobby auf das erste.
+function alleinSpielen() {
+  kippenErlauben();
+  alleinWartet = !alleinWartet;
+  alleinPruefen();
+  zeichnen();
+}
+
+function alleinPruefen() {
+  const person = [0, 1].find(verbunden);
+  if (!alleinWartet || stand.phase !== "lobby" || person === undefined) return;
+  alleinWartet = false;
+  vomIpad("alleinStarten", { person });
 }
 
 // Pro Person zählt nur die neueste Leitung. Die ältere erfährt das noch und wird dann geschlossen.
@@ -492,36 +520,53 @@ function ablageZeichnen() {
 
 // ---------- Lobby ----------
 
+// Ein Satz, der sagt, worauf es gerade ankommt. da: Personen mit verbundenem Handy
+function lobbyHinweis(da) {
+  const lobby = stand.phase === "lobby", name = i => stand.spieler[i].name;
+  if (vermittlerStatus === "gestoert" && !da.length) return lobby ? "Keine Verbindung. Ohne Internet könnt ihr trotzdem spielen." : "Keine Verbindung. Hat das iPad Internet?";
+  if (!lobby) return spieltAllein(stand) ? "Scanne den Code. Wer dazukommt, kann eine Seite übernehmen." : da.length === 2 ? "Beide Handys sind verbunden." : "Scannt den Code. Eure Steine sind noch da.";
+  if (alleinWartet) return "Scanne den Code mit einem Handy, dann geht es los.";
+  if (da.length === 2) return "Ihr seid beide da. Es kann losgehen.";
+  if (da.length === 1) return `${name(da[0])} ist da. ${stand.spieler.length === 2 ? `${name(1 - da[0])} fehlt noch.` : "Jetzt fehlt noch ein Handy."}`;
+  if (stand.spieler.length) return "Entsperrt eure Handys oder scannt den Code.";
+  return vermittlerStatus === "verbunden" ? "Scannt den Code mit euren Handys." : "Einen Moment …";
+}
+
+function platzZeichnen(i) {
+  const p = stand.spieler[i], lobby = stand.phase === "lobby";
+  // Wer allein spielt, hält beide Bänkchen.
+  if (lobby && alleinWartet) return el("li", { klasse: "leer" }, i === platzfolge()[0] ? "Du" : "Auch du");
+  if (!p) return el("li", { klasse: "leer" }, "Noch frei");
+  return el("li", { klasse: verbunden(i) ? "da" : "" }, el("b", {}, p.name),
+    verbunden(i) ? null : el("span", {}, "Handy entsperren"),
+    lobby ? el("button", { klasse: "leise", type: "button", "data-tun": String(i), "aria-label": `${p.name} entfernen` }, "Entfernen") : null);
+}
+
+// Oben der eine große Knopf, darunter drei feste Plätze. Was gerade nicht passt, lässt eine Lücke, damit nichts unter dem Finger verrutscht.
+function lobbyKnoepfe(da) {
+  const luft = () => el("span", {}), beide = da.length === 2;
+  if (stand.phase !== "lobby") return [knopf("brett", "Zurück zum Brett", "haupt"),
+    spieltAllein(stand) || stand.phase === "ende" ? knopf("andere", "Neue Partie mit anderen", "breit") : null];
+  const ohneNetz = vermittlerStatus === "gestoert" && !da.length;
+  return [ohneNetz ? knopf("offline", "Ohne Internet spielen", "haupt") : el("button", { "data-tun": "starten", klasse: "haupt", type: "button", disabled: !beide }, "Partie starten"),
+    beide || ohneNetz ? luft() : knopf("allein", alleinWartet ? "Doch zu zweit" : "Allein spielen"),
+    knopf("ueben", "Üben"),
+    beide || ohneNetz ? luft() : knopf("offline", "Ohne Internet")];
+}
+
 function lobbyZeichnen() {
-  const lobby = stand.phase === "lobby", bereit = vermittlerStatus === "verbunden";
+  const lobby = stand.phase === "lobby", da = platzfolge().filter(verbunden);
   $("#lobby").hidden = !(lobby || qrOffen);
   if ($("#lobby").hidden) return;
   $("#lobby-schriftzug").hidden = !lobby;
   $("#lobby-titel").hidden = lobby;
-  $("#lobby-hinweis").textContent = lobby ? "Scannt den Code mit euren Handys."
-    : spieltAllein(stand) ? "Scanne den Code. Wer dazukommt, kann eine Seite übernehmen." : "Scannt den Code. Eure Steine sind noch da.";
+  $("#lobby-hinweis").textContent = lobbyHinweis(da);
   // Die Plätze stehen hier so nebeneinander wie später die Namen auf dem Zettel.
-  einsetzen($("#lobby-plaetze"), ...platzfolge().map(i => {
-    const p = stand.spieler[i];
-    if (!p) return el("li", { klasse: "leer" }, "Noch frei");
-    return el("li", { klasse: verbunden(i) ? "da" : "" }, el("b", {}, p.name),
-      verbunden(i) ? null : el("span", {}, "nicht verbunden"),
-      lobby ? el("button", { klasse: "leise", type: "button", "data-tun": String(i), "aria-label": `${p.name} entfernen` }, "Entfernen") : null);
-  }));
-  // Jedes verbundene Handy bringt einen Otter mit. Sind beide da, halten sie sich an der Pfote.
-  platzfolge().forEach((i, platz) => $(platz ? ".teich .rechts" : ".teich .links").classList.toggle("da", verbunden(i)));
-  $("#lobby-seiten").hidden = !lobby || stand.spieler.length < 2;
-  $("#lobby-verbindung").hidden = bereit;
-  $("#lobby-verbindung").textContent = vermittlerStatus === "gestoert" ? "Keine Verbindung. Ohne Internet geht es mit „Ohne Internet spielen“ weiter." : "Einen Moment …";
-  $("#qr").classList.toggle("blass", !bereit);
-  $("#lobby-starten").hidden = !lobby;
-  $("#lobby-starten").disabled = stand.spieler.length < 2;
-  $("#lobby-offline").hidden = !lobby || stand.spieler.length > 0;
-  $("#lobby-offline").className = vermittlerStatus === "gestoert" ? "haupt" : "";
-  $("#lobby-allein").hidden = !lobby || stand.spieler.length !== 1;
-  $("#lobby-schliessen").hidden = lobby;
-  $("#lobby-ueben").hidden = !lobby;
-  $("#lobby-andere").hidden = lobby || !(spieltAllein(stand) || stand.phase === "ende");
+  einsetzen($("#lobby-plaetze"), ...platzfolge().map(platzZeichnen));
+  einsetzen($("#lobby-knoepfe"), ...lobbyKnoepfe(da));
+  // Der Otter schläft, bis das erste Handy da ist. Dann winkt er, und zu zweit halten sie sich an der Pfote.
+  imWasser($("#lobby-otter"), ["tang", "winkt", "paar"][da.length]);
+  $("#qr").classList.toggle("blass", vermittlerStatus !== "verbunden");
   qrZeichnen(einladung({ raum: stand.raum, vermittler }));
 }
 
@@ -548,9 +593,10 @@ function zeichnen() {
   lobbyZeichnen();
   eingabe.zeichnen(stand, pruefung, $("#brett-rahmen").classList.contains("gedreht"));
   eingabe.codeZeichnen(stand, Boolean(stand.offline) && !auftritt && (codeOffen || (stand.offline.faellig && !codeSpaeter && stand.phase === "legen")));
-  $("#m-qr").textContent = stand.offline ? "Code für die Handys zeigen" : "Handy verbinden";
-  $("#m-qr").hidden = $("#m-neu").hidden = $("#m-seiten").hidden = $("#m-sichern").hidden = $("#m-ueben").hidden = lobby;
+  $("#m-qr").textContent = stand.offline ? "Code zeigen" : "Handy verbinden";
+  $("#m-qr").hidden = $("#m-neu").hidden = $("#m-sichern").hidden = lobby;
   $("#m-beenden").hidden = stand.phase !== "legen";
+  $("#m-ueben").hidden = stand.phase !== "ende"; // mitten in der Partie wäre es ein Spickzettel, und die Handys verlören das iPad
   for (const id of ["#m-strafe", "#m-drehen"]) $(id).hidden = allein;
   for (const s of document.querySelectorAll("[data-einstellung]")) s.checked = stand.einstellungen[s.dataset.einstellung];
 }
@@ -560,8 +606,8 @@ function zeichnen() {
 function bedienungAnschliessen() {
   beiTun($("#ablage"), tun => {
     if (tun === "menue") menueOeffnen();
-    if (tun === "lobby") zurLobby();
-    if (tun === "revanche") { neigung.wiederErlauben(); neuePartie(); }
+    if (tun === "lobby") zurLobby({ mitgehen: true });
+    if (tun === "revanche") { kippenErlauben(); neuePartie(); }
     if (["tauschen", "passen", "anzweifeln", "zurueckziehen"].includes(tun)) amIpad(tun);
     if ((tun === "gilt" || tun === "giltNicht") && Date.now() >= urteilAb) vomIpad("urteil", { gueltig: tun === "gilt" });
   });
@@ -581,34 +627,28 @@ function bedienungAnschliessen() {
 
   const menue = $("#menue");
   $("#menue-zu").onclick = () => menue.close();
+  menue.addEventListener("click", e => {
+    const r = menue.getBoundingClientRect();
+    if (e.target === menue && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) menue.close();
+  });
   $("#lobby-menue").onclick = menueOeffnen;
-  $("#lobby-starten").onclick = () => { neigung.wiederErlauben(); vomIpad("starten"); };
-  $("#lobby-allein").onclick = () => { neigung.wiederErlauben(); vomIpad("alleinStarten"); };
-  $("#lobby-offline").onclick = offlineStarten;
+  beiTun($("#lobby-knoepfe"), async tun => {
+    if (tun === "starten" && verbunden(0) && verbunden(1)) { kippenErlauben(); vomIpad("starten"); }
+    if (tun === "allein") alleinSpielen();
+    if (tun === "offline") offlineStarten();
+    if (tun === "ueben") location.hash = "#ueben";
+    if (tun === "brett") { qrOffen = false; zeichnen(); }
+    if (tun === "andere" && (stand.phase === "ende" || await fragen("Neue Partie mit anderen?", "Die laufende geht verloren.",
+      [["ja", "Zur Lobby", "haupt"], ["nein", "Abbrechen"]]) === "ja")) zurLobby();
+  });
   beiTun($("#codeseite"), tun => {
     if (tun === "gescannt") { codeOffen = false; if (stand.offline.faellig) vomIpad("gescannt"); else zeichnen(); }
     if (tun === "spaeter") { codeOffen = false; codeSpaeter = true; zeichnen(); }
     if (tun === "anzweifeln") amIpad(tun);
   });
-  $("#lobby-ueben").onclick = () => { location.hash = "#ueben"; };
-  $("#m-ueben").onclick = async () => {
-    menue.close();
-    if (stand.phase !== "ende" && await fragen("Partie unterbrechen?", "Sie bleibt gespeichert. Nach dem Üben geht es hier weiter.",
-      [["ja", "Allein üben", "haupt"], ["nein", "Weiterspielen"]]) !== "ja") return;
-    location.hash = "#ueben";
-  };
-  for (const id of ["#lobby-bewegung", "#m-bewegung"]) neigung.erlaubnisKnopf($(id));
-  $("#lobby-schliessen").onclick = () => { qrOffen = false; zeichnen(); };
-  $("#lobby-andere").onclick = async () => {
-    if (stand.phase !== "ende" && await fragen("Neue Partie mit anderen?", "Die laufende geht verloren.",
-      [["ja", "Zur Lobby", "haupt"], ["nein", "Abbrechen"]]) !== "ja") return;
-    zurLobby();
-  };
+  $("#m-ueben").onclick = () => { menue.close(); location.hash = "#ueben"; };
   $("#lobby-teilen").onclick = linkTeilen;
   beiTun($("#lobby-plaetze"), i => vomIpad("platzFreigeben", { person: Number(i) }));
-  for (const id of ["#lobby-seiten", "#m-seiten"]) {
-    $(id).onclick = () => { menue.close(); vomIpad("einstellen", { name: "seitenTauschen", wert: !stand.einstellungen.seitenTauschen }); };
-  }
 
   $("#m-qr").onclick = () => { menue.close(); if (stand.offline) codeOffen = true; else qrOffen = true; zeichnen(); };
   $("#m-sichern").onclick = () => { menue.close(); dateiSichern(); };
@@ -619,11 +659,12 @@ function bedienungAnschliessen() {
     const wahl = await fragen("Partie beenden?", spieltAllein(stand) ? "Danach geht es zurück in die Lobby." : "Die übrigen Steine werden abgezogen.",
       [["ja", "Beenden", "haupt"], ["nein", "Weiterspielen"]]);
     if (wahl !== "ja") return;
-    if (spieltAllein(stand)) zurLobby(); else vomIpad("beenden");
+    if (spieltAllein(stand)) zurLobby({ mitgehen: true }); else vomIpad("beenden");
   };
   menue.addEventListener("change", e => {
     const name = e.target.dataset.einstellung;
     if (name) vomIpad("einstellen", { name, wert: e.target.checked });
+    if (name === "locker" && e.target.checked) neigung.erlauben(); // ausdrücklich gewollt, also auch nach einem früheren Nein
   });
   $("#m-technik").addEventListener("toggle", protokollZeigen);
   $("#protokoll-leeren").onclick = () => { schreiben("protokoll", []); protokollZeigen(); };
@@ -641,10 +682,13 @@ function menueOeffnen() {
   $("#menue").showModal();
 }
 
-// Leere Lobby im selben Raum: Verbundene Handys bleiben dran und werden neu nach dem Namen gefragt.
-function zurLobby() {
-  const { raum, vermittlerToken, einstellungen } = stand;
+// Lobby im selben Raum, verbundene Handys bleiben dran. mitgehen: Alle behalten Platz und Namen.
+// Sonst sind die Plätze leer, und die Handys fragen neu nach dem Namen.
+function zurLobby({ mitgehen = false } = {}) {
+  const { raum, vermittlerToken, einstellungen, spieler, offline } = stand;
   const neu = neuerStand({ raum, vermittlerToken, einstellungen });
+  if (mitgehen && !offline) neu.spieler = (spieltAllein(stand) ? spieler.slice(0, 1) : spieler).map(({ token, name }) => ({ token, name, steine: [], punkte: 0 }));
+  alleinWartet = false;
   buehne.abbrechen();
   auftritt = null;
   beutel.loslassen(neu.beutel.length);
@@ -658,7 +702,8 @@ const neuePartie = () => vomIpad("neuePartie", stand.offline ? { kennung: neueKe
 async function offlineStarten() {
   const namen = await eingabe.namenFragen(lesen("offlinenamen") ?? []);
   if (!namen) return;
-  neigung.wiederErlauben();
+  alleinWartet = false;
+  kippenErlauben();
   if (vomIpad("offlineStarten", { namen, kennung: neueKennung() })) schreiben("offlinenamen", stand.spieler.map(p => p.name));
 }
 

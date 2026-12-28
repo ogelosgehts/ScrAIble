@@ -11,7 +11,7 @@ import { neueFassungHolen } from "./fassung.js";
 import { handyseite, einladung, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
-  steineText, punkteText, aufzaehlen, ruhig, schief, ticken, tastfeld, otterBild
+  steineText, punkteText, aufzaehlen, ruhig, schief, ticken, tastfeld, otterBild, imWasser
 } from "./hilfen.js";
 import { schuettbeutel } from "./beutel.js";
 import { zuletztMerken } from "./wege.js";
@@ -26,6 +26,8 @@ const HINWEIS_NACH = 10000;
 let antrieb = null;         // null: Das iPad hält die Partie
 let netz, raum, stand = null, verbunden = false, ansicht = "verbinden";
 let getrenntSeit = Date.now(), grund = null, hinweisZeit = null;
+let namensfrage = {};       // die letzte Nachricht nameFehlt, samt Text dazu
+let blattOtter = null;      // schwimmt unter einem Blatt vom Antrieb
 let auswahl = null;         // Set beim Tauschen, sonst null
 let ziehen = null;          // laufendes Verschieben
 let wartet = false, wartetEnde = null;
@@ -100,6 +102,7 @@ function empfangen(n) {
   if (n.typ === "blatt") {
     zudecken();
     ansicht = "blatt";
+    blattOtter = n.otter ?? null;
     einsetzen($("#bank-blatt"), ...n.inhalt);
     return zeichnen();
   }
@@ -107,6 +110,10 @@ function empfangen(n) {
     stand = null;
     if (ansicht !== "name") $("#name-feld").value = lesen("name") ?? "";
     ansicht = "name";
+    namensfrage = n;
+    $("#name-text").textContent = n.text ?? "";
+    $("#name-text").hidden = !n.text;
+    $("#name-knopf").textContent = n.knopf ?? "Mitspielen";
   } else if (n.typ === "werBistDu") {
     stand = null;
     ansicht = "wer";
@@ -182,18 +189,22 @@ function zeichnen() {
   $("#bank").classList.toggle("dran", sicht === "spiel" && verbunden && stand.duBistDran && !stand.verdeckt && stand.phase === "legen");
 
   const lange = !verbunden && Date.now() - getrenntSeit >= HINWEIS_NACH;
+  // Allein winkt der Otter, zu zweit halten sie sich an der Pfote. Dasselbe zeigt das iPad.
+  const otter = sicht === "blatt" ? blattOtter : { verbinden: "tang", name: "winkt", wer: "winkt", warten: stand?.andere?.verbunden ? "paar" : "winkt" }[sicht];
+  $("#bank-see").hidden = !otter;
+  $("#bank-see").classList.toggle("spaet", sicht === "verbinden");
+  if (otter) imWasser($("#see-otter"), otter);
   if (sicht === "verbinden") {
     $("#verbinden-titel").textContent = lange ? "Keine Verbindung zum iPad" : "Verbinde mit dem iPad …";
     $("#verbinden-text").textContent = lange ? rat() : "";
+    $("#verbinden-text").hidden = !lange;
     $("#verbinden-knoepfe").hidden = !lange;
   }
   if (sicht === "warten" && stand) {
-    // Allein schläft der Otter, zu zweit halten sie sich an der Pfote.
-    einsetzen($("#warten-otter"), otterBild(stand.andere ? "paar" : "tang", stand.andere ? "zuzweit" : ""));
     $("#warten-titel").textContent = `Hallo ${stand.name}`;
-    $("#warten-text").textContent = stand.andere
+    $("#warten-text").textContent = stand.andere?.verbunden
       ? `${stand.andere.name} ist auch da. Startet die Partie auf dem iPad.`
-      : "Jetzt fehlt noch das zweite Handy. Oder tippe auf dem iPad auf „Allein spielen“.";
+      : `${stand.andere ? `Jetzt fehlt noch ${stand.andere.name}.` : "Jetzt fehlt noch das zweite Handy."} Oder tippe auf dem iPad auf „Allein spielen“.`;
   }
   if (sicht === "spiel" && stand) spielZeichnen(lange);
 }
@@ -207,7 +218,9 @@ function rat() {
 export const knopf = (tun, text, { klasse = "", aus = false } = {}) =>
   el("button", { type: "button", "data-tun": tun, klasse, disabled: aus || !verbunden || wartet }, text, tastfeld());
 const luft = () => el("span", {});
-const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Allein üben"); // geht auch ohne Verbindung
+// Diese beiden gehen auch ohne Verbindung.
+const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Üben");
+const startKnopf = () => el("button", { type: "button", "data-tun": "start" }, "Zum Start");
 
 // Ein Wort als Reihe kleiner Steine. Passt sich in der Größe an die Länge an.
 export const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`, role: "img", "aria-label": w.wort, style: `--anzahl:${w.steine.length}` },
@@ -235,16 +248,16 @@ function spielZeichnen(lange) {
   let neben = [knopf("mischen", "Mischen"), luft(), luft()], haupt = null;
 
   if (!verbunden) {
-    if (lange) lage.push(otterBild("tang", "treibt"));
+    if (lange) lage.push(otterBild("tang", "doest"));
     titel("Verbinde neu …");
     if (lange) satz(rat());
-    if (lange) lage.push(el("button", { type: "button", "data-tun": "neuScannen" }, "Neu scannen"));
-    if (lange) haupt = uebenKnopf();
+    if (lange) neben = [uebenKnopf(), startKnopf()];
+    if (lange) haupt = el("button", { type: "button", klasse: "haupt", "data-tun": "neuScannen" }, "Neu scannen");
   } else if (auswahl) {
     const n = auswahl.size;
     titel("Welche Steine tauschen?");
     satz(`Danach ist ${andere} dran.`);
-    neben = [knopf("tauschen-nein", "Abbrechen"), knopf("tauschen-alle", n === s.steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")];
+    neben = [knopf("tauschen-nein", "Zurück"), knopf("tauschen-alle", n === s.steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")];
     haupt = knopf("tauschen-ja", n ? `${steineText(n)} tauschen` : "Tauschen", { klasse: "haupt", aus: !n });
   } else if (legen) {
     if (s.allein) titel(s.zugNr === 1 ? `${s.name} fängt an` : `${s.name} ist dran`);
@@ -274,10 +287,12 @@ function spielZeichnen(lange) {
     if (s.duBistDran) haupt = knopf("zweifelZurueckziehen", "Doch nicht anzweifeln");
   } else if (s.phase === "ende") {
     const { ich, andere: gegner } = s.punkte;
+    lage.push(otterBild(s.allein || ich > gegner ? "jubelt" : ich === gegner ? "paar" : "klatscht", "feiert"));
     if (s.allein && ich !== gegner) titel(`${ich > gegner ? s.name : andere} gewinnt`);
     else titel(ich === gegner ? "Unentschieden" : ich > gegner ? "Gewonnen" : "Gut gespielt");
     if (s.anzweifelbar) letzterZug();
-    haupt = uebenKnopf();
+    satz(s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad.");
+    neben = [uebenKnopf(), startKnopf()];
   }
 
   function gilt() { return z.woerter.length === 1 ? `${z.woerter[0].wort} gilt` : "Alle Wörter gelten"; }
@@ -302,7 +317,7 @@ function spielZeichnen(lange) {
   }
 
   einsetzen($("#spiel-lage"), ...lage);
-  einsetzen($("#spiel-neben"), ...(s.phase === "ende" ? [] : neben));
+  einsetzen($("#spiel-neben"), ...neben);
   einsetzen($("#spiel-haupt"), haupt);
   reiheZeichnen();
 }
@@ -791,14 +806,16 @@ function reiheAnschliessen() {
 function anschliessen() {
   reiheAnschliessen();
   neigung.lauschen({ ab: SCHUETTELN_AB, ziehen: rutschenLassen, stoss: schuetteln });
-  neigung.erlaubnisKnopf($("#warten-bewegung"));
+  // Wer die Bewegung früher erlaubt hat, dessen Handy verbindet sich von allein und kommt nie an „Mitspielen“ vorbei.
+  $("#bank-spiel").addEventListener("click", () => { if (stand?.locker) neigung.wiederErlauben(); });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !verbunden) { getrenntSeit = Date.now(); hinweisPlanen(); zeichnen(); }
   });
 
   for (const zone of ["#spiel-lage", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
     if (antrieb?.tun(tun)) return;
-    if (tun === "neuScannen") { location.hash = "#start"; return; }
+    if (tun === "neuScannen") { location.hash = "#scannen"; return; }
+    if (tun === "start") { location.hash = "#start"; return; }
     if (tun === "ueben") { location.hash = "#ueben"; return; }
     if (tun === "mischen") return durchmischen();
     if (tun === "tauschen") {
@@ -848,6 +865,7 @@ function anschliessen() {
     const name = $("#name-feld").value.trim();
     if (!name) return;
     schreiben("name", name);
+    if (namensfrage.locker) neigung.vonAlleinFragen(); // nur hier steht sicher ein Fingertipp dahinter
     if (!netz.senden({ typ: "beitreten", geraet: geraet(), name })) melden("Gerade keine Verbindung. Tippe gleich noch mal.");
     $("#name-feld").blur();
   });
@@ -857,6 +875,7 @@ function anschliessen() {
   });
   $("#verbinden-nochmal").onclick = () => { getrenntSeit = Date.now(); netz.sofort(); };
   $("#ersetzt-hier").onclick = () => { ansicht = "verbinden"; getrenntSeit = Date.now(); verbinden(); };
-  $("#verbinden-scannen").onclick = () => { location.hash = "#start"; };
+  $("#verbinden-scannen").onclick = () => { location.hash = "#scannen"; };
   for (const k of document.querySelectorAll("#bank [data-ueben]")) k.onclick = () => { location.hash = "#ueben"; };
+  for (const k of document.querySelectorAll("#bank [data-start]")) k.onclick = () => { location.hash = "#start"; };
 }

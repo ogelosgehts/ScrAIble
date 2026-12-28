@@ -402,6 +402,14 @@ test("Allein", "Startet nur mit genau einem Handy, der zweite Name passt immer",
   gleich(p.pruefeStand(s), null);
 });
 
+test("Allein", "Ein Handy kann allein anfangen, obwohl der andere Platz noch belegt ist", () => {
+  let lobby = p.neuerStand({ raum: "test", vermittlerToken: "test" });
+  for (const [geraet, name] of [["a", "Anna"], ["b", "Ben"]]) lobby = p.ausfuehren(lobby, { typ: "beitreten", wer: "ipad", geraet, name }).stand;
+  gleich(p.ausfuehren(lobby, { typ: "alleinStarten", wer: "ipad" }).ok, false, "ohne Angabe bleibt offen, wer gemeint ist");
+  const s = p.ausfuehren(lobby, { typ: "alleinStarten", wer: "ipad", person: 1 }).stand;
+  gleich([s.spieler.map(x => x.name), p.spieltAllein(s), p.sitzVon(s, "a"), s.phase], [["Ben", "Ben 2"], true, -1, "legen"]);
+});
+
 test("Allein", "Das Handy zeigt immer die Seite, die handeln kann", () => {
   let s = allein();
   for (let i = 0; i < 3; i++) {

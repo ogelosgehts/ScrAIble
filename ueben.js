@@ -1,4 +1,4 @@
-// Allein üben, auf dem Handy oder dem iPad: ohne Verbindung, ohne gespeicherte Daten. Zwei Türen, Züge und kurze Wörter.
+// Üben, auf dem Handy oder dem iPad: ohne Verbindung, ohne gespeicherte Daten. Zwei Türen, Züge und kurze Wörter.
 // Adressen: #ueben, #ueben-zuege, #ueben-woerter, #ueben-tafel und #zug-1 bis #zug-76.
 
 import { AUFGABEN } from "./daten/aufgaben.js";
@@ -60,7 +60,7 @@ const gehe = ziel => { location.hash = ziel; };
 function tuerenZeigen() {
   const tuer = (name, text, ziel) => knopf(el("span", {}, el("b", {}, name), el("small", {}, text)), () => gehe(ziel), { klasse: "haupt u-tuer" });
   $("#ueben").replaceChildren(el("div", { klasse: "blatt" },
-    el("div", { klasse: "u-begruessung" }, el("h1", {}, "Allein üben"), otterBild("lupe")),
+    el("div", { klasse: "u-begruessung" }, el("h1", {}, "Üben"), otterBild("lupe")),
     el("div", { klasse: "stapel" },
       tuer("Züge", "Ein Brett, sieben Steine: Was legst du?", "#ueben-zuege"),
       tuer("Kurze Wörter", "78 Zweier, fünf Arten zu fragen", "#ueben-woerter")),

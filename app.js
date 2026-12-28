@@ -1,5 +1,6 @@
 // Entscheidet die Rolle: Mit Raumnummer in der Adresse ist die Seite ein Bänkchen, ohne ist sie das Brett.
 // Auf einem Handy ohne Raumnummer (zum Beispiel als App geöffnet) geht es zur letzten Partie oder zum Start.
+// #start zeigt immer den Start, #scannen öffnet dort gleich die Kamera.
 // #ueben und #zug-23 führen zu den Übungen, #netz=… ist eine Einladung zu einer Partie übers Internet.
 
 import { $, istKlein, wachHalten } from "./hilfen.js";
@@ -32,7 +33,7 @@ else if (!window.Peer) unvollstaendig("Wortotter");
 else if (einladung) bankStarten(einladung);
 else if (hash === "#brett" || !istKlein) brettStarten();
 else {
-  const letzte = hash !== "#start" && zuletztGespielt();
+  const letzte = !["#start", "#scannen"].includes(hash) && zuletztGespielt();
   if (letzte) hingehen(letzte).catch(() => unvollstaendig("Wortotter"));
-  else startseite();
+  else startseite({ gleichScannen: hash === "#scannen" });
 }

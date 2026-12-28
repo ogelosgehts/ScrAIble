@@ -10,9 +10,9 @@ Wortlegespiel für zwei, notfalls auch für eine Person. Am schönsten am selben
 | **zusammen, nur Handys** | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [zwei Handys mit Codes](#zwei-handys-ohne-internet) |
 | **getrennt** | [Jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | geht nicht |
 
-Alle Wege stehen auf der Startseite, „Ohne Internet spielen“ steht auf dem iPad. Die Regeln sind überall gleich, jede Partie merkt sich das Gerät. Auf dem Handy steht sie dann unter „Weiterspielen“.
+Alle Wege stehen auf der Startseite vom Handy. Ohne Internet am iPad geht es in dessen Lobby los. Die Regeln sind überall gleich, jede Partie merkt sich das Gerät. Auf dem Handy steht sie dann unter „Weiterspielen“.
 
-**Ohne Internet braucht es etwas Vorbereitung:** Öffnet Wortotter vorher auf jedem Gerät einmal mit Internet, und zwar dort, wo ihr später spielt. Die App vom Home-Bildschirm und Safari teilen sich keinen Speicher. Steht unten auf der Startseite „Bereit für unterwegs“ (auf dem iPad in der Lobby), liegt alles im Gerät. Danach startet Wortotter auch im Flugmodus.
+**Ohne Internet braucht es etwas Vorbereitung:** Öffnet Wortotter vorher auf jedem Gerät einmal mit Internet, und zwar dort, wo ihr später spielt. Die App vom Home-Bildschirm und Safari teilen sich keinen Speicher. Steht unten auf der Startseite „Bereit für unterwegs“ (auf dem iPad im Menü), liegt alles im Gerät. Danach startet Wortotter auch im Flugmodus.
 
 **Neue Fassungen** kommen von selbst, sobald Internet da ist. Sie laden im Hintergrund und gelten ab dem nächsten Öffnen, immer ganz oder gar nicht. Eine laufende Partie bleibt dabei erhalten.
 
@@ -26,7 +26,7 @@ Alle Wege stehen auf der Startseite, „Ohne Internet spielen“ steht auf dem i
 
 **Live-Kamera gesperrt?** „Code fotografieren“ nutzt die normale Kamera und braucht keine Freigabe. Für den Live-Scan: Einstellungen → Apps → Safari → Kamera auf „Fragen“, dann Wortotter ganz schließen und neu öffnen.
 
-**iPad hinlegen:** Hochkant liegt der Punktezettel unter dem Brett, quer daneben. Es gibt einen Zettel für beide, er steht immer aufrecht. Wer sich quer gegenübersitzt, kann im Menü einschalten, dass sich das Brett zur Person am Zug dreht.
+**iPad hinlegen:** Hochkant liegt der Punktezettel unter dem Brett, quer daneben. Es gibt einen Zettel für beide, er steht immer aufrecht. Im Menü lassen sich die Namen links und rechts tauschen. Wer sich quer gegenübersitzt, kann dort auch einschalten, dass sich das Brett zur Person am Zug dreht.
 
 **Steine legen** geht auf zwei Arten, ohne umzuschalten:
 
@@ -37,17 +37,17 @@ Alle Wege stehen auf der Startseite, „Ohne Internet spielen“ steht auf dem i
 
 **Anzweifeln:** Ein gelegtes Wort zählt sofort. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der erste eigene Stein liegt. Wer selbst legt, hat das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
 
-**Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis: „Steine aufs Kippen reagieren lassen“ antippen, in der Lobby oder im Menü. Wer es ruhiger mag, nimmt im Menü den Haken bei „Steine liegen locker und verrutschen“ weg.
+**Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine liegen locker und verrutschen“ aus und wieder ein.
 
-**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. In der Lobby bringt jedes verbundene Handy einen mit, zu zweit halten sie sich im Wasser an der Pfote. Er schläft auf dem Handy, solange noch jemand fehlt, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel und wird am Ende unter die höchste Punktzahl gekritzelt.
+**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und zu zweit halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
 
-**Allein spielen:** Ist niemand da, reicht ein Handy. Es verbindet sich wie immer, dann auf dem iPad „Allein spielen“ antippen. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die leere Lobby.
+**Allein spielen:** Ist niemand da, reicht ein Handy. Auf dem iPad „Allein spielen“ antippen und das Handy verbinden, in beliebiger Reihenfolge. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die Lobby, und das Handy bleibt verbunden.
 
 ## iPad ohne Internet
 
 Das iPad ist das Brett, die Handys halten die Steine. Verbunden sind sie nicht, sie scannen nur ab und zu einen Code.
 
-1. Auf dem iPad in der Lobby „Ohne Internet spielen“ antippen und beide Namen eingeben.
+1. Auf dem iPad in der Lobby „Ohne Internet“ antippen und beide Namen eingeben.
 2. Beide Handys tippen auf „QR-Code scannen“, lesen denselben Code vom iPad und wählen ihren Namen.
 3. Wer dran ist, schiebt das Wort auf dem Handy nach oben (antippen genügt), tippt auf dem iPad auf das Startfeld und gibt das Wort dort ein. Buchstaben, die schon liegen, überspringt das iPad. Noch ein Tipp aufs Feld dreht den Pfeil. Dann „Legen“.
 4. Auf dem Handy „gelegt“ antippen, und die neuen Steine kommen. Dafür braucht es keinen Code: Beide Geräte kennen den Beutel und ziehen dasselbe.
@@ -76,9 +76,9 @@ Dieser Weg erscheint erst auf der Startseite, wenn der [Briefkasten eingerichtet
 
 Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das andere Handy scannt ihn. Eine Person startet mit „Zwei Handys ohne Internet“, die andere tippt auf „QR-Code scannen“. Alte Codes und Codes aus einer anderen Partie weist die App zurück. Ist der Code schon weg, steht er im Menü unter „Letzten Code zeigen“.
 
-## Allein üben
+## Üben
 
-„Allein üben“ braucht nur ein Gerät und keine Verbindung. Auf dem iPad steht es in der Lobby, während einer Partie im Menü. Auf dem Handy steht es auf der Startseite, beim Verbinden, beim Warten und nach dem Ende der Partie.
+„Üben“ braucht nur ein Gerät und keine Verbindung. Auf dem iPad steht es in der Lobby und nach dem Ende der Partie im Menü. Auf dem Handy steht es auf der Startseite, beim Verbinden, beim Warten und nach dem Ende der Partie.
 
 **Züge:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was legst du?“. Feld antippen (erneut: Pfeil dreht), dann die Steine. „Tipp“ hilft in drei Schritten, zuletzt mit der Lösung. Danach stehen der eigene Zug, die Lösung und oft auch der teuerste Zug nebeneinander, mit einer Begründung. Oft ist der teuerste Zug nicht der beste. Der „Zug des Tages“ ist für alle derselbe und lässt sich teilen, ohne die Lösung zu verraten.
 
@@ -108,7 +108,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js`, `start.js` | Handy: Bänkchen, Startseite |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
-| `ueben.js`, `ueben.css` | Allein üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`), Tafel, Stand mitnehmen |
+| `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`), Tafel, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `uebteile.js` | Oberfläche für einen Turnierzug und für die fünf Übungen, gemeinsame Teile |
 | `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
@@ -117,7 +117,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `zuege-suchen.js` sucht neue Stellungen |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
-| `bilder/` | Holz, Papier und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py` |
+| `bilder/` | Papier, Pappe und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py`. Die Hölzer sind mit einem Bildmodell erzeugt und nahtlos gemacht: `tisch` Eiche, `birke` heller Tisch, `nuss` Rahmen und Bänkchen, `stein` Ahorn |
 | `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt. Der gekritzelte Otter steht als Striche in `zettel.js` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
 
