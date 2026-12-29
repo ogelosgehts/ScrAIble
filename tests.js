@@ -1079,6 +1079,7 @@ test("Übungszüge", "die Lösung ist der teuerste Zug, außer wo weniger mehr i
     gleich(Math.max(...Object.values(m.werte)), m.werte[schluessel(loesung)], "bester Endstand");
   }
   gleich(m.max === m.p, !m.gier && !m.teuer);
+  gleich((m.gier ?? m.teuer ?? m).p, m.max, "Punkte des teuersten Zugs");
 }));
 test("Übungszüge", "Lösung zählt, teuerster Zug bei „Weniger ist mehr“ und Endspiel nicht", () => jeAufgabe((m, loesung) => {
   gleich(urteil(m, loesung), { art: "genau", genau: true, gut: true, kopf: "Gefunden" });

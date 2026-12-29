@@ -448,6 +448,7 @@ MERCI|französisch für danke
 MERK|Befehlsform von merken|merken
 MERKT|er-Form von merken|merken
 MET|Wein aus Honig
+METT|gewürztes rohes Hackfleisch vom Schwein
 MEUTE|Hunderudel für die Jagd, wilde Gruppe
 MIES|schlecht, gemein
 MIETE|Preis fürs Wohnen
@@ -550,6 +551,7 @@ PERFEKTES|gebeugte Form von perfekt|perfekt
 PEST|Seuche, die im Mittelalter Millionen tötete
 PETIT|Schriftgröße von acht Punkt
 PETZE|Kind, das andere verrät
+PETZET|alte Form von petzen: ihr petzet|petzen
 PFERDES|Pferd im zweiten Fall: des Pferdes|Pferd
 PIKE|langer Spieß. „Von der Pike auf“: von Grund auf
 PIN|Anstecknadel, getroffener Kegel beim Bowling. Auch die Geheimnummer
