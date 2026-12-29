@@ -20,6 +20,8 @@ import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen } from "./rechnen.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
 import { MOMENTE, sagen, momentVon, mitnehmen, schlusssatz } from "./otterbot.js";
+import { GEPRUEFT } from "./werkzeug/geprueft.js";
+import { woerterDerApp, falscheDerApp, bedeutungenDerApp, abdruck, buchLesen, klingtNachName, WORTDATEIEN } from "./werkzeug/woerter.js";
 import { ZUEGE as ENTWURF } from "./entwuerfe/nachlese/beispiel.js";
 
 const faelle = [];
@@ -1454,6 +1456,27 @@ test("Nachschlagen", "jedes Wort auf den Brettern und in den Lösungen hat eine 
   gleich([...noetig].filter(w => !ZWEIER[w] && !BEDEUTUNGEN[w]?.[0]), [], "ohne Bedeutung");
   gleich(Object.keys(BEDEUTUNGEN).filter(w => !noetig.has(w) || ZWEIER[w]), [], "überflüssig");
 });
+
+// ---------- Wortprüfung ----------
+
+// Nachgesehen wird mit werkzeug/woerter-pruefen.js, das braucht Internet. Hier zählt nur, was davon im Prüfbuch steht.
+const BUCH = buchLesen(GEPRUEFT), APPWOERTER = woerterDerApp(GRAPH), ERST_PRUEFEN = "Bitte node werkzeug/woerter-pruefen.js ausführen:";
+test("Wortprüfung", "alle Wörter der Übungen gelten laut Turnier-Checker", () => {
+  gleich([...APPWOERTER].filter(([w]) => BUCH.get(w)?.gilt === "nein").map(([w, wo]) => `${w} (${wo})`), [], "ungültig");
+  gleich([...APPWOERTER].filter(([w]) => BUCH.get(w)?.gilt !== "ja").map(([w, wo]) => `${w} (${wo})`), [], ERST_PRUEFEN);
+});
+test("Wortprüfung", "was die Übungen als falsch zeigen, gilt wirklich nicht", () => {
+  gleich(falscheDerApp().filter(w => BUCH.get(w)?.gilt === "ja"), [], "gilt doch");
+  gleich(falscheDerApp().filter(w => BUCH.get(w)?.gilt !== "nein"), [], ERST_PRUEFEN);
+});
+test("Wortprüfung", "jede Bedeutung ist verglichen und seitdem unverändert", () =>
+  gleich([...bedeutungenDerApp()].filter(([w, sinn]) => BUCH.get(w)?.sinn !== abdruck(sinn)).map(([w]) => w), [], ERST_PRUEFEN));
+test("Wortprüfung", "keine Bedeutung erklärt nur einen Namen", () => {
+  gleich([...bedeutungenDerApp()].filter(([, [sinn]]) => klingtNachName(sinn)).map(([w, [sinn]]) => `${w}: ${sinn}`), []);
+  gleich(["männlicher Vorname", "Automarke aus Ingolstadt", "Hauptstadt von Italien. Auch ein Mann", "Land in Europa. Mehrzahl von Pole"].map(klingtNachName), [true, true, true, true]);
+  gleich(["er-Form von kuren: eine Kur machen. Der Vorname zählt nicht", "Auto dieser Marke. Gilt, weil es eine Mehrzahl hat: zwei Audis", "Staat. Oder fester Boden"].map(klingtNachName), [false, false, false]);
+});
+
 test("Nachschlagen", "findet beide Wörter durch ein Feld", () => {
   const steine = new Map([..."WON"].map((b, i) => [r.feldName(12 + i, 0), b]));
   steine.set(r.feldName(13, 1), "h");
@@ -1637,6 +1660,9 @@ test("Zug des Tages", "der geteilte Text", () => {
 
 if (typeof document === "undefined") {
   const { dateienAufDerPlatte, dateienInDerListe } = await import("./werkzeug/fassung.js");
+  const { readdirSync } = await import("node:fs");
+  test("Wortprüfung", "kennt jede Datei in daten/", () =>
+    gleich(readdirSync(new URL("daten/", import.meta.url)).filter(n => !WORTDATEIEN.includes(n)), [], "Neue Wörter bitte in woerterDerApp() in werkzeug/woerter.js aufnehmen:"));
   test("Fassung", "sw.js kennt jede Datei der App in ihrem jetzigen Stand", () => {
     const da = dateienAufDerPlatte(), liste = dateienInDerListe(), alle = [...new Set([...Object.keys(da), ...Object.keys(liste)])];
     const falsch = alle.filter(n => da[n] !== liste[n]).map(n => !liste[n] ? `${n} fehlt in der Liste` : !da[n] ? `${n} gibt es nicht mehr` : `${n} ist geändert`);

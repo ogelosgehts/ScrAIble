@@ -55,7 +55,7 @@ const DATEIEN = {
   "buehne.js": "cf9e543200512d2b",
   "daten/aufgaben.js": "b63ddf1f0697a0e6",
   "daten/ausnahmen.js": "0afdbdfdf41c7b44",
-  "daten/bedeutungen.js": "715cff0965e4f0c4",
+  "daten/bedeutungen.js": "4e06229a58498919",
   "daten/bekannt.bin": "eae95404ae8219f1",
   "daten/lieblinge.js": "b61311e4547cb3c1",
   "daten/woerter.bin": "05647e0bcc58df05",

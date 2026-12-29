@@ -148,7 +148,7 @@ DUNG|Mist als Dünger
 DÜNN|Gegenteil von dick
 DÜRRE|lange Trockenheit
 DUSCHEN|sich mit Wasser abbrausen
-EASY|englisch für leicht, steckt in „Easy Rider“|Easy Rider
+EASY|umgangssprachlich: ganz leicht
 ECKE|Stelle, an der zwei Kanten sich treffen
 EGO|das Ich
 EHE|Bund zweier Menschen. Oder: bevor

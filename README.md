@@ -144,7 +144,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, und welche Züge zeigt der Otter? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
 | `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
-| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen |
+| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
 | `entwuerfe/nachlese/` | Entwurf der Nachlese, getrennt vom Spiel. Was wo eingebaut ist, steht dort in `LIESMICH.md` |
@@ -192,6 +192,12 @@ Der Wortgraph hat 589.877 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/ge
 **Namen gelten nicht**, also keine Vornamen, Städte, Länder oder Marken. Die Liste enthielt trotzdem Hunderte, sie stehen jetzt bei `NAMEN` in `daten/ausnahmen.js`. Es gelten die [offiziellen Regeln von Scrabble Deutschland](https://scrabble-info.de/orz-offizielle-regeln-zur-zulaessigkeit-von-woertern/) (I.5 und I.6): Ein Name zählt nur, wenn er noch etwas anderes bedeutet oder eine Mehrzahl hat. KURT gilt deshalb als Form von „kuren“ (er kurt), HANS nicht. Alle Wörter der Übungen sind einzeln im [Turnier-Checker](https://scrabble-info.de/wortlisten/turnier-checker/) nachgesehen (Dezember 2026), Wörter ab zehn Buchstaben kennt er nicht.
 
 Welche Wörter in der Nachlese als bekannt gelten, steht in `daten/bekannt.bin`. Abgeleitet aus [FrequencyWords](https://github.com/hermitdave/FrequencyWords) von Hermit Dave (Stand 2018): die 30.000 häufigsten Wörter, abgeglichen mit unserem Wortgraphen. Diese Datei steht wie die Quelle unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de).
+
+**Neue Wörter prüfen:** Alles, was Übungen und Rätsel zeigen, muss gelten und richtig erklärt sein. `tests.js` wird rot, bis das nachgesehen ist, auch nach einer geänderten Bedeutung.
+
+1. `node werkzeug/woerter-pruefen.js` fragt den Turnier-Checker und vergleicht unsere Bedeutungen mit dem [Wiktionary](https://de.wiktionary.org). Braucht Internet und fragt nur, was noch nicht im Prüfbuch steht.
+2. Beugungen wie „er-Form von kuren“ prüft es selbst. Die übrigen Bedeutungen stellt es nebeneinander, die muss jemand lesen. Was stimmt, bestätigt `node werkzeug/woerter-pruefen.js --stimmt FAN WUST`.
+3. Kommt eine neue Übung oder Wortliste dazu, gehört sie in `woerterDerApp()` in `werkzeug/woerter.js`. Für neue Dateien in `daten/` erinnert der Test daran.
 
 Neue Turnierzüge kommen in `daten/aufgaben.js` immer hinten an und bekommen einen Stichtag in `STAFFEL` (`uebstand.js`), sonst stimmen gespeicherte Stände und der Zug des Tages nicht mehr. Ihre Wörter brauchen eine Zeile in `daten/bedeutungen.js`, `tests.js` nennt die fehlenden. `zuege-suchen.js` liefert dafür Rohmaterial, Auswahl und Begründung bleiben Handarbeit.
 
