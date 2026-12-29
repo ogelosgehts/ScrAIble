@@ -39,3 +39,7 @@ export const bekannt = async wort => { await laden(); return fragen("bekannt", w
 
 // zeilen und bank wie in daten/aufgaben.js. Liefert die Liste aus zugliste() in zuggenerator.js.
 export const zuege = async (zeilen, bank) => { await laden(); return fragen("zuege", zeilen, bank); };
+
+// Was ging bei diesem Zug noch? Immer nur ein Zug auf einmal, damit die Nachlese schon anfangen kann.
+// zug: aus zuegeAus() in verlauf.js, vorwissen und Ergebnis: siehe rechnen.js
+export const nachlesen = async (zug, vorwissen) => { await laden(); return fragen("nachlesen", zug, vorwissen); };

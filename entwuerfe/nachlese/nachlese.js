@@ -8,7 +8,7 @@ import { rest } from "../../aufgabe.js";
 import { el, $, steinBild, schief, ruhig, punkteText, dudenAdresse } from "../../hilfen.js";
 import * as zettel from "../../zettel.js";
 import { striche } from "./buchstaben.js";
-import { LEER, brettDanach } from "./rechnen.js";
+import { LEER, brettDanach } from "../../verlauf.js";
 import { NAMEN, ZUEGE, STATIONEN } from "./beispiel.js";
 
 const SVG = "http://www.w3.org/2000/svg", BILDER = "entwuerfe/nachlese/bilder/", seite = $("#nachlese");

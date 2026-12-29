@@ -2,6 +2,7 @@
 
 import { entpacken, hat, zugliste } from "./zuggenerator.js";
 import { wortschatzLesen } from "./wortschatz.js";
+import { blickwinkel } from "./rechnen.js";
 
 async function holen(datei) {
   const antwort = await fetch(new URL(datei, import.meta.url));
@@ -18,7 +19,11 @@ const koennen = {
   async laden() { graph = await holen("daten/woerter.bin"); },
   gilt: wort => hat(graph, wort),
   bekannt: async wort => (await wortschatzHolen()).has(wort),
-  zuege: (zeilen, bank) => zugliste(graph, zeilen, bank)
+  zuege: (zeilen, bank) => zugliste(graph, zeilen, bank),
+  async nachlesen(zug, vorwissen) {
+    const wortschatz = await wortschatzHolen();
+    return blickwinkel(zug, zugliste(graph, zug.brett, zug.bank), { ...vorwissen, gilt: wort => hat(graph, wort), bekannt: wort => wortschatz.has(wort) });
+  }
 };
 
 self.onmessage = async ({ data: { nr, was, angaben } }) => {

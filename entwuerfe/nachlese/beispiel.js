@@ -1,4 +1,4 @@
-// Eine erfundene Partie, gerechnet mit rechnen.js. Nicht von Hand ändern.
+// Eine erfundene Partie, gerechnet mit den Regeln aus rechnen.js im Hauptordner. Nicht von Hand ändern.
 export const NAMEN = ["Ada", "Ben"];
 export const ZUEGE = [
   {"nr":0,"wer":0,"art":"gelegt","punkte":22,"bank":"IILREÖ_","gelegt":["E8L","F8Ö","G8w","H8E"],"andere":[{"art":"rot","wort":"ERDÖL","punkte":28,"gelegt":["H8E","I8R","J8d","K8Ö","L8L"],"woerter":["ERDÖL"],"merken":[]},{"art":"blau","wort":"ÖL","punkte":20,"gelegt":["H8Ö","I8L"],"woerter":["ÖL"],"merken":[]}],"hoechste":28},

@@ -12,11 +12,10 @@ Direkt anspringen: `#ende`, `#kurve`, `#zug-7` (Zugnummer ab 0), `#zug-7-muschel
 
 | Datei | Inhalt | Beim Einbau |
 |---|---|---|
-| `rechnen.js` | `blickwinkel()` sucht die anderen Züge, `stationen()` wählt sechs Stellen aus. Reine Funktionen | übernehmen, Beispielteil unten weglassen |
-| `lieblinge.js` | Wörter, die dem Otter gefallen. Alle stehen im Wortgraphen | nach `daten/` |
+| `rechnen.js`, `lieblinge.js` | Andere Züge suchen, sechs Stellen auswählen, Wörter, die dem Otter gefallen | eingebaut: `rechnen.js` und `daten/lieblinge.js` im Hauptordner |
 | `buchstaben.js` | Handschrift A bis Z, Ä, Ö, Ü als Striche, passend zu den Ziffern in `zettel.js` | übernehmen |
 | `nachlese.js`, `nachlese.css` | Oberfläche: Ende, Kurve, ein Zug, Schluss | Vorlage. Aufbau und Maße übernehmen, Texte und Daten kommen aus der Partie |
-| `beispiel.js` | erfundene Partie, 36 Züge, fertig gerechnet | bleibt hier |
+| `beispiel.js` | erfundene Partie, 36 Züge, fertig gerechnet | bleibt hier, `tests.js` prüft damit die Rechnung |
 | `bilder.py`, `vorlage.webp` | erzeugt die Bilder und stellt sie frei. Eine neue Haltung ist eine Zeile | bleibt hier |
 | `ansichten/` | Bildschirmfotos für die Tickets | bleibt hier |
 

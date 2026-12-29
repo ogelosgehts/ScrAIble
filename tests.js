@@ -17,6 +17,9 @@ import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as post from "./post.js";
 import * as v from "./verlauf.js";
+import { blickwinkel, vorwissen, stationen } from "./rechnen.js";
+import { LIEBLINGE } from "./daten/lieblinge.js";
+import { ZUEGE as ENTWURF } from "./entwuerfe/nachlese/beispiel.js";
 
 const faelle = [];
 const test = (gruppe, name, tun) => faelle.push({ gruppe, name, tun });
@@ -1188,6 +1191,84 @@ test("Wortschatz", "gehört zu genau diesem Wortgraphen", () => {
   ja(scheitert(() => wortschatzLesen(andererGraph, BEKANNT)), "anderer Wortgraph fällt nicht auf");
   ja(scheitert(() => wortschatzLesen(GRAPH, andereZahl)), "andere Zahl der Wörter fällt nicht auf");
   gleich([...wortschatzPacken(GRAPH, w => WORTSCHATZ.has(w))], [...BEKANNT]);
+});
+
+// ---------- Nachlese: Was ging noch? ----------
+
+// Die erfundene Partie aus dem Entwurf, so wie zuegeAus() sie liefert
+const BEISPIEL = v.zuegeAus(ENTWURF.map(({ wer, art, punkte, bank, gelegt }, i) => ({ zugNr: i + 1, wer, art, punkte, bank, gelegt })));
+const HEFT = { gilt: w => hat(GRAPH, w), bekannt: w => WORTSCHATZ.has(w) };
+// Ein Zug auf einem kleinen Brett, Punkte wie in der Partie. liegt und gelegt: ["H8A", ...]
+function zugAuf(liegt, bank, gelegt, mehr = {}) {
+  const brett = v.brettDanach(v.LEER, liegt), e = pruefen({ brett }, gelegt);
+  return { nr: 0, wer: 0, art: "gelegt", brett, bank, gelegt, punkte: e.punkte, beutel: 50, ...mehr };
+}
+const nachlesen = (zug, wissen = {}) => blickwinkel(zug, zugliste(GRAPH, zug.brett, zug.bank), { ...HEFT, ...wissen });
+const nurArt = (e, art) => e.andere.filter(z => z.art === art).map(z => [z.wort, z.punkte]);
+const wortAuf = (wort, feld) => [...wort].map((b, i) => String.fromCharCode(feld.charCodeAt(0) + i) + feld.slice(1) + b);
+
+test("Nachlese", "Rot: der teuerste mit anderem Wort, nur wenn er mehr bringt", () => {
+  gleich(nurArt(nachlesen(zugAuf([], "FISCHAU", wortAuf("AUF", "H8"))), "rot"), [["SCHAF", 32]]);
+  gleich(nurArt(nachlesen(zugAuf([], "FISCHAU", ["D8F", "E8I", "F8S", "G8C", "H8H"])), "rot"), [], "gleich viel ist nicht mehr");
+});
+test("Nachlese", "Blau: billiger als Rot, aber der Rest ist besser. Nicht bei leerem Beutel", () => {
+  const zug = zugAuf([], "IILREÖ_", ["E8L", "F8Ö", "G8w", "H8E"]), e = nachlesen(zug);
+  gleich([nurArt(e, "rot"), nurArt(e, "blau")], [[["ERDÖL", 28]], [["ÖL", 20]]]);
+  ja(e.gewinnAmRest >= 5, `nur ${e.gewinnAmRest}`);
+  gleich(nurArt(nachlesen({ ...zug, beutel: 0 }), "blau"), [], "Beutel leer");
+  gleich(nurArt(nachlesen(zugAuf([], "IILREÖ_", ["H8Ö", "I8L"])), "blau"), [], "schon selbst gelegt");
+});
+test("Nachlese", "Grün: dasselbe Wort an anderer Stelle", () => {
+  gleich(nurArt(nachlesen(zugAuf([], "FISCHAU", wortAuf("FISCH", "G8"))), "gruen"), [["FISCH", 32]]);
+  gleich(nurArt(nachlesen(zugAuf([], "FISCHAU", wortAuf("AUF", "H8"))), "gruen"), []);
+});
+test("Nachlese", "Muschel: das längste Lieblingswort, jedes nur einmal", () => {
+  const zug = zugAuf([], "FISCHAU", wortAuf("AUF", "H8"));
+  gleich(nurArt(nachlesen(zug), "muschel"), [["FISCH", 32]]);
+  gleich(nurArt(nachlesen(zug, { gehabt: ["FISCH"] }), "muschel"), []);
+  ja(nachlesen(zugAuf([], "TÜMPELX", wortAuf("LE", "H8"))).andere.some(z => z.wort === "TÜMPEL"), "selten, kennt aber jeder");
+  gleich([...LIEBLINGE.keys()].filter(w => !hat(GRAPH, w)), []);
+});
+test("Nachlese", "Nichts zu sagen", () => {
+  const e = nachlesen(zugAuf([], "AUTO", wortAuf("AUTO", "H8")));
+  gleich([e.andere, e.hoechste, e.wort, e.fremd], [[], 10, "AUTO", []]);
+  gleich(nachlesen(zugAuf([], "XXX", [], { art: "gepasst", punkte: 0 })).andere, []);
+});
+test("Nachlese", "Kein Zug doppelt, nur bekannte Wörter, Zweier mit Merkzettel", () => {
+  for (const { bank, gelegt, brett } of BEISPIEL) {
+    const e = nachlesen(zugAuf(brett.flatMap((zeile, y) => [...zeile].flatMap((b, x) => b === "." ? [] : [r.feldName(x, y) + b])), bank, gelegt));
+    const alle = [gelegt, ...e.andere.map(z => z.gelegt)].map(schluessel);
+    gleich(new Set(alle).size, alle.length);
+    ja(e.andere.length <= 3 && e.andere.every(z => z.woerter.every(w => HEFT.bekannt(w) || LIEBLINGE.has(w))), "unbekanntes Wort");
+    ja(e.andere.every(z => z.woerter.filter(w => UNGEWOHNT.includes(w)).join() === z.merken.join()), "Merkzettel fehlt");
+  }
+});
+test("Nachlese", "Getauscht, gepasst, abgelehnt und Wörter, die nicht im Heft stehen", () => {
+  const getauscht = nachlesen(zugAuf([], "IILREÖ_", [], { art: "getauscht", punkte: 0 }));
+  gleich([getauscht.wort, getauscht.punkte, getauscht.andere.map(z => z.art)], [null, 0, ["rot"]]);
+  const abgelehnt = zugAuf([], "FISCHAU", wortAuf("SCHAF", "H8"), { art: "abgelehnt", punkte: 0 }), wissen = vorwissen([abgelehnt], []);
+  gleich(wissen.verworfen, ["SCHAF"]);
+  gleich(nachlesen(abgelehnt, wissen).andere.filter(z => z.woerter.includes("SCHAF")), []);
+  gleich(nachlesen(zugAuf([], "FISCHAU", wortAuf("AUF", "H8")), wissen).andere.map(z => z.wort), ["SCHUF", "FISCH"], "auch in anderen Zügen nicht");
+  gleich(vorwissen([abgelehnt, { ...abgelehnt, art: "gelegt" }], []).verworfen, [], "später doch angenommen");
+  const fremd = nachlesen(zugAuf([], "FISCHAU", wortAuf("CHAU", "H8")));
+  gleich([fremd.wort, fremd.fremd], ["CHAU", ["CHAU"]]);
+  gleich(nachlesen(zugAuf(["H8E", "H9I", "G10D"], "SUNA___", ["H10A"])).wort, "EIA", "ein Stein, zwei Wörter: Das längere zählt");
+});
+test("Nachlese", "Die Beispielpartie hat dieselben sechs Stellen wie im Entwurf", () => {
+  const fertig = [];
+  for (const zug of BEISPIEL) fertig.push(nachlesen(zug, vorwissen(BEISPIEL, fertig)));
+  gleich(stationen(fertig).map(s => s.nr + 1), [1, 2, 8, 15, 17, 22]);
+  const muscheln = fertig.flatMap(e => nurArt(e, "muschel").map(([wort]) => wort));
+  gleich(new Set(muscheln).size, muscheln.length);
+});
+test("Nachlese", "Stellen: für beide höchstens drei, nie Tausch, Passen oder Abgelehntes", () => {
+  const eintrag = (nr, wer, art, punkte, rot) => ({ nr, wer, art, punkte, hoechste: Math.max(punkte, rot), gewinnAmRest: 0, andere: rot > punkte ? [{ art: "rot", wort: "X", punkte: rot }] : [] });
+  const viele = Array.from({ length: 30 }, (_, i) => eintrag(i, i % 2, i % 5 ? "gelegt" : ["getauscht", "gepasst", "abgelehnt"][i % 3], i % 5 ? 10 : 0, 20 + i)), wahl = stationen(viele);
+  gleich([0, 1].map(wer => wahl.filter(s => s.wer === wer).length), [3, 3]);
+  ja(wahl.every(s => viele[s.nr].art === "gelegt"));
+  gleich(stationen([]), []);
+  gleich(stationen([eintrag(0, 0, "gelegt", 5, 5), eintrag(1, 1, "gelegt", 14, 14)]), [{ nr: 1, wer: 1, art: "treffer" }]);
 });
 
 // Jeder gefundene Zug muss erlaubt sein, aus echten Wörtern bestehen und genau so viel zählen wie in der Partie.
