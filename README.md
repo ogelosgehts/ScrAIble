@@ -125,6 +125,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `zuege-suchen.js` sucht neue Stellungen |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
+| `entwuerfe/nachlese/` | Entwurf der Nachlese mit fertigen Bildern und Rechenvorlage, getrennt vom Spiel. Was wohin gehört, steht dort in `LIESMICH.md` |
 | `bilder/` | Papier, Pappe und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py`. Die Hölzer sind mit einem Bildmodell erzeugt und nahtlos gemacht: `tisch` Eiche, `birke` heller Tisch, `nuss` Rahmen und Bänkchen, `stein` Ahorn |
 | `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt. Der gekritzelte Otter steht als Striche in `zettel.js` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |

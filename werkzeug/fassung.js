@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const wurzel = fileURLToPath(new URL("../", import.meta.url));
 
 // Alles, was die App nie lädt. Was neu dazukommt, ist von selbst dabei.
-const OHNE = [/(^|\/)\./, /(^|\/)node_modules\//, /^werkzeug\//, /^briefkasten\//, /^experiment\.html$/, /^tests\.(js|html)$/, /^sw\.js$/, /\.(md|txt|py)$/];
+const OHNE = [/(^|\/)\./, /(^|\/)node_modules\//, /^werkzeug\//, /^briefkasten\//, /^entwuerfe\//, /^experiment\.html$/, /^tests\.(js|html)$/, /^sw\.js$/, /\.(md|txt|py)$/];
 
 export function dateienAufDerPlatte() {
   const namen = readdirSync(wurzel, { recursive: true, withFileTypes: true }).filter(e => e.isFile())
