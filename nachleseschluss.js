@@ -15,14 +15,14 @@ export function notiz(wort, davor = "") {
     el("a", { href: dudenAdresse(BEDEUTUNGEN[wort]?.[1] ?? wort), target: "_blank", rel: "noopener noreferrer", "aria-label": `${wort} im Duden nachschlagen` }, "Im Duden"));
 }
 
-export function schluss({ buch, gehe, schliessen, revanche }) {
+export function schluss({ buch, gehe, schliessen, zurueck, revanche }) {
   const { liebling, zettel } = mitnehmen(buch), { namen, stellen } = buch;
   const davor = z => z.sieben ? `Alle sieben Steine, ${punkteText(z.punkte)}.` : z.teuerster ? `${wessen(namen[z.wer])} teuerster Zug, ${punkteText(z.punkte)}.` : "";
   return {
     blatt: el("section", { klasse: "n-blatt n-ernte kommt" }, rede("muschel", null, schlusssatz(liebling), "weit"),
       el("div", { klasse: "n-notizen" }, ...zettel.map(z => notiz(z.wort, davor(z)))),
       el("div", { klasse: "n-unten" }, knopf("‹", () => gehe(stellen.length ? { nr: stellen.at(-1).nr } : { kurve: true }), "", { "aria-label": "Zurück" }),
-        knopf("Zettel", schliessen, revanche ? "" : "haupt"), revanche && knopf("Revanche", revanche, "haupt")),
+        knopf(zurueck, schliessen, revanche ? "" : "haupt"), revanche && knopf("Revanche", revanche, "haupt")),
       bild("spaene", "spaene"))
   };
 }

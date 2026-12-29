@@ -2,7 +2,7 @@
 
 import { lesen, schreiben } from "./hilfen.js";
 import { aktuell } from "./post.js";
-import { aufzuheben, partieLesen as zuegeLesen } from "./verlauf.js";
+import { aufzuheben, endstandVon, partieLesen as zuegeLesen } from "./verlauf.js";
 
 const PLATZ = { reihum: "hand.reihum", netz: "hand.netz", code: "hand.code", offline: "offline" };
 
@@ -10,12 +10,18 @@ export const partieLesen = weg => lesen(PLATZ[weg]);
 export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
 export const zuletztMerken = weg => schreiben("zuletzt", weg);
 
-// Die letzte beendete Partie, zum Nachlesen: { namen, verlauf, abrechnung }. Sie überlebt die Revanche, die nächste beendete ersetzt sie.
-export const letztePartie = () => { const partie = lesen("letztePartie"); return zuegeLesen(partie) ? partie : null; };
+// Die letzte beendete Partie, zum Nachlesen: { namen, verlauf, abrechnung, punkte }. Sie überlebt die Revanche, die nächste beendete ersetzt sie.
+export const letztePartie = () => mitPunkten(lesen("letztePartie"));
+export function mitPunkten(partie) {
+  const zuege = zuegeLesen(partie);
+  return zuege && { ...partie, punkte: endstandVon(zuege, partie.abrechnung) };
+}
 export const partieMerken = partie => { if (zuegeLesen(partie)) schreiben("letztePartie", partie); };
+// Liefert die Partie, wenn mit dieser Änderung eine fertig wurde, sonst null.
 export function aufheben(vorher, jetzt) {
-  const partie = jetzt && aufzuheben(vorher, jetzt);
+  const partie = jetzt ? aufzuheben(vorher, jetzt) : null;
   if (partie) partieMerken(partie);
+  return partie;
 }
 
 const gegen = (stand, ich) => ich === 0 || ich === 1 ? stand.spieler[1 - ich]?.name : stand.spieler.map(p => p.name).join(" und ");

@@ -485,6 +485,27 @@ test("Geheimhaltung", "Kein Smartphone erhält Steine der anderen Person oder au
   }
 });
 
+test("Geheimhaltung", "Die ganze Partie bekommt ein Handy erst nach dem Ende und erst, wenn das letzte Wort angenommen ist", () => {
+  const nachrichten = s => [0, 1].flatMap(ich => [p.fuerSmartphone(s, ich), v.nachleseFuerHandy(s)]).filter(Boolean);
+  const verraet = s => /"(bank|gelegt|verlauf)":/.test(JSON.stringify(nachrichten(s)));
+  let offen = null;
+  while (!offen) {
+    let s = partie();
+    while (s.phase !== "ende") {
+      const zug = irgendwas(s);
+      gleich(verraet(s), false, "in der Partie:");
+      s = zug.typ === "wort" ? post.wortLegen(s, s.amZug, zug.steine).stand : tu(s, zug.typ, s.amZug, zug.typ === "tauschen" ? { steine: zug.steine } : {});
+    }
+    if (s.offen) offen = s;
+  }
+  gleich([verraet(offen), v.nachleseFuerHandy(offen), p.fuerSmartphone(offen, 0).nachzulesen], [false, null, true], "letztes Wort offen:");
+  const zweifel = tu(offen, "anzweifeln", 1 - offen.offen.wer), revanche = tu(offen, "neuePartie", "ipad"), angenommen = tu(offen, "annehmen", "ipad");
+  gleich([verraet(zweifel), verraet(revanche), verraet(angenommen)], [false, false, true]);
+  gleich(/"(bank|gelegt|verlauf)":/.test(JSON.stringify(p.fuerSmartphone(angenommen, 0))), false, "nie im Stand selbst:");
+  gleich(v.nachleseFuerHandy(angenommen), { typ: "nachlese", partie: v.aufzuheben(offen, revanche) }, "die Revanche nimmt es genauso an:");
+  ja(v.partieLesen(JSON.parse(JSON.stringify(v.nachleseFuerHandy(angenommen))).partie));
+});
+
 // ---------- Datei ----------
 
 const neu = { raum: "neu", vermittlerToken: "neu" };

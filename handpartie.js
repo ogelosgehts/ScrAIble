@@ -49,7 +49,6 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false } =
   bank = bankMit({ klasse: "hand", empfangen, ansicht, tun });
   brett = kleinesBrett({ tippen: feldTippen, aufZoom: nah => { $("#ganzes-brett").hidden = !nah; } });
   $("#spiel-brett").replaceChildren(brett.bild, el("button", { id: "ganzes-brett", type: "button", hidden: true, "aria-label": "Ganzes Brett zeigen", onclick: brett.weit }, "–"));
-  $("#steine").before(el("div", { id: "spiel-papier", klasse: "nachlesezettel", hidden: true }));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && weg === "reihum" && stand && stand.phase === "legen" && !zu) { zu = true; gerade = false; zeigen(); }
   });
@@ -321,15 +320,16 @@ async function nachlesen() {
   const partie = ecke.nachzulesen(stand);
   if (!partie) return;
   nachlese = await ecke.nachleseOeffnen(partie, { revanche, zu() { nachlese = null; } }) ?? null;
-  if (!nochDa()) nachlese?.schliessen();
+  if (!nochDa()) nachleseAufraeumen();
 }
-const revanche = () => handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" });
+const revanche = () => { if (stand.phase === "ende") handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" }); };
 
-// Geht die Partie weiter oder fängt eine neue an, bleibt von der alten nichts stehen.
+// Geht die Partie weiter oder fängt eine neue an, bleibt von der alten nichts stehen. Nur wer übers Internet gerade noch
+// blättert, während die andere Person die Revanche startet, darf in Ruhe zu Ende lesen.
 function nachleseAufraeumen() {
   if (stand?.phase === "ende") return;
   wortfrage?.abort();
-  nachlese?.schliessen();
+  if (weg === "netz" && stand?.phase === "legen") nachlese?.revancheLaeuft(stand.amZug === ich); else nachlese?.schliessen();
 }
 
 // ---------- Mit Codes ----------

@@ -2,7 +2,8 @@
 // Hier ist die Klammer darum: Auf- und Zumachen, Rechnen nebenan, von Seite zu Seite. Die Seiten stehen in eigenen Dateien.
 // Was gezeigt wird, kommt aus verlauf.js und rechnen.js. Geladen wird das alles erst, wenn jemand die Ecke antippt.
 
-import { el, lesen, schreiben } from "./hilfen.js";
+import { el, lesen, schreiben, ticken } from "./hilfen.js";
+import { knopf } from "./nachleseteile.js";
 import { zuegeAus, endstandVon } from "./verlauf.js";
 import { vorwissen, stationen } from "./rechnen.js";
 import { nachlesen } from "./woerterbuch.js";
@@ -70,15 +71,15 @@ async function rechnen(b, neues) {
 // ---------- Auf und zu ----------
 
 // revanche: startet die nächste Partie, null, wenn das hier niemand darf. zu: Die Nachlese ist geschlossen.
-// Liefert { schliessen }.
-export async function oeffnen(partie, { revanche = null, zu = () => {} } = {}) {
+// zurueck: steht auf dem Knopf, der die Nachlese schließt. Liefert { schliessen, revancheLaeuft }.
+export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu = () => {} } = {}) {
   await aussehenLaden();
   offen?.schliessen();
   const b = buchVon(partie), haupt = el("main", { id: "nachlese", tabindex: "-1", "aria-label": "Nachlese mit dem Otterbot" });
   const dahinter = [...document.body.children].filter(e => ["MAIN", "SECTION"].includes(e.tagName) && !e.inert);
   let seite = null;
 
-  const meine = offen = { buch: b, schliessen: () => weg(true) };
+  const meine = offen = { buch: b, schliessen: () => weg(true), revancheLaeuft };
   function weg(zurueck) {
     if (offen !== meine) return;
     offen = null;
@@ -89,15 +90,27 @@ export async function oeffnen(partie, { revanche = null, zu = () => {} } = {}) {
     if (zurueck && history.state?.nachlese) history.back(); // der eigene Eintrag für „Zurück“ verschwindet wieder
     zu();
   }
+  // Die andere Person oder das iPad hat schon die nächste Partie gestartet. Niemand fliegt mitten im Satz heraus,
+  // aber ab jetzt steht oben, dass es weitergeht. duBist: am Zug
+  let band = null;
+  function revancheLaeuft(duBist) {
+    const text = duBist ? "Die Revanche läuft, du bist dran." : "Die Revanche läuft.";
+    if (!band) {
+      band = el("div", { klasse: "n-band" }, el("span", { role: "status" }), knopf("Zum Spiel", meine.schliessen));
+      haupt.prepend(band);
+      ticken(40);
+    }
+    band.firstChild.textContent = text;
+  }
   // „Zurück“ am Handy schließt die Nachlese und nicht die App. Die Adresse bleibt gleich, sonst lädt app.js die Seite neu.
   const vonZurueck = () => weg(false);
 
   // ziel: { kurve: true }, { schluss: true } oder { nr, frei }. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
   const gehe = ziel => {
     seite?.abbauen?.();
-    const mittel = { buch: b, gehe, schliessen: meine.schliessen, revanche: revanche && (() => { meine.schliessen(); revanche(); }) };
+    const mittel = { buch: b, gehe, schliessen: meine.schliessen, zurueck, revanche: revanche && (() => { meine.schliessen(); revanche(); }) };
     seite = ziel.kurve ? kurve(mittel) : ziel.schluss ? schluss(mittel) : zug(mittel, ziel);
-    haupt.replaceChildren(seite.blatt);
+    haupt.replaceChildren(...band ? [band] : [], seite.blatt);
     seite.eingehaengt?.();
     haupt.focus({ preventScroll: true });
   };

@@ -14,7 +14,8 @@ import {
   steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser
 } from "./hilfen.js";
 import { schuettbeutel } from "./beutel.js";
-import { zuletztMerken } from "./wege.js";
+import { zuletztMerken, letztePartie, partieMerken, mitPunkten } from "./wege.js";
+import * as ecke from "./ecke.js";
 import * as neigung from "./neigung.js";
 import { steinwelt, neuerStein, antrieb as physikAntrieb } from "./physik.js";
 import * as ton from "./ton.js";
@@ -31,6 +32,8 @@ let blattOtter = null;      // schwimmt unter einem Blatt vom Antrieb
 let auswahl = null;         // Set beim Tauschen, sonst null
 let ziehen = null;          // laufendes Verschieben
 let wartet = false, wartetEnde = null;
+let fertig = null;          // die beendete Partie zum Nachlesen, sobald das iPad sie schickt
+let nachlese = null, wortfrage = null, nachleseWill = false; // offene Nachlese, offene Frage nach dem letzten Wort, wartet auf das iPad
 let geuebt = lesen("geuebt") ?? {}; // welche Handgriffe schon einmal geklappt haben
 
 export function bankStarten(ziel) {
@@ -89,7 +92,8 @@ function hinweisPlanen() {
 }
 
 function empfangen(n) {
-  if (!["stand", "nameFehlt", "werBistDu", "fehler", "ersetzt", "blatt"].includes(n.typ)) return;
+  if (!["stand", "nameFehlt", "werBistDu", "fehler", "ersetzt", "blatt", "nachlese"].includes(n.typ)) return;
+  if (n.typ === "nachlese") return fertigAnnehmen(n.partie);
   if (n.typ === "ersetzt") {
     netz.beenden();
     verbunden = false;
@@ -135,6 +139,7 @@ function empfangen(n) {
     const vorher = stand?.verdeckt ? zuletztOffen : stand;
     stand = n;
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
+    if (n.phase !== "ende") nachleseAufraeumen();
     ton.toeneSchalten(n.toene);
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
     schreiben("bankpartie", { laeuft: !n.allein && !["lobby", "ende"].includes(n.phase), zeit: Date.now() });
@@ -152,6 +157,52 @@ function empfangen(n) {
   if (rutschen) gleiten(rutschen);
   rutschen = null;
   zurueckgelegt = false;
+}
+
+// ---------- Nachlese nach einer Partie mit dem iPad ----------
+
+// Das iPad schickt die Partie einmal, sobald alles entschieden ist. Ab da braucht das Handy es nicht mehr.
+function fertigAnnehmen(partie) {
+  const mit = mitPunkten(partie);
+  if (!mit) return;
+  partieMerken(partie);
+  if (stand?.phase !== "ende") return; // die Revanche läuft schon, dann steht sie auf der Startseite
+  fertig = mit;
+  zeichnen();
+  if (nachleseWill) nachlesen();
+}
+
+async function nachlesen() {
+  if (nachlese || wortfrage || stand?.phase !== "ende") return;
+  if (!fertig) {
+    if (!verbunden) return melden("Dafür braucht das Handy kurz das iPad.");
+    // Noch steht das letzte Wort zur Debatte. Wer es anzweifeln dürfte, nimmt es hier an.
+    const { sitz, zugNr, letzterZug: z } = stand, namen = sitz ? [stand.andere.name, stand.name] : [stand.name, stand.andere.name];
+    wortfrage = new AbortController();
+    const ja = await ecke.wortAnnehmen({ offen: { wer: stand.anzweifelbar ? 1 - sitz : sitz, woerter: z.woerter }, spieler: namen.map(name => ({ name })) },
+      { ich: stand.allein ? null : sitz, fern: true, abbruch: wortfrage.signal });
+    wortfrage = null;
+    if (!ja || stand?.phase !== "ende" || stand.zugNr !== zugNr) return;
+    if (!fertig) { nachleseWill = senden("annehmen"); return; } // weiter geht es in fertigAnnehmen()
+  }
+  nachleseWill = false;
+  nachlese = await ecke.nachleseOeffnen(fertig, { zu() { nachlese = null; } }) ?? null;
+  if (stand?.phase !== "ende") nachleseAufraeumen();
+}
+
+function nachleseAufraeumen() {
+  fertig = null;
+  nachleseWill = false;
+  wortfrage?.abort();
+  if (stand?.phase === "nachschlagen") nachlese?.schliessen(); else nachlese?.revancheLaeuft(!stand.allein && stand.duBistDran);
+}
+
+// Am Ende liegt der kleine Zettel dort, wo sonst die Steine sind.
+function papierZeichnen() {
+  if (antrieb) return;
+  const { sitz, name, andere, punkte } = stand, da = stand.phase === "ende" && (stand.nachzulesen || Boolean(fertig));
+  $("#steine").hidden = da;
+  ecke.papierZeigen($("#spiel-papier"), da ? { namen: sitz ? [andere.name, name] : [name, andere.name], punkte: sitz ? [punkte.andere, punkte.ich] : [punkte.ich, punkte.andere] } : null, nachlesen);
 }
 
 // Merkt sich, was schon einmal geklappt hat. Danach verschwindet die Erklärung dazu.
@@ -199,6 +250,9 @@ function zeichnen() {
     $("#verbinden-text").textContent = lange ? rat() : "";
     $("#verbinden-text").hidden = !lange;
     $("#verbinden-knoepfe").hidden = !lange;
+    // Ist das iPad schon zu, lässt sich die letzte Partie trotzdem nachlesen.
+    const letzte = lange && !antrieb ? letztePartie() : null;
+    ecke.papierZeigen($("#verbinden-papier"), letzte, () => ecke.nachleseOeffnen(letzte, { zurueck: "Fertig" }));
   }
   if (sicht === "warten" && stand) {
     $("#warten-titel").textContent = `Hallo ${stand.name}`;
@@ -240,6 +294,7 @@ function spielZeichnen(lange) {
     einsetzen($("#spiel-haupt"), haupt);
     return reiheZeichnen();
   }
+  papierZeichnen();
   const s = stand, andere = s.andere.name, z = s.letzterZug;
   const legen = s.phase === "legen" && s.duBistDran, liegt = s.imEntwurf.length > 0;
   const lage = [];
@@ -247,7 +302,7 @@ function spielZeichnen(lange) {
   const satz = (text, klasse = "") => lage.push(el("p", { klasse }, text));
   let neben = [knopf("mischen", "Mischen"), luft(), luft()], haupt = null;
 
-  if (!verbunden) {
+  if (!verbunden && !(s.phase === "ende" && fertig)) {
     if (lange) lage.push(otterBild("tang", "doest"));
     titel("Verbinde neu …");
     if (lange) satz(rat());
@@ -290,8 +345,8 @@ function spielZeichnen(lange) {
     lage.push(otterBild(s.allein || ich > gegner ? "jubelt" : ich === gegner ? "paar" : "klatscht", "feiert"));
     if (s.allein && ich !== gegner) titel(`${ich > gegner ? s.name : andere} gewinnt`);
     else titel(ich === gegner ? "Unentschieden" : ich > gegner ? "Gewonnen" : "Gut gespielt");
-    if (s.anzweifelbar) letzterZug();
-    satz(s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad.");
+    if (s.anzweifelbar) { letzterZug(); haupt = knopf("anzweifeln", "Zug anzweifeln"); } // unten ist er auch auf kleinen Handys zu sehen
+    else satz(s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad.");
     neben = [uebenKnopf(), startKnopf()];
   }
 
@@ -313,7 +368,7 @@ function spielZeichnen(lange) {
     const [erstes, ...weitere] = z.woerter;
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
-    lage.push(knopf("anzweifeln", "Zug anzweifeln"));
+    if (s.phase !== "ende") lage.push(knopf("anzweifeln", "Zug anzweifeln"));
   }
 
   einsetzen($("#spiel-lage"), ...lage);

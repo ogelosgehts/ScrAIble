@@ -28,7 +28,6 @@
 
 .hand #tisch { display: none; }
 .hand #steine { justify-self: center; margin-top: 8px; }
-#spiel-papier { justify-self: center; width: calc(100% - 20px); max-width: 460px; }
 .hand .mulde { height: calc(var(--mass) * 1.1); }
 .hand #reihe { padding: 8px 6px 12px; }
 .hand #spiel-neben { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); padding-right: 0; }

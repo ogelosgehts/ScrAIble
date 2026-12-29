@@ -7,7 +7,8 @@ import { codeArt, beutelAuspacken, zugAuspacken } from "./packen.js";
 import { netzEinladungLesen, erreichbar } from "./briefkasten.js";
 import { bankStarten } from "./baenkchen.js";
 import { scannen } from "./scanner.js";
-import { laufende } from "./wege.js";
+import { laufende, letztePartie } from "./wege.js";
+import { nachleseOeffnen } from "./ecke.js";
 
 export function startseite({ gleichScannen = false } = {}) {
   $("#start").hidden = false;
@@ -22,6 +23,10 @@ export function startseite({ gleichScannen = false } = {}) {
   $("#start-weiter").hidden = !offen.length;
   $("#start-weiter").replaceChildren(...offen.length ? [el("h2", {}, "Weiterspielen")] : [],
     ...offen.map(({ weg, text }) => el("button", { type: "button", klasse: "weg", onclick: () => hingehen({ weg }) }, el("b", {}, text))));
+  const partie = letztePartie();
+  $("#start-nachlese").hidden = !partie;
+  if (partie) $("#start-nachlese").replaceChildren(el("button", { type: "button", klasse: "weg", onclick: () => nachleseOeffnen(partie, { zurueck: "Zum Start" }) },
+    el("b", {}, "Nachlese mit dem Otterbot"), el("small", {}, `Letzte Partie: ${partie.namen.map((n, i) => `${n} ${partie.punkte[i]}`).join(", ")}`)));
   // Ohne eingerichteten Briefkasten führt der Weg ins Leere, siehe README.
   $("#start-netz").hidden = !erreichbar();
 

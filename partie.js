@@ -6,10 +6,10 @@ import {
   alleSteine, steinInfo, istJoker, feldPos, mischen, zufallszahl, losRang,
   naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung, ziehen
 } from "./regeln.js";
-import { bankText, gelegtText, eintragPasst } from "./verlauf.js";
+import { bankText, gelegtText, eintragPasst, partieAus } from "./verlauf.js";
 
 export const VERSION = 1;    // Aufbau des gespeicherten Spielstands
-export const PROTOKOLL = 2;  // Aufbau der Nachrichten an die Smartphones
+export const PROTOKOLL = 3;  // Aufbau der Nachrichten an die Smartphones
 export const PASSEN_BIS_ENDE = 4; // beide zweimal hintereinander
 const PHASEN = ["lobby", "legen", "nachschlagen", "ende"];
 const EINSTELLUNGEN = {
@@ -525,6 +525,7 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
     inHandBuchstabe: dran ? stand.inHandBuchstabe : null,
     marke: dran ? stand.marke : null,
     entwurf: dran ? { gueltig: pruefung.gueltig, punkte: pruefung.punkte, grund: pruefung.grund } : null,
+    nachzulesen: partieAus(stand) !== null, // die Partie selbst kommt mit nachleseFuerHandy()
     anzweifelbar: Boolean(stand.offen) && stand.offen.wer !== ich && stand.phase !== "nachschlagen",
     punkte: { ich: du.punkte, andere: gegner?.punkte ?? 0 },
     andere: gegner

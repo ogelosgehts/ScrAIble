@@ -78,14 +78,16 @@ Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das 
 
 ## Nachlese
 
-Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahinter hervor. Antippen öffnet die Nachlese mit dem Otterbot. Ohne iPad liegt dafür am Ende ein kleiner Zettel mit beiden Endständen auf dem Handy. Wer nicht will, startet wie immer die Revanche.
+Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahinter hervor. Antippen öffnet die Nachlese mit dem Otterbot. Auf jedem Handy liegt dafür am Ende ein kleiner Zettel mit beiden Endständen, mit und ohne iPad. Wer nicht will, startet wie immer die Revanche.
 
 - **Kurve:** Wer lag wann vorn? Die Holzsteine führen zu bis zu sechs Zügen, die der Otter spannend fand, für beide höchstens drei. Ein Tipp auf die Kurve öffnet jeden anderen Zug.
 - **Ein Zug:** Das Brett von damals auf Karopapier. Neben den Buntstiften stehen erst nur leere Kästchen, zum Raten. Antippen, und der Stift schreibt das Wort hin. Rot bringt mehr Punkte, Blau lässt bessere Steine übrig, Grün ist dasselbe Wort an anderer Stelle, und die Muschel ist ein Wort, das dem Otter gefällt. Um einen Joker kommt ein Kringel.
 - **Nur Wörter, die man kennt:** Der Otter schlägt nichts vor, was kaum jemand kennt. Was ihr abgelehnt habt, schlägt er auch nicht vor.
 - **Merkzettel:** Bei ungewohnten Zweiern steht „Was heißt SÄ?“ neben der Zugnummer. Am Ende kleben zwei oder drei Zettel zum Mitnehmen.
 - **Der Otterbot** benotet niemanden. Er nimmt immer den Satz, der am längsten nicht dran war, auch über mehrere Abende.
-- **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt.
+- **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt. Am Handy fragt sie nur die Person, die es anzweifeln darf.
+- **Mit dem iPad:** Nach dem Ende schickt es die Partie an beide Handys. Ab da braucht ihr es nicht mehr. Vorher kennt jedes Handy nur die eigenen Steine. Startet jemand die Revanche, während ihr noch blättert, steht das oben, und ihr könnt trotzdem zu Ende lesen. Hat das iPad kein Internet, gibt es die Nachlese nur dort.
+- **Später:** Die letzte Partie bleibt auf dem Gerät. Ihr findet sie auf der Startseite am Handy und im Menü auf dem iPad, bis die nächste zu Ende ist.
 
 Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassung angefangen haben, haben keine Nachlese.
 

@@ -15,12 +15,13 @@ import * as zettel from "./zettel.js";
 import * as eingabe from "./eingabe.js";
 import { qrBild } from "./qrbild.js";
 import { toeneSchalten } from "./ton.js";
-import { aufheben } from "./wege.js";
+import { aufheben, letztePartie } from "./wege.js";
+import { nachleseFuerHandy } from "./verlauf.js";
 import * as ecke from "./ecke.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
 const SERVER = { verbinde: "verbindet", verbunden: "verbunden", belegt: "alte Anmeldung läuft noch aus", gestoert: "nicht erreichbar" };
-const VOM_HANDY = ["steinWaehlen", "zugLegen", "zurueckholen", "passen", "tauschen", "anzweifeln", "zweifelZurueckziehen", "sortieren"];
+const VOM_HANDY = ["steinWaehlen", "zugLegen", "zurueckholen", "passen", "tauschen", "anzweifeln", "zweifelZurueckziehen", "annehmen", "sortieren"];
 const AUFFRISCHEN_MS = 45000;
 const STOSS_AB = 1.8; // m/s², ein Finger auf dem Glas bleibt darunter
 const URTEIL_SPERRE_MS = 500; // das Urteil lässt sich nicht zurücknehmen, deshalb kein Tipp aus Versehen
@@ -166,7 +167,7 @@ function uebernehmen(neu, danach) {
   const plaetze = s => JSON.stringify([s.phase === "lobby", s.spieler.map(p => p.token)]);
   const andereLeute = plaetze(neu) !== plaetze(stand);
   if (neu.phase !== stand.phase) urteilAb = Date.now() + URTEIL_SPERRE_MS;
-  aufheben(stand, neu);
+  const fertig = aufheben(stand, neu);
   const offlineGewechselt = Boolean(neu.offline) !== Boolean(stand.offline);
   if (neu.offline?.nr !== stand.offline?.nr || neu.phase !== stand.phase) codeSpaeter = codeOffen = false;
   if (neu.phase !== "ende") { wortfrage?.abort(); nachlese?.schliessen(); }
@@ -174,6 +175,8 @@ function uebernehmen(neu, danach) {
   sichern();
   if (offlineGewechselt) verbindungStarten();
   if (andereLeute) for (const l of leitungen) begruessen(l); else verteilen();
+  // Mit der Revanche ist auch das letzte Wort angenommen, die Handys haben die Partie davor dann noch nicht.
+  if (fertig && neu.phase !== "ende") for (const l of aktiv.values()) nachleseSenden(l, { typ: "nachlese", partie: fertig });
   zeichnen();
   danach?.();
 }
@@ -316,15 +319,25 @@ const vomIpad = (typ, mehr = {}) => {
 // ---------- Nachrichten ----------
 
 function verteilen() {
-  for (const leitung of aktiv.values()) {
-    const person = personVon(leitung);
-    if (person >= 0) leitung.senden(fuerSmartphone(stand, person, [verbunden(0), verbunden(1)]));
-  }
+  for (const leitung of aktiv.values()) if (personVon(leitung) >= 0) standSenden(leitung);
+}
+
+function standSenden(leitung) {
+  leitung.senden(fuerSmartphone(stand, personVon(leitung), [verbunden(0), verbunden(1)]));
+  nachleseSenden(leitung, nachleseFuerHandy(stand));
+}
+
+// Jede Leitung bekommt eine fertige Partie nur einmal. Wer sich nach dem Ende neu verbindet, bekommt sie noch einmal.
+function nachleseSenden(leitung, nachricht) {
+  const inhalt = nachricht && JSON.stringify(nachricht);
+  if (!inhalt || leitung.nachlese === inhalt) return;
+  leitung.nachlese = inhalt;
+  leitung.senden(nachricht);
 }
 
 function begruessen(leitung) {
   const person = personVon(leitung);
-  if (person >= 0) leitung.senden(fuerSmartphone(stand, person, [verbunden(0), verbunden(1)]));
+  if (person >= 0) standSenden(leitung);
   else if (stand.phase === "lobby" && !(verbunden(0) && verbunden(1))) leitung.senden({ typ: "nameFehlt", locker: stand.einstellungen.locker });
   else leitung.senden({ typ: "werBistDu", namen: stand.spieler.map(p => p.name) });
 }
@@ -341,6 +354,7 @@ function empfangen(leitung, n) {
   // Veraltete Zugnummer: Die Person hat einen alten Stand gesehen. Nur beim Sortieren ist das egal.
   if (n.typ !== "sortieren" && n.zugNr !== stand.zugNr) return begruessen(leitung);
 
+  if (n.typ === "annehmen") { if (stand.phase === "ende" && stand.offen && stand.offen.wer !== wer) vomIpad("annehmen"); return; }
   const e = handeln({ typ: n.typ, wer, stein: n.stein ?? null, buchstabe: n.buchstabe, steine: n.steine });
   if (e.ok) return;
   if (e.fehler) leitung.senden({ typ: "fehler", text: e.fehler });
@@ -351,6 +365,7 @@ function beitreten(leitung, n) {
   if (typeof n.geraet !== "string" || !/^[a-z0-9]{16,64}$/.test(n.geraet)) return;
   const neu = !leitung.geraet;
   leitung.geraet = n.geraet;
+  leitung.nachlese = null;
   leitungen.add(leitung);
 
   if (aktiv.get(n.geraet) !== leitung) ersetzen(n.geraet);
@@ -643,6 +658,7 @@ function zeichnen() {
   $("#m-qr").textContent = stand.offline ? "Code zeigen" : "Handy verbinden";
   $("#m-qr").hidden = $("#m-neu").hidden = $("#m-sichern").hidden = lobby;
   $("#m-beenden").hidden = stand.phase !== "legen";
+  $("#m-nachlese").hidden = stand.phase === "ende" || !letztePartie(); // am Ende führt die Ecke am Zettel dorthin
   $("#m-ueben").hidden = stand.phase !== "ende"; // mitten in der Partie wäre es ein Spickzettel, und die Handys verlören das iPad
   for (const id of ["#m-strafe", "#m-drehen"]) $(id).hidden = allein;
   for (const s of document.querySelectorAll("[data-einstellung]")) s.checked = stand.einstellungen[s.dataset.einstellung];
@@ -696,6 +712,7 @@ function bedienungAnschliessen() {
     if (tun === "spaeter") { codeOffen = false; codeSpaeter = true; zeichnen(); }
     if (tun === "anzweifeln") amIpad(tun);
   });
+  $("#m-nachlese").onclick = () => { menue.close(); ecke.nachleseOeffnen(letztePartie(), { zurueck: "Zum Brett" }); };
   $("#m-ueben").onclick = () => { menue.close(); location.hash = "#ueben"; };
   $("#lobby-teilen").onclick = linkTeilen;
   beiTun($("#lobby-plaetze"), i => vomIpad("platzFreigeben", { person: Number(i) }));

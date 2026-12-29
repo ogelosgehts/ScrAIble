@@ -31,8 +31,8 @@ async function wechseln() {
   location.reload();
 }
 const nachsehen = () => anmeldung?.update().catch(() => {}); // ohne Internet geht das nicht, und das macht nichts
-// Beim Scannen kommt das Foto aus der Kamera-App zurück, und eine offene Frage wartet auf ihre Antwort.
-const beschaeftigt = () => !document.querySelector("#scanner").hidden || document.querySelector("dialog[open]");
+// Wer nachliest, soll nicht herausfallen. Beim Scannen kommt das Foto aus der Kamera-App zurück, und eine offene Frage wartet auf ihre Antwort.
+const beschaeftigt = () => !document.querySelector("#scanner").hidden || document.querySelector("dialog[open], #nachlese");
 
 async function pflegen() {
   if (!an) return;

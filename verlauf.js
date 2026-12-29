@@ -118,6 +118,13 @@ export function partieAus(stand) {
   return passt ? partie : null;
 }
 
+// Nachricht vom iPad an die Handys. Sie enthält beide Bänkchen, deshalb gibt es sie erst nach dem Ende und erst, wenn das letzte
+// Wort angenommen ist. Vorher null. Während der Partie kennt jedes Handy nur die eigenen Steine, siehe fuerSmartphone() in partie.js.
+export function nachleseFuerHandy(stand) {
+  const partie = stand.offen ? null : partieAus(stand);
+  return partie && { typ: "nachlese", partie };
+}
+
 // Was nach dieser Änderung aufgehoben werden soll oder null. Steht das letzte Wort noch zur Debatte, ist die Partie nicht
 // entschieden. Mit der nächsten Partie ist es dann angenommen.
 export function aufzuheben(vorher, jetzt) {

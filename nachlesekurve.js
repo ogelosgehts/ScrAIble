@@ -10,7 +10,7 @@ const MINDESTENS = 12; // Punkte über die ganze Höhe, sonst sieht ein Kopf-an-
 const wortVon = z => hauptwort(z).toUpperCase(), rundeVon = nr => (nr >> 1) + 1;
 const zugText = (z, namen) => `${namen[z.wer]} ${z.art === "gelegt" ? `${wortVon(z)} ${z.punkte}` : { getauscht: "tauscht", gepasst: "passt", abgelehnt: `${wortVon(z)} 0` }[z.art]}`;
 
-export function kurve({ buch, gehe, schliessen }) {
+export function kurve({ buch, gehe, schliessen, zurueck }) {
   const { namen, zuege, abrechnung } = buch, werte = vorsprung(zuege, abrechnung), letzter = werte.length - 1, runden = letzter - 1;
   const flaeche = el("div", { klasse: "n-diagramm" }), kopf = el("div", { klasse: "n-kopf" });
   const los = knopf("Zeig mal", () => gehe(buch.stellen?.length ? { nr: buch.stellen[0].nr } : { nr: 0, frei: true }), "haupt");
@@ -22,7 +22,7 @@ export function kurve({ buch, gehe, schliessen }) {
         el("small", {}, `${wessen(namen[z.wer])} teuerster Zug`),
         el("span", { klasse: "n-wort", style: `--anzahl:${buchstaben.length}` }, ...buchstaben.map((b, i) => stein(b, i + z.nr)), el("b", {}, String(z.punkte))));
     })),
-    el("div", { klasse: "n-unten" }, knopf("Zettel", schliessen), el("span"), los));
+    el("div", { klasse: "n-unten" }, knopf(zurueck, schliessen), el("span"), los));
 
   function reden() {
     const fertig = Boolean(buch.stellen), anzahl = buch.stellen?.length ?? 0;

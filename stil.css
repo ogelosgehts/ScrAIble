@@ -374,6 +374,11 @@ dialog button { background: #54463A; }
 
 /* Dasselbe auf dem Handy: ein kleines Stück vom Zettel mit den beiden Endständen */
 .nachlesezettel { position: relative; padding-top: 46px; }
+#spiel-papier { align-self: center; justify-self: center; width: calc(100% - 20px); max-width: 460px; }
+/* Steht dort noch das letzte Wort, wird der Otter kleiner, damit es ganz zu sehen ist. */
+#spiel-lage:has(> .wort) > .feiert { height: min(15dvh, 130px); }
+@media (max-height: 620px) { #spiel-lage:has(> .wort) > .feiert { display: none; } }
+#verbinden-papier { width: 100%; max-width: 460px; text-align: left; }
 .nachlesezettel .lugt { right: 10px; top: 0; height: 104px; rotate: 4deg; }
 .karopapier {
   display: grid; grid-template-columns: 1fr 1fr 124px; align-items: center; position: relative; width: 100%; min-height: 92px; padding: 8px 0 8px 6px; border: 0; border-radius: 2px;
@@ -725,6 +730,8 @@ button:disabled .tastfeld { pointer-events: none; }
   #tisch:not(.benutzt) { display: none; }
   #spiel-neben { margin-top: 8px; min-height: 44px; }
   #spiel-haupt { margin-top: 6px; min-height: 46px; }
+  #bank:not(.hand) #bank-spiel:has(> #spiel-papier:not([hidden])) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.2fr); }
+  #bank:not(.hand) #bank-spiel:has(> #spiel-papier:not([hidden])) #spiel-lage { justify-content: safe center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
