@@ -5,7 +5,7 @@
 //   gelegt: ["I7E", "I8n"], ein Kleinbuchstabe ist ein Joker. Leer beim Tauschen und Passen
 //   brett:  15 Zeilen, "." ist leer
 
-import { ANZAHL_STEINE, BAENKCHEN, STRAFE_ANZWEIFELN, steinInfo, istJoker, feldPos } from "./regeln.js";
+import { ANZAHL_STEINE, BAENKCHEN, STRAFE_ANZWEIFELN, PERSONEN_BIS, steinInfo, istJoker, feldPos } from "./regeln.js";
 
 export const LEER = Array(15).fill(".".repeat(15));
 
@@ -34,7 +34,7 @@ export function hauptwort({ brett, gelegt }) {
   return (orte.length === 1 ? quer.length >= hoch.length : orte.every(o => o.y === orte[0].y)) ? quer : hoch;
 }
 
-const istZahl = Number.isInteger, istPerson = wer => wer === 0 || wer === 1;
+const istZahl = Number.isInteger;
 const ZUEGE = ["gelegt", "getauscht", "gepasst"];
 
 // Sind die Steine auf dem Bänkchen, die gelegt wurden?
@@ -59,16 +59,25 @@ export function eintragPasst(z) {
 // Liefert je Zug { nr, wer, art, punkte, bank, gelegt, brett, beutel, stand } oder null, wenn der Verlauf Lücken hat.
 // nr zählt ab 0. art: gelegt, getauscht, gepasst oder abgelehnt. Ein abgelehntes Wort zählt 0 und liegt danach nicht mehr da,
 // gelegt sagt noch, wo es lag. beutel: so viele Steine waren vor dem Zug noch drin.
-// stand: Punkte von beiden danach, samt Strafe fürs Anzweifeln dieses Zugs, ohne die Abrechnung am Ende.
-export function zuegeAus(verlauf) {
-  const zuege = [], voll = [BAENKCHEN, BAENKCHEN];
-  let brett = LEER, beutel = ANZAHL_STEINE - 2 * BAENKCHEN, stand = [0, 0];
+// stand: Punkte von allen danach, samt Strafe fürs Anzweifeln dieses Zugs, ohne die Abrechnung am Ende.
+// personen: so viele saßen am Anfang am Tisch.
+export function zuegeAus(verlauf, personen = 2) {
+  const zuege = [], voll = Array(personen).fill(BAENKCHEN), raus = new Set();
+  let brett = LEER, beutel = ANZAHL_STEINE - personen * BAENKCHEN, stand = voll.map(() => 0), ausgelassen = false;
+  const danach = wer => { let i = wer; do i = (i + 1) % personen; while (raus.has(i) && i !== wer); return i; };
   const auffuellen = wer => { const n = Math.min(beutel, BAENKCHEN - voll[wer]); voll[wer] += n; beutel -= n; };
   if (!Array.isArray(verlauf) || !verlauf.every(eintragPasst)) return null;
 
   for (const z of verlauf) {
     const letzter = zuege.at(-1), { wer } = z;
-    if (!istPerson(wer)) return null;
+    if (!istZahl(wer) || wer < 0 || wer >= personen || raus.has(wer)) return null;
+    if (z.art === "ausgestiegen") {
+      raus.add(wer);
+      beutel += voll[wer];
+      voll[wer] = 0;
+      ausgelassen = true; // war die Person gerade dran, fehlt ihre Zugnummer
+      continue;
+    }
     if (z.art === "zuUnrechtAngezweifelt") {
       if (letzter?.art !== "gelegt" || wer === letzter.wer || !istZahl(z.strafe)) return null;
       stand = letzter.stand = stand.map((p, i) => i === wer ? p - z.strafe : p);
@@ -84,8 +93,11 @@ export function zuegeAus(verlauf) {
       continue;
     }
     if (!ZUEGE.includes(z.art) || z.bank === undefined || !istZahl(z.zugNr) || !istZahl(z.punkte)) return null;
-    // Beide wechseln sich ab, und die Zugnummern haben keine Lücke. Nur nach einem Streit ums letzte Wort springt sie.
-    if (letzter ? wer === letzter.wer || (z.zugNr !== letzter.zugNr + 1 && !(letzter.art === "abgelehnt" && z.zugNr > letzter.zugNr)) : z.zugNr !== 1) return null;
+    // Es geht reihum, und die Zugnummern haben keine Lücke. Nur nach einem Streit ums letzte Wort springt sie, oder wenn jemand aussteigt.
+    const nrDavor = letzter?.zugNr ?? 0, darfSpringen = ausgelassen || letzter?.art === "abgelehnt";
+    if (letzter && wer !== danach(letzter.wer)) return null;
+    if (z.zugNr !== nrDavor + 1 && !(darfSpringen && z.zugNr > nrDavor)) return null;
+    ausgelassen = false;
     if (z.bank.length !== voll[wer]) return null;
     if (z.gelegt.some(g => { const { x, y } = feldPos(g.slice(0, -1)); return brett[y][x] !== "."; })) return null;
     stand = stand.map((p, i) => i === wer ? p + z.punkte : p);
@@ -105,7 +117,7 @@ const MITNEHMEN = ["zugNr", "wer", "art", "punkte", "anzahl", "strafe", "bank", 
 // Was von einer Partie bleibt: { namen, verlauf, abrechnung }. null, solange sie läuft oder wenn im Verlauf etwas fehlt.
 // Ob das letzte Wort noch angezweifelt werden kann, muss vorher geklärt sein: Die Nachlese verrät, ob es gilt.
 export function partieAus(stand) {
-  if (stand.phase !== "ende" || stand.spieler.length !== 2 || !stand.abrechnung) return null;
+  if (stand.phase !== "ende" || stand.spieler.length < 2 || !stand.abrechnung) return null;
   const partie = {
     namen: stand.spieler.map(p => p.name), abrechnung: [...stand.abrechnung],
     verlauf: stand.verlauf.map(z => Object.fromEntries(MITNEHMEN.filter(feld => z?.[feld] !== undefined).map(feld => [feld, z[feld]])))
@@ -118,7 +130,7 @@ export function partieAus(stand) {
   return passt ? partie : null;
 }
 
-// Nachricht vom iPad an die Handys. Sie enthält beide Bänkchen, deshalb gibt es sie erst nach dem Ende und erst, wenn das letzte
+// Nachricht vom iPad an die Handys. Sie enthält alle Bänkchen, deshalb gibt es sie erst nach dem Ende und erst, wenn das letzte
 // Wort angenommen ist. Vorher null. Während der Partie kennt jedes Handy nur die eigenen Steine, siehe fuerSmartphone() in partie.js.
 export function nachleseFuerHandy(stand) {
   const partie = stand.offen ? null : partieAus(stand);
@@ -133,22 +145,35 @@ export function aufzuheben(vorher, jetzt) {
   return neue && vorher?.phase === "ende" && vorher.offen ? partieAus(vorher) : null;
 }
 
-export const endstandVon = (zuege, abrechnung) => (zuege.at(-1)?.stand ?? [0, 0]).map((p, i) => p + abrechnung[i]);
+export const endstandVon = (zuege, abrechnung) => abrechnung.map((n, i) => n + (zuege.at(-1)?.stand[i] ?? 0));
+
+// Wer mittendrin ausgestiegen ist, als Liste von Plätzen
+export const ausgestiegen = verlauf => verlauf.filter(z => z.art === "ausgestiegen").map(z => z.wer);
 
 // Liefert die Züge einer aufgehobenen oder empfangenen Partie oder null. Ohne ein einziges Wort gibt es nichts nachzulesen.
 export function partieLesen(partie) {
   const { namen, abrechnung, verlauf } = partie ?? {};
-  if (!Array.isArray(namen) || namen.length !== 2 || !namen.every(n => typeof n === "string" && n && [...n].length <= 16)) return null;
-  if (!Array.isArray(abrechnung) || abrechnung.length !== 2 || !abrechnung.every(istZahl)) return null;
-  const zuege = zuegeAus(verlauf);
+  if (!Array.isArray(namen) || namen.length < 2 || namen.length > PERSONEN_BIS || !namen.every(n => typeof n === "string" && n && [...n].length <= 16)) return null;
+  if (!Array.isArray(abrechnung) || abrechnung.length !== namen.length || !abrechnung.every(istZahl)) return null;
+  const zuege = zuegeAus(verlauf, namen.length);
   return zuege?.some(z => z.art === "gelegt") ? zuege : null;
 }
 
-// Der Vorsprung nach jeder Runde: [0, 5, -8, …], der letzte Wert nach der Abrechnung. Über null liegt Person 0 vorn.
+// Die Züge, zu Runden gebündelt. Eine neue beginnt, sobald jemand zum zweiten Mal dran ist.
+export function rundenVon(zuege) {
+  const runden = [];
+  for (const z of zuege) {
+    if (!runden.length || runden.at(-1).some(x => x.wer === z.wer)) runden.push([]);
+    runden.at(-1).push(z);
+  }
+  return runden;
+}
+
+// Zu zweit der Vorsprung nach jeder Runde: [0, 5, -8, …], der letzte Wert nach der Abrechnung. Über null liegt Person 0 vorn.
 // Nach jedem einzelnen Zug gemessen, zackt er nur hin und her. Strafen und Abzüge sind drin, am Ende kommt der Zettel heraus.
 export function vorsprung(zuege, abrechnung) {
-  const vorn = ([a, b]) => a - b, runden = zuege.filter((_, i) => i % 2 || i === zuege.length - 1);
-  return [0, ...runden.map(z => vorn(z.stand)), vorn(endstandVon(zuege, abrechnung))];
+  const vorn = ([a, b]) => a - b;
+  return [0, ...rundenVon(zuege).map(r => vorn(r.at(-1).stand)), vorn(endstandVon(zuege, abrechnung))];
 }
 
 // Dieselbe Kurve in einem Satz, zum Vorlesen

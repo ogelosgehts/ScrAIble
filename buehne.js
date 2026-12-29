@@ -188,7 +188,7 @@ export function nicken(felder) {
 
 // ---------- Auslosung und Ende ----------
 
-// Beide ziehen verdeckt einen Stein. lose: in der Reihenfolge, in der die Namen auf dem Zettel stehen.
+// Alle ziehen verdeckt einen Stein. lose: in der Reihenfolge, in der die Namen auf dem Zettel stehen.
 export function auslosungZeigen(lose, satz, danach) {
   return auffuehren(async l => {
     const karten = lose.map(({ name, buchstabe, punkte, nr }) => el("div", { klasse: "los" },

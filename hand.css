@@ -19,6 +19,12 @@
 .k-kopf .dran b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .k-kopf .im-beutel { flex: none; margin-left: auto; font-size: 14px; color: var(--leise); }
 .k-kopf button { flex: none; min-height: 44px; margin-right: -8px; padding: 8px; font-size: 15px; }
+/* Ab drei Personen stehen die Namen zweizeilig, je zwei nebeneinander. */
+.k-kopf .k-leute { flex: 1; display: grid; grid-template-columns: repeat(2, fit-content(50%)); gap: 0 12px; font-size: 14px; line-height: 1.35; }
+.k-leute > span { display: flex; min-width: 0; white-space: pre; } /* gekürzt wird der Name, nie die Punkte */
+.k-leute b { overflow: hidden; text-overflow: ellipsis; }
+.k-leute .raus { opacity: .55; } .k-leute .raus b { text-decoration: line-through; }
+@media (min-width: 700px) and (orientation: portrait) { .k-kopf .k-leute { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 15px; } .k-leute > span { flex: none; max-width: calc(50% - 8px); } }
 .k-zuletzt { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
 
@@ -47,9 +53,22 @@
 #bank-blatt p { text-wrap: balance; }
 #bank-blatt .schalter { justify-content: center; text-align: left; }
 #bank-blatt .k-code { width: min(100%, max(30dvh, 230px)); align-self: center; }
+#bank-blatt .dabei + .k-code { width: min(100%, max(24dvh, 190px)); }
 /* Reicht die Höhe nicht für beides, geht der Inhalt vor. */
 @media (max-height: 740px) { #bank:has(#bank-blatt:not([hidden])) #bank-see { display: none; } }
 .feldtext { width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--tisch); color: var(--text); font-size: 20px; }
+
+.feldzeile { display: flex; gap: 8px; } .feldzeile button { flex: none; width: 52px; padding: 0; }
+.anzahl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; border: 0; }
+.anzahl legend { margin-bottom: 8px; text-align: center; }
+.anzahl label { position: relative; display: grid; }
+.anzahl input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.anzahl span { display: grid; place-items: center; min-height: 52px; border: 1px solid var(--linie); border-radius: 12px; font-size: 20px; }
+.anzahl :checked + span { background: var(--feld); color: var(--stein-text); font-weight: 700; }
+.anzahl :focus-visible + span { outline: 3px solid currentColor; outline-offset: 2px; }
+.dabei { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; list-style: none; padding: 0; }
+.dabei li { padding: 5px 13px; border-radius: 18px; background: var(--feld); color: var(--stein-text); font-weight: 700; }
+.dabei .frei { background: none; color: var(--leise); font-weight: 400; border: 1px dashed currentColor; }
 
 /* Kleine Handys und Safari mit eingeblendeten Leisten */
 @media (orientation: portrait) and (max-height: 620px) {

@@ -1,14 +1,14 @@
 // Partien ohne iPad. Das Handy hält den Stand selbst und zeigt Brett und Bänkchen zusammen. Drei Wege, ein Spiel:
-//   reihum: ein Handy, das ihr herumreicht
+//   reihum: ein Handy, das ihr herumreicht, zwei bis vier Personen
 //   code:   zwei Handys, nach jedem Zug scannt das andere einen QR-Code
-//   netz:   zwei Handys übers Internet, siehe post.js und briefkasten.js
+//   netz:   zwei bis vier Handys übers Internet, siehe post.js und briefkasten.js
 // Bänkchen, Ziehen und Tauschen kommen aus baenkchen.js. Regeln und Ablauf bleiben in partie.js.
 
-import { JOKER_BUCHSTABEN, steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName } from "./partie.js";
+import { JOKER_BUCHSTABEN, PERSONEN_BIS, steinInfo, pruefeEntwurf, istJoker, STRAFE_ANZWEIFELN } from "./regeln.js";
+import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon } from "./partie.js";
 import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
-import { bankMit, knopf } from "./baenkchen.js";
+import { bankMit, knopf, siegText } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import { zugAbschicken, zugAnnehmen } from "./packen.js";
 import { qrBild } from "./qrbild.js";
@@ -33,11 +33,14 @@ let letzteAblage = { feld: null, zeit: 0 };
 let code = null;          // { kennung, nr, zeigen: Text des letzten eigenen Codes oder null, urteil }
 let brettStattCode = false, codeBild = { text: null, bild: null };
 // Nur für netz
-let netz = null;          // { raum, schluessel, ich, fach }
+let netz = null;          // { raum, schluessel, ich, name, fach }. Den eigenen Platz findet der Name: Steigt jemand aus, rücken in der Revanche alle auf.
 let leitung = null, imNetz = false, gesendet = null, wartend = null;
 
 const name = i => stand.spieler[i].name;
-const wer = () => ich ?? (stand.phase === "ende" && stand.offen ? 1 - stand.offen.wer : stand.amZug);
+const wer = () => ich ?? (stand.phase === "ende" && stand.offen ? naechste(stand, stand.offen.wer) : stand.amZug);
+const zuZweit = () => stand.spieler.length === 2;
+const andere = () => 1 - ich; // nur für code, da gibt es genau zwei
+const binRaus = () => ich !== null && Boolean(stand.spieler[ich].raus);
 const binDran = () => stand.phase === "legen" && stand.amZug === wer() && !zu && !codeOffen();
 const codeOffen = () => weg === "code" && Boolean(code.zeigen);
 
@@ -75,24 +78,48 @@ function sichern() {
 
 const zumStart = () => { location.hash = "#start"; };
 
+const namensFeld = (text, wert, mehr = {}) => el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", "aria-label": text, placeholder: text, value: wert ?? "", ...mehr });
+
+const PLATZWORT = ["ersten", "zweiten", "dritten", "vierten"];
+
 function namenFragen() {
-  const eins = el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, "aria-label": weg === "code" ? "Dein Name" : "Name der ersten Person", placeholder: weg === "code" ? "Dein Name" : "Name der ersten Person", value: lesen("name") ?? "" });
-  const zwei = el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, "aria-label": weg === "code" ? "Name der anderen Person" : "Name der zweiten Person", placeholder: weg === "code" ? "Name der anderen Person" : "Name der zweiten Person", value: lesen("mitspieler") ?? "" });
-  const strafe = strafeSchalter();
-  const form = el("form", { klasse: "stapel" }, eins, zwei, strafe, el("button", { klasse: "haupt" }, "Partie starten"));
+  const mitCode = weg === "code", letzte = (mitCode ? null : lesen("mitspielende")) ?? [lesen("mitspieler")];
+  const felder = [lesen("name"), letzte[0]].map((wert, i) => namensFeld(mitCode ? ["Dein Name", "Name der anderen Person"][i] : `Name der ${PLATZWORT[i]} Person`, wert, { required: true }));
+  const namen = el("div", { klasse: "stapel" }, ...felder), strafe = strafeSchalter();
+  // Ab der dritten Person lässt sich ein Name auch wieder weglassen.
+  const nochEins = wert => {
+    const feld = namensFeld("", wert, { required: true }), zeile = el("div", { klasse: "feldzeile" }, feld, el("button", { type: "button", onclick() { zeile.remove(); felder.splice(felder.indexOf(feld), 1); beschriften(); } }, "✕"));
+    felder.push(feld);
+    namen.append(zeile);
+    beschriften();
+    return feld;
+  };
+  const beschriften = () => {
+    felder.slice(2).forEach((feld, i) => {
+      feld.placeholder = `Name der ${PLATZWORT[i + 2]} Person`;
+      feld.setAttribute("aria-label", feld.placeholder);
+      feld.nextSibling.setAttribute("aria-label", `Ohne die ${PLATZWORT[i + 2].slice(0, -1)} Person`);
+    });
+    dazu.hidden = mitCode || felder.length >= PERSONEN_BIS;
+  };
+  const dazu = el("button", { type: "button", klasse: "leise", onclick: () => nochEins().focus() }, "Noch jemand spielt mit");
+  beschriften();
+  if (!mitCode) for (const n of letzte.slice(1, PERSONEN_BIS - 1)) nochEins(n);
+  const form = el("form", { klasse: "stapel" }, namen, dazu, strafe, el("button", { klasse: "haupt" }, "Partie starten"));
   form.addEventListener("submit", e => {
     e.preventDefault();
-    const namen = [eins.value, zwei.value], leer = neuerStand({ raum: "ohne", vermittlerToken: "ohne", einstellungen: { strafeAnzweifeln: strafe.firstChild.checked } });
-    const start = ausfuehren(leer, { typ: "zuZweitStarten", wer: "ipad", namen });
+    const werte = felder.map(f => saubererName(f.value)), leer = neuerStand({ raum: "ohne", vermittlerToken: "ohne", einstellungen: { strafeAnzweifeln: strafe.firstChild.checked } });
+    const start = ausfuehren(leer, { typ: "mitNamenStarten", wer: "ipad", namen: werte });
     if (!start.ok) return melden(start.fehler);
-    schreiben("name", saubererName(namen[0]));
-    schreiben("mitspieler", saubererName(namen[1]));
+    schreiben("name", werte[0]);
+    schreiben("mitspieler", werte[1]);
+    if (!mitCode) schreiben("mitspielende", werte.slice(1));
     document.activeElement?.blur();
     beginnen(start.stand);
   });
-  bank.zeigen({ typ: "blatt", otter: weg === "code" ? "paar" : "reicht", inhalt: [
-    el("h1", {}, weg === "code" ? "Zwei Handys ohne Internet" : istKlein ? "Ein Handy herumreichen" : "Zusammen an diesem Gerät"),
-    el("p", {}, weg === "code" ? "Nach jedem Zug zeigt dein Handy einen QR-Code. Das andere scannt ihn und ist dran. Starte die Partie nur auf einem der beiden Handys."
+  bank.zeigen({ typ: "blatt", otter: mitCode ? "paar" : "reicht", inhalt: [
+    el("h1", {}, mitCode ? "Zwei Handys ohne Internet" : istKlein ? "Ein Handy herumreichen" : "Zusammen an diesem Gerät"),
+    el("p", {}, mitCode ? "Nach jedem Zug zeigt dein Handy einen QR-Code. Das andere scannt ihn und ist dran. Starte die Partie nur auf einem der beiden Handys."
       : `Brett und Steine sind auf diesem ${GERAET}. Nach jedem Zug sind die Steine verdeckt, bis die nächste Person tippt.`),
     el("p", {}, "Ob ein Wort gilt, entscheidet ihr. Wer es nicht glaubt, zweifelt es an."),
     form, el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zurück")
@@ -122,7 +149,7 @@ function empfangen(n) {
   if (n.typ === "beitreten") return netzName(n.name);
   if (n.typ === "platzWaehlen") return netzPlatz(n.name);
   if (!stand || zu || codeOffen()) return zeigen();
-  handeln({ typ: n.typ, wer: wer(), stein: n.stein ?? null, buchstabe: n.buchstabe, steine: n.steine });
+  handeln({ typ: n.typ, wer: ich === null && n.typ === "zweifelZurueckziehen" ? zweiflerVon(stand) : wer(), stein: n.stein ?? null, buchstabe: n.buchstabe, steine: n.steine });
 }
 
 function handeln(aktion) {
@@ -238,8 +265,9 @@ function brettZeichnen() {
 }
 
 const zahl = n => String(n).replace("-", "−");
+const leuteImKopf = () => stand.spieler.map((p, i) => el("span", { klasse: p.raus ? "raus" : stand.phase !== "ende" && stand.amZug === i ? "dran" : "" }, el("b", {}, p.name), ` ${zahl(p.punkte)}`));
 const kopf = () => el("div", { klasse: "k-kopf" },
-  ...stand.spieler.map((p, i) => el("span", { klasse: stand.phase !== "ende" && stand.amZug === i ? "dran" : "" }, el("b", {}, p.name), ` ${zahl(p.punkte)}`)),
+  ...zuZweit() ? leuteImKopf() : [el("span", { klasse: "k-leute" }, ...leuteImKopf())],
   el("span", { klasse: "im-beutel" }, stand.beutel.length ? `${stand.beutel.length} im Beutel` : "Beutel leer"),
   el("button", { type: "button", "data-tun": "menue", klasse: "leise", "aria-label": "Menü" }, "Menü"));
 
@@ -251,14 +279,14 @@ function letzterSatz() {
   const z = stand.letzterZug;
   if (!z) return "";
   const n = name(z.wer);
-  if (z.art === "gelegt") return z.geprueft ? `${eins(z) ? `${z.woerter[0].wort} gilt` : "Alle Wörter gelten"}${z.strafe ? `, ${name(1 - z.wer)} verliert ${punkteText(z.strafe)}` : ""}.` : `${n}: ${woerterText(z)}`;
+  if (z.art === "gelegt") return z.geprueft ? `${eins(z) ? `${z.woerter[0].wort} gilt` : "Alle Wörter gelten"}${z.strafe ? `, ${name(z.zweifler ?? 1 - z.wer)} verliert ${punkteText(z.strafe)}` : ""}.` : `${n}: ${woerterText(z)}`;
   if (z.art === "getauscht") return `${n} hat ${steineText(z.anzahl)} getauscht.`;
   if (z.art === "gepasst") return `${n} hat gepasst.`;
   return `${z.woerter ? (eins(z) ? `${z.woerter[0].wort} gilt nicht.` : "Eins der Wörter gilt nicht.") : "Das Wort gilt nicht."} Die Steine sind zurück im Beutel.`;
 }
 
 const los = i => istJoker(stand.auslosung[i]) ? "den Joker" : steinInfo(stand.auslosung[i]).buchstabe;
-const auslosungsSatz = () => stand.auslosung ? `${name(0)} zieht ${los(0)}, ${name(1)} zieht ${los(1)}. ${name(stand.amZug)} fängt an.` : `${name(stand.amZug)} fängt an.`;
+const auslosungsSatz = () => stand.auslosung ? `${stand.auslosung.map((_, i) => zuZweit() || !i ? `${name(i)} zieht ${los(i)}` : `${name(i)} ${los(i)}`).join(", ")}. ${name(stand.amZug)} fängt an.` : `${name(stand.amZug)} fängt an.`;
 
 // Liefert, was über, neben und unter den Steinen steht. Das Brett bleibt an seinem Platz.
 function ansicht({ auswahl }) {
@@ -283,26 +311,28 @@ function ansichtWaehlen(auswahl) {
     lage: [titel(gerade && istKlein ? `Gib das Handy an ${dran}` : `${dran} ist dran`), satz(stand.zugNr === 1 ? auslosungsSatz() : letzterSatz())],
     haupt: knopf("aufdecken", `Ich bin ${dran}`, { klasse: "haupt" })
   };
+  const zweifel = darfZweifeln(stand, wer()), hilfe = zweifel ? knopf("anzweifeln", "Anzweifeln") : null;
+  if (binRaus()) return { lage: [titel("Du bist ausgestiegen"), satz(meldung ?? `${dran} ist dran. ${letzterSatz()}`)], neben: [knopf("start", "Zum Start")] };
   if (stand.amZug !== wer()) return {
-    lage: [titel(`${dran} ist dran`), satz(meldung ?? (stand.zugNr === 1 ? auslosungsSatz() : letzterSatz()))],
+    // Zu dritt darf auch anzweifeln, wer noch nicht dran ist.
+    lage: [titel(`${dran} ist dran`), ...[satz(meldung ?? (stand.zugNr === 1 ? auslosungsSatz() : letzterSatz()))].map(s => hilfe ? el("div", { klasse: "k-zuletzt" }, s, hilfe) : s)],
     neben: [knopf("mischen", "Mischen")], haupt: weg === "code" ? knopf("scannen", "Code scannen", { klasse: "haupt" }) : null
   };
   if (auswahl) {
     const n = auswahl.size;
     return {
-      lage: [titel("Welche Steine tauschen?"), satz(`Danach ist ${name(1 - stand.amZug)} dran.`)],
+      lage: [titel("Welche Steine tauschen?"), satz(`Danach ist ${name(naechste(stand, stand.amZug))} dran.`)],
       neben: [knopf("tauschen-nein", "Zurück"), knopf("tauschen-alle", n === stand.spieler[wer()].steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")],
       haupt: knopf("tauschen-ja", n ? `${n} tauschen` : "Tauschen", { klasse: "haupt", aus: !n })
     };
   }
 
   const liegt = stand.entwurf.length > 0, pruefung = pruefeEntwurf(stand.brett, stand.entwurf), lage = [];
-  const zweifel = stand.offen && stand.offen.wer !== wer();
   lage.push(titel(stand.zugNr === 1 ? (ich === null ? `${dran} fängt an` : "Du fängst an") : ich === null ? `${dran} ist dran` : "Du bist dran"));
   if (liegt) lage.push(satz(pruefung.gueltig ? woerterText(pruefung) : pruefung.grund, pruefung.gueltig ? "vorschau" : "grund"));
   else {
     if (meldung) lage.push(satz(meldung));
-    else if (stand.zugNr > 1) lage.push(el("div", { klasse: "k-zuletzt" }, satz(vorigesUrteil() + letzterSatz()), zweifel ? knopf("anzweifeln", "Anzweifeln") : null));
+    else if (stand.zugNr > 1) lage.push(el("div", { klasse: "k-zuletzt" }, satz(vorigesUrteil() + letzterSatz()), hilfe));
     if (!stand.inHand && !zweifel && stand.zugNr < 4) lage.push(satz(stand.marke ? PFEIL_DREHEN : mitMaus ? "Zieh Steine aufs Brett. Oder klicke auf ein Feld und schreib dein Wort." : "Zieh Steine aufs Brett. Oder tippe auf ein Feld, dann auf die Steine.", "hinweis"));
     if (stand.inHand) lage.push(satz(brett.istNah() ? "Jetzt das Feld antippen." : `${TIPPE} dorthin, wo der Stein liegen soll.`, "hinweis"));
   }
@@ -315,19 +345,19 @@ function ansichtWaehlen(auswahl) {
 }
 
 function nachschlagen() {
-  const z = stand.offen, n = name(z.wer), zweifler = name(1 - z.wer), einzeln = eins(z);
+  const z = stand.offen, zweifler = zweiflerVon(stand), einzeln = eins(z), zweifelst = ich === null || zweifler === ich;
   const lage = [otterBild("lupe", "prueft"), titel(`${einzeln ? "Gilt" : "Gelten"} ${aufzaehlen(z.woerter.map(w => w.wort))}?`),
-    satz(ich === null ? `${zweifler} zweifelt den Zug von ${n} an.` : z.wer === ich ? `${zweifler} zweifelt deinen Zug an.` : `Du zweifelst den Zug von ${n} an.`),
+    satz(`${zweifler === ich ? "Du zweifelst" : `${name(zweifler)} zweifelt`} ${z.wer === ich ? "deinen Zug" : `den Zug von ${name(z.wer)}`} an.`),
     el("div", { klasse: "stapel" }, ...z.woerter.map(w => el("a", { klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
       href: dudenAdresse(w.wort) }, `${w.wort} im Duden nachschlagen`)))];
   const ja = einzeln ? "Gilt" : "Alle gelten", nein = einzeln ? "Gilt nicht" : "Eins gilt nicht", meine = weg === "netz" ? stand.stimmen?.[ich] ?? null : null;
   if (weg === "netz") {
-    const andere = stand.stimmen?.[1 - ich] ?? null, meldung = netzSatz();
-    lage.push(satz(andere !== null && meine !== null ? `Ihr seid euch nicht einig. ${name(1 - ich)} sagt: ${andere ? ja : nein}.`
-      : andere !== null ? `${name(1 - ich)} sagt: ${andere ? ja : nein}.` : meine !== null ? `Warte auf ${name(1 - ich)} …` : "Entscheidet beide. Das Urteil gilt, wenn ihr euch einig seid."));
+    const meldung = netzSatz();
+    for (const text of stimmenSaetze(ja, nein, meine)) lage.push(satz(text));
     if (meldung) lage.push(satz(meldung));
   } else lage.push(satz("Entscheidet zusammen. Gilt es nicht, kommen die Steine zurück in den Beutel."));
-  if (ich === null || z.wer !== ich) lage.push(knopf("zweifelZurueckziehen", "Doch nicht anzweifeln", { klasse: "leise" }));
+  if (binRaus()) return { lage, ohneBrett: true };
+  if (zweifelst) lage.push(knopf("zweifelZurueckziehen", "Doch nicht anzweifeln", { klasse: "leise" }));
   const wahl = (tun, text, an) => { const k = knopf(tun, text, { klasse: an ? "gewaehlt" : weg === "netz" ? "" : "haupt" }); k.setAttribute("aria-pressed", String(an)); return k; };
   return {
     lage, ohneBrett: true,
@@ -335,17 +365,28 @@ function nachschlagen() {
   };
 }
 
+// Wer schon abgestimmt hat und auf wen ihr noch wartet
+function stimmenSaetze(ja, nein, meine) {
+  const da = dabei(stand).filter(i => i !== ich), stimme = i => stand.stimmen?.[i] ?? null;
+  const gesagt = da.filter(i => stimme(i) !== null), offen = da.filter(i => stimme(i) === null);
+  const sagen = gesagt.map(i => `${name(i)} sagt: ${stimme(i) ? ja : nein}.`).join(" "), warten = `Warte auf ${aufzaehlen(offen.map(name))} …`;
+  if (zuZweit()) return [gesagt.length && meine !== null ? `Ihr seid euch nicht einig. ${sagen}` : gesagt.length ? sagen : meine !== null ? warten : "Entscheidet beide. Das Urteil gilt, wenn ihr euch einig seid."];
+  if (!offen.length && meine !== null) return [`Noch keine Mehrheit. ${sagen}`];
+  return [sagen || "Stimmt alle ab. Es gilt, was mehr als die Hälfte sagt.", ...meine !== null ? [warten] : []];
+}
+
+const vorzeichen = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
 function ende() {
-  const [a, b] = stand.spieler, [x, y] = stand.abrechnung, vorzeichen = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
-  const vorn = a.punkte > b.punkte ? 0 : 1, gleich = a.punkte === b.punkte, zweifel = stand.offen && stand.offen.wer !== wer();
-  // Das eigene letzte Wort muss die andere Person erst sehen und anzweifeln können. Deshalb startet sie die Revanche.
-  const wartet = weg !== "reihum" && stand.offen?.wer === ich;
+  const { spieler, abrechnung } = stand, zweifel = darfZweifeln(stand, wer());
+  // Das eigene letzte Wort müssen die anderen erst sehen und anzweifeln können. Deshalb startet jemand von ihnen die Revanche.
+  const wartet = weg !== "reihum" && stand.offen?.wer === ich, warten = zuZweit() ? name(naechste(stand, ich ?? 0)) : "jemand von den anderen";
+  const uebrig = spieler.flatMap((p, i) => p.raus ? [] : [`${p.name} ${vorzeichen(abrechnung[i])}`]).join(", ");
   return {
     papier: ecke.nachzulesen(stand),
-    lage: [titel(gleich ? "Unentschieden" : ich === null ? `${name(vorn)} gewinnt` : vorn === ich ? "Gewonnen" : "Gut gespielt"),
-      el("div", { klasse: "k-zuletzt" }, satz(netzSatz() ?? `${vorigesUrteil() + letzterSatz().replace(/[^.]$/, "$&.")} Übrige Steine: ${a.name} ${vorzeichen(x)}, ${b.name} ${vorzeichen(y)}.${wartet ? ` Die Revanche startet ${name(1 - ich)}.` : ""}`), zweifel ? knopf("anzweifeln", "Anzweifeln") : null)],
+    lage: [titel(siegText(spieler, { ich })),
+      el("div", { klasse: "k-zuletzt" }, satz(netzSatz() ?? `${vorigesUrteil() + letzterSatz().replace(/[^.]$/, "$&.")} Übrige Steine: ${uebrig}.${wartet ? ` Die Revanche startet ${warten}.` : ""}`), zweifel ? knopf("anzweifeln", "Anzweifeln") : null)],
     neben: [knopf("start", "Zum Start"), ...weg === "code" && !wartet ? [knopf("scannen", "Code scannen")] : []],
-    haupt: !wartet ? knopf("revanche", "Revanche", { klasse: "haupt" }) : weg === "code" ? knopf("scannen", "Code scannen", { klasse: "haupt" }) : null
+    haupt: binRaus() ? null : !wartet ? knopf("revanche", "Revanche", { klasse: "haupt" }) : weg === "code" ? knopf("scannen", "Code scannen", { klasse: "haupt" }) : null
   };
 }
 
@@ -356,6 +397,7 @@ let nachlese = null, wortfrage = null; // offene Nachlese, offene Frage nach dem
 async function nachlesen() {
   if (nachlese || wortfrage) return;
   const { zugNr } = stand, nochDa = () => stand?.phase === "ende" && stand.zugNr === zugNr;
+  if (stand.offen && binRaus()) return melden("Erst schauen die anderen noch auf das letzte Wort.");
   if (stand.offen) {
     wortfrage = new AbortController();
     const ja = await ecke.wortAnnehmen(stand, { ich, fern: weg === "netz", abbruch: wortfrage.signal });
@@ -371,7 +413,7 @@ async function nachlesen() {
 const revanche = () => { if (stand.phase === "ende") handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" }); };
 
 // Geht die Partie weiter oder fängt eine neue an, bleibt von der alten nichts stehen. Nur wer übers Internet gerade noch
-// blättert, während die andere Person die Revanche startet, darf in Ruhe zu Ende lesen.
+// blättert, während jemand anderes die Revanche startet, darf in Ruhe zu Ende lesen.
 function nachleseAufraeumen() {
   if (stand?.phase === "ende") return;
   wortfrage?.abort();
@@ -391,7 +433,7 @@ function codeMachen() {
 const vorigesUrteil = () => weg === "code" && code.gehoert ? (code.gehoert === "gilt" ? "Dein Wort davor gilt. " : "Dein Wort davor gilt nicht, die Steine sind zurück im Beutel. ") : "";
 
 function codeAnsicht() {
-  const andere = name(1 - ich), neben = [knopf("brettStattCode", brettStattCode ? "Code zeigen" : "Brett zeigen")];
+  const neben = [knopf("brettStattCode", brettStattCode ? "Code zeigen" : "Brett zeigen")];
   if (codeBild.text !== code.zeigen) {
     codeBild = { text: code.zeigen, bild: el("div", { klasse: "k-code", role: "img", "aria-label": "QR-Code mit deinem Zug" }) };
     const { bild, text } = codeBild;
@@ -399,14 +441,14 @@ function codeAnsicht() {
   }
   const wieder = stand.phase === "ende" ? knopf("codeFertig", "Ergebnis", { klasse: "haupt" }) : stand.amZug === ich ? knopf("codeFertig", "Du fängst an", { klasse: "haupt" }) : knopf("scannen", "Code scannen", { klasse: "haupt" });
   return {
-    lage: [titel(`${andere} scannt diesen Code`), satz(stand.phase === "ende" ? "Dann seht ihr beide das Ergebnis." : stand.zugNr === 1 ? auslosungsSatz() : `${letzterSatz().replace(/[^.]$/, "$&.")} Danach ist ${name(stand.amZug)} dran.`),
+    lage: [titel(`${name(andere())} scannt diesen Code`), satz(stand.phase === "ende" ? "Dann seht ihr beide das Ergebnis." : stand.zugNr === 1 ? auslosungsSatz() : `${letzterSatz().replace(/[^.]$/, "$&.")} Danach ist ${name(stand.amZug)} dran.`),
       ...brettStattCode ? [] : [codeBild.bild.cloneNode(true)]],
     ohneBrett: !brettStattCode, neben, haupt: wieder
   };
 }
 
 async function codeScannen() {
-  const wert = await scannen(`Scanne den Code von ${name(1 - ich)}`, text => {
+  const wert = await scannen(`Scanne den Code von ${name(andere())}`, text => {
     const { wert, fehler } = verstehen(text);
     if (fehler) return { fehler };
     if (wert.weg !== "code") return { fehler: "Das ist kein Zug vom anderen Handy." };
@@ -439,7 +481,7 @@ function netzStarten(einladung, neu) {
   const { weg: _, ...alles } = (!neu && partieLesen("netz")) || {}, alt = alles.raum ? alles : null;
   if (einladung && alt?.raum !== einladung.raum) {
     // Eine andere laufende Partie wird nicht still ersetzt.
-    if (alt?.ich !== undefined && alt.ich !== null && post.aktuell(alt.fach)?.phase !== "ende") {
+    if (alt && (alt.ich ?? null) !== null && post.aktuell(alt.fach)?.phase !== "ende") {
       return fragen("Einladung annehmen?", `Deine laufende Partie übers Internet geht auf diesem ${GERAET} verloren.`, [["ja", "Annehmen", "haupt"], ["nein", "Bei der alten bleiben"]])
         .then(wahl => netzOeffnen(wahl === "ja" ? { ...einladung, ich: null, fach: post.neuesFach() } : alt));
     }
@@ -447,13 +489,43 @@ function netzStarten(einladung, neu) {
   }
   if (alt) return netzOeffnen(alt);
   if (!briefkasten.erreichbar()) return zumStart();
-  bank.zeigen({ typ: "nameFehlt", text: "Danach bekommst du einen Link für die andere Person.", knopf: "Weiter" });
+  netzFragen();
+}
+
+// Wer einlädt, sagt gleich, wie viele es werden. Dann geht es von allein los, sobald alle da sind.
+function netzFragen() {
+  const feld = namensFeld("Dein Name", lesen("name"), { required: true });
+  const zahlen = Array.from({ length: PERSONEN_BIS - 1 }, (_, i) => i + 2);
+  const anzahl = el("fieldset", { klasse: "anzahl" }, el("legend", {}, "Wie viele spielen mit?"),
+    ...zahlen.map(n => el("label", {}, el("input", { type: "radio", name: "anzahl", value: String(n), checked: n === 2 }), el("span", {}, String(n)))));
+  const form = el("form", { klasse: "stapel" }, feld, anzahl, el("button", { klasse: "haupt" }, "Weiter"));
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const sauber = saubererName(feld.value);
+    if (!sauber) return;
+    schreiben("name", sauber);
+    document.activeElement?.blur();
+    const neu = post.einwerfen(post.neuesFach(), { id: zufallsId(16), typ: "eroeffnen", name: sauber, personen: Number(new FormData(form).get("anzahl")) });
+    netzOeffnen({ ...briefkasten.neueEinladung(), ich: 0, name: sauber, fach: neu.fach });
+  });
+  bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Wie heißt du?"), satz("Danach bekommst du einen Link zum Verschicken."), form,
+    el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zurück")] });
+}
+
+// Den eigenen Platz findet der Name: Treten zwei gleichzeitig bei oder steigt jemand aus, verschieben sich die Plätze.
+// ich: null, solange dieses Handy keinen Platz hat
+function fachSetzen(fach) {
+  netz.fach = fach;
+  const leute = post.aktuell(fach)?.spieler ?? [];
+  if (!netz.name && netz.ich !== null) netz.name = leute[netz.ich]?.name ?? null; // so gespeichert in älteren Fassungen
+  const platz = leute.findIndex(p => p.name === netz.name);
+  ich = netz.ich = platz < 0 ? null : platz;
 }
 
 function netzOeffnen(fach) {
   if (!briefkasten.erreichbar()) { melden("Partien übers Internet sind hier noch nicht eingerichtet.", 6000); return bank.zeigen({ typ: "blatt", inhalt: [titel("Das geht hier noch nicht"), el("button", { type: "button", "data-tun": "start" }, "Zum Start")] }); }
-  netz = fach;
-  ich = netz.ich;
+  netz = { name: null, ...fach };
+  fachSetzen(netz.fach);
   zuletztMerken("netz");
   sichern();
   leitung = briefkasten.leitung({
@@ -461,7 +533,7 @@ function netzOeffnen(fach) {
     aufStatus(offen) { imNetz = offen; if (!offen) gesendet = null; netzZeigen(); },
     aufAngenommen(nr) {
       const vorher = netz.fach;
-      netz.fach = post.bestaetigt(netz.fach, nr);
+      fachSetzen(post.bestaetigt(netz.fach, nr));
       if (vorher !== netz.fach) { gesendet = null; sichern(); }
       netzZeigen();
     },
@@ -475,11 +547,12 @@ function netzPost(p) {
   // Der Server weiß weniger als wir: Die Frist ist um, oder die Einladung stimmt nicht.
   if (p.nr < netz.fach.nr || (!p.nr && !netz.fach.offen)) return netzFehler("weg");
   const { stand: vorher, offen: vorherOffen } = netz.fach, e = post.zugestellt(netz.fach, p);
-  netz.fach = e.fach;
-  if (e.verworfen) {
-    if (vorherOffen.aktion.typ === "beitreten") { ich = netz.ich = null; stand = null; } // jemand anderes hat den Platz bekommen
-    melden("Das andere Handy war schneller. Schau noch mal.");
-  }
+  const meine = e.verworfen ? vorherOffen.aktion : null, warte = p.stand?.phase === "lobby";
+  if (meine?.typ === "beitreten") { netz.name = netz.ich = stand = null; } // jemand anderes hat den Namen oder den letzten Platz bekommen
+  fachSetzen(e.fach);
+  if (meine?.typ === "beitreten" && (warte || p.stand.spieler.length > 2)) melden(warte ? "Den Namen hat gerade jemand anderes genommen." : "Die Partie hat schon ohne dich angefangen.");
+  else if (meine && meine.typ !== "starten") melden(`${p.stand.spieler.length > 2 ? "Jemand" : "Das andere Handy"} war schneller. Schau noch mal.`);
+  if (meine?.typ === "wort") entwurfMerken(meine.zugNr, meine.steine);
   gesendet = null;
   sichern();
   const jetzt = netz.fach.stand;
@@ -496,22 +569,38 @@ function netzFehler(art) {
   netzZeigen();
 }
 
-// Bringt den Stand aus dem Fach auf den Bildschirm. Ein eigener Entwurf bleibt liegen, solange er noch passt.
+// Der eigene Entwurf liegt nur auf diesem Handy. Zweifelt inzwischen jemand das Wort davor an, liegt er danach wieder da.
+let entwurf = null, gezeigt = null; // gezeigt: der Stand aus dem Fach, der gerade zu sehen ist
+const entwurfMerken = (zugNr, steine, marke = null) => { entwurf = { zugNr, steine, marke }; };
+function entwurfAuslegen() {
+  if (!entwurf || stand.phase === "nachschlagen") return;
+  const { zugNr, steine, marke } = entwurf;
+  entwurf = null;
+  if (zugNr !== stand.zugNr || stand.phase !== "legen" || stand.amZug !== ich) return;
+  for (const { stein, feld, buchstabe } of steine) {
+    const nimmt = ausfuehren(stand, { typ: "steinWaehlen", wer: ich, stein, buchstabe }), liegt = nimmt.ok && ausfuehren(nimmt.stand, { typ: "feldTippen", wer: "ipad", feld });
+    if (liegt?.ok) stand = liegt.stand;
+  }
+  if (marke && !stand.brett[marke.feld]) stand = { ...stand, marke };
+}
+
+// Bringt den Stand aus dem Fach auf den Bildschirm.
 function netzUebernehmen() {
   const neu = post.aktuell(netz.fach);
-  if (!neu || neu.spieler.length < 2) { stand = null; return; }
-  const passt = stand && stand.zugNr === neu.zugNr && stand.phase === "legen" && neu.phase === "legen" && neu.amZug === ich
-    && JSON.stringify([stand.spieler[ich].steine, stand.entwurf.map(e => e.stein)].flat().sort()) === JSON.stringify([...neu.spieler[ich].steine].sort());
-  if (passt) return;
+  if (!neu || neu.phase === "lobby") { stand = gezeigt = null; return; }
+  if (stand && neu === gezeigt) return;
+  if (stand && stand.phase === "legen" && stand.amZug === ich && (stand.entwurf.length || stand.marke)) entwurfMerken(stand.zugNr, stand.entwurf, stand.marke);
   if (!stand || (neu.zugNr === 1 && stand.zugNr !== 1)) frisch = neu.zugNr === 1;
   if (stand && stand.zugNr !== neu.zugNr) brett.weit();
+  gezeigt = neu;
   stand = structuredClone(neu);
+  entwurfAuslegen();
 }
 
 function netzZeigen() {
   if (netzStoerung) {
     leitung?.beenden();
-    const alles = { neuer: ["Lade Wortotter neu", "Auf dem anderen Handy läuft eine neuere Fassung. Deine Partie bleibt erhalten."],
+    const alles = { neuer: ["Lade Wortotter neu", "Auf einem anderen Handy läuft eine neuere Fassung. Deine Partie bleibt erhalten."],
       kaputt: ["Das lässt sich nicht lesen", "Der Link passt nicht zu dieser Partie. Lass ihn dir noch einmal schicken."],
       weg: ["Diese Partie gibt es nicht mehr", "Partien ohne Zug werden nach 30 Tagen gelöscht."] }[netzStoerung];
     return bank.zeigen({ typ: "blatt", inhalt: [titel(alles[0]), satz(alles[1]),
@@ -523,29 +612,36 @@ function netzZeigen() {
   if (stand && ich !== null) return zeigen();
   if (!da) return bank.zeigen({ typ: "blatt", otter: "tang", inhalt: [titel(imNetz ? "Einen Moment …" : "Verbinde …"), ...imNetz ? [] : [satz("Dafür brauchst du Internet.")], el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start")] });
   if (ich === null) {
+    const [erste, ...weitere] = da.spieler.map(p => p.name);
+    // Ausgestiegen, und die anderen haben schon die Revanche begonnen.
+    if (netz.name) return bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Die anderen spielen weiter"), satz("In dieser Partie bist du nicht mehr dabei."), el("button", { type: "button", klasse: "haupt", "data-tun": "start" }, "Zum Start")] });
     // Neues Handy: entweder ist noch ein Platz frei, oder jemand wechselt das Gerät.
-    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", text: `${da.spieler[0].name} lädt dich zu einer Partie ein.` });
-    return bank.zeigen({ typ: "werBistDu", namen: da.spieler.map(p => p.name) });
+    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", text: `${erste} lädt dich zu einer Partie ein.${weitere.length ? ` ${aufzaehlen(weitere)} ${weitere.length > 1 ? "sind" : "ist"} schon dabei.` : ""}` });
+    return bank.zeigen({ typ: "werBistDu", namen: da.spieler.filter(p => !p.raus).map(p => p.name) });
   }
   einladungZeigen(da);
 }
 
 function einladungZeigen(da) {
-  const url = briefkasten.netzEinladung(netz);
+  const url = briefkasten.netzEinladung(netz), leute = da.spieler.map(p => p.name), erwartet = da.erwartet ?? 2, mehrere = erwartet > 2;
   if (codeBild.text !== url) {
     codeBild = { text: url, bild: el("div", { klasse: "k-code", role: "img", "aria-label": "QR-Code mit der Einladung" }) };
     const { bild } = codeBild;
     qrBild(url).then(svg => { bild.replaceChildren(svg); if (codeBild.bild === bild) netzZeigen(); }, () => {});
   }
+  const kopfzeile = titel(ich ? "Du bist dabei" : mehrere ? "Lade die anderen ein" : "Lade jemanden ein"), start = el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start");
   // Vor der Bestätigung führt die Einladung noch ins Leere.
-  if (netz.fach.offen) return bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [titel("Lade jemanden ein"), satz(imNetz ? "Die Einladung wird vorbereitet …" : "Warte auf Internet …"),
-    el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start")] });
-  bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [titel("Lade jemanden ein"), satz("Schick den Link oder lass den Code in der App scannen. Es geht los, sobald jemand beitritt."),
+  if (netz.fach.offen) return bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [kopfzeile, satz(!imNetz ? "Warte auf Internet …" : leute.length > 1 ? "Einen Moment …" : "Die Einladung wird vorbereitet …"), start] });
+  bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [kopfzeile,
+    satz(!mehrere ? "Schick den Link oder lass den Code in der App scannen. Es geht los, sobald jemand beitritt."
+      : `${ich ? "" : "Schick allen den Link oder lass den Code in der App scannen. "}Es geht los, sobald ihr zu ${ZU_WIE_VIELT[erwartet]} seid.`),
+    ...mehrere ? [el("ul", { klasse: "dabei", "aria-label": "Wer schon da ist" }, ...leute.map(n => el("li", {}, n)), ...Array.from({ length: erwartet - leute.length }, () => el("li", { klasse: "frei" }, "frei")))] : [],
     codeBild.bild.cloneNode(true),
     el("button", { type: "button", klasse: "haupt", "data-tun": "einladen" }, "Link teilen"),
-    satz("Wer den Link hat, kann mitspielen und alles mitlesen.", "hinweis"),
-    el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zum Start")] });
+    ...!ich && leute.length > 1 ? [el("button", { type: "button", "data-tun": "losgehen" }, `Schon zu ${ZU_WIE_VIELT[leute.length]} anfangen`)] : [],
+    satz("Wer den Link hat, kann mitspielen und alles mitlesen.", "hinweis"), start] });
 }
+const ZU_WIE_VIELT = ["", "", "zweit", "dritt", "viert"];
 
 function netzAbschicken() {
   const { offen } = netz.fach;
@@ -561,14 +657,16 @@ function netzEinwerfen(aktion) {
   const e = post.einwerfen(netz.fach, { id: zufallsId(16), zugNr: post.aktuell(netz.fach)?.zugNr ?? 0, ...aktion });
   if (!e.ok) { fehler(e.fehler); return false; }
   aufheben(post.aktuell(netz.fach), post.aktuell(e.fach));
-  netz.fach = e.fach;
+  fachSetzen(e.fach);
   sichern();
   return true;
 }
 
-function netzHandeln({ typ, wer: person, steine, gueltig }) {
+function netzHandeln({ typ, wer: am, person, steine, gueltig }) {
   const vorher = stand, wort = typ === "zugLegen";
-  if (!netzEinwerfen({ typ: wort ? "wort" : typ, wer: person, steine: wort ? stand.entwurf : steine, gueltig })) return false;
+  if (!netzEinwerfen({ typ: wort ? "wort" : typ, wer: typ === "aussteigen" || typ === "beenden" ? ich : am, person, steine: wort ? stand.entwurf : steine, gueltig,
+    ...["anzweifeln", "stimmen"].includes(typ) ? { gegen: vorher.offen?.wer } : {} })) return false;
+  if (typ === "aussteigen") entwurfMerken(vorher.zugNr, vorher.entwurf, vorher.marke); // die eigenen Steine bleiben liegen
   stand = null;
   netzUebernehmen();
   if (typ === "neuePartie") frisch = true;
@@ -578,25 +676,25 @@ function netzHandeln({ typ, wer: person, steine, gueltig }) {
   return true;
 }
 
-function netzName(eingabe) {
-  const sauber = saubererName(eingabe);
-  if (!sauber) return;
-  if (!netz) {
-    const e = post.einwerfen(post.neuesFach(), { id: zufallsId(16), typ: "eroeffnen", name: sauber });
-    return netzOeffnen({ ...briefkasten.neueEinladung(), ich: 0, fach: e.fach });
+async function netzName(eingabe) {
+  const name = saubererName(eingabe), da = post.aktuell(netz.fach);
+  if (!name || !da) return;
+  const schon = da.spieler.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (schon) {
+    // Den Link im Browser geöffnet und dann noch einmal in der App: Die Person ist schon dabei.
+    if ((da.erwartet ?? 2) > 2 && await fragen("Bist du das?", `${schon.name} ist schon dabei.`, [["ja", "Ja, hier weiterspielen", "haupt"], ["nein", "Nein"]]) === "ja") return netzPlatz(schon.name);
+    return fehler("Den Namen gibt es hier schon");
   }
-  if (post.aktuell(netz.fach)?.spieler.some(p => p.name.toLowerCase() === sauber.toLowerCase())) return fehler("Den Namen gibt es hier schon");
-  if (!netzEinwerfen({ typ: "beitreten", wer: 1, name: sauber })) return;
-  // Den Platz gibt es erst sicher, wenn der Server zugestimmt hat. War jemand schneller, fragt netzZeigen() neu.
-  ich = netz.ich = 1;
-  sichern();
+  netz.name = name;
+  // Sicher ist der Platz erst, wenn der Server zugestimmt hat. War jemand schneller, fragt netzZeigen() neu.
+  if (!netzEinwerfen({ typ: "beitreten", wer: da.spieler.length, name })) { netz.name = null; return; }
   netzZeigen();
 }
 
 function netzPlatz(gewaehlt) {
-  const i = post.aktuell(netz.fach)?.spieler.findIndex(p => p.name === gewaehlt) ?? -1;
-  if (i < 0) return;
-  ich = netz.ich = i;
+  if (!post.aktuell(netz.fach)?.spieler.some(p => p.name === gewaehlt)) return;
+  netz.name = gewaehlt;
+  fachSetzen(netz.fach);
   sichern();
   netzZeigen();
 }
@@ -625,11 +723,30 @@ function tun(was) {
     codeFertig() { code.zeigen = null; sichern(); zeigen(); },
     codeZeigen() { code.zeigen = code.letzter; sichern(); zeigen(); },
     einladen: einladungTeilen,
+    losgehen() { if (netzEinwerfen({ typ: "starten", wer: ich })) netzZeigen(); },
+    ...weg === "reihum" && stand?.offen && dabei(stand).length > 2 ? { anzweifeln: werZweifelt } : {},
     async neuLaden() { await (await import("./fassung.js")).neueFassungHolen(); location.reload(); }
   };
   if (!Object.hasOwn(taten, was)) return false;
   taten[was]();
   return true;
+}
+
+// Auf einem gemeinsamen Gerät ist nicht zu sehen, wer da tippt. Es geht um die Strafe.
+async function werZweifelt() {
+  const { zugNr, offen, einstellungen } = stand;
+  const wahl = await fragen("Wer zweifelt?", `Dann schlagt ihr zusammen nach.${einstellungen.strafeAnzweifeln ? ` ${offen.woerter.length > 1 ? "Gelten alle Wörter" : "Gilt das Wort"} doch, kostet es diese Person ${STRAFE_ANZWEIFELN} Punkte.` : ""}`,
+    [...dabei(stand).filter(i => i !== offen.wer).map(i => [String(i), name(i)]), ["nein", "Abbrechen"]]);
+  if (/^\d$/.test(wahl) && stand.zugNr === zugNr && stand.offen) handeln({ typ: "anzweifeln", wer: Number(wahl) });
+}
+
+const darfAussteigen = () => weg !== "code" && stand?.phase === "legen" && dabei(stand).length > 2 && !binRaus();
+async function aussteigenFragen() {
+  const wahl = await fragen("Wer hört auf?", "Die anderen spielen weiter.", [...dabei(stand).map(i => [String(i), i === ich ? "Ich" : name(i)]), ["nein", "Abbrechen"]]);
+  if (!/^\d$/.test(wahl) || !darfAussteigen()) return;
+  const person = Number(wahl);
+  if (await fragen(person === ich ? "Aufhören?" : `Hört ${name(person)} auf?`, `${person === ich ? "Deine" : "Die"} Steine kommen in den Beutel, die Punkte bleiben auf dem Zettel. Mitspielen geht erst wieder in der nächsten Partie.`,
+    [["ja", "Aufhören", "haupt"], ["nein", "Abbrechen"]]) === "ja" && darfAussteigen() && !stand.spieler[person].raus) handeln({ typ: "aussteigen", wer: "ipad", person });
 }
 
 let urteilAb = 0;
@@ -648,13 +765,14 @@ async function einladungTeilen() {
 }
 
 async function menueZeigen() {
-  const toene = lesen("toene") ?? true, darfBeenden = stand.phase === "legen" && (weg !== "code" || (stand.amZug === ich && !codeOffen()));
+  const toene = lesen("toene") ?? true, darfBeenden = stand.phase === "legen" && !binRaus() && (weg !== "code" || (stand.amZug === ich && !codeOffen()));
   const wahl = await fragen("Menü", "", [
     ["zu", "Weiterspielen", "haupt"],
     ...weg === "code" && code.letzter && !code.zeigen ? [["code", "Letzten Code zeigen"]] : [],
     ...weg === "netz" ? [["einladen", "Einladung noch einmal teilen"]] : [],
     ["hilfe", "So geht’s"],
     ["toene", toene ? "Töne ausschalten" : "Töne einschalten"],
+    ...darfAussteigen() ? [["aussteigen", "Jemand hört auf"]] : [],
     ...darfBeenden ? [["beenden", "Partie beenden"]] : [],
     ["start", "Zum Start"]
   ]);
@@ -663,5 +781,6 @@ async function menueZeigen() {
   if (wahl === "einladen") einladungTeilen();
   if (wahl === "toene") { schreiben("toene", !toene); zeigen(); }
   if (wahl === "start") zumStart();
+  if (wahl === "aussteigen" && darfAussteigen()) aussteigenFragen();
   if (wahl === "beenden" && await fragen("Partie beenden?", "Die übrigen Steine werden abgezogen.", [["ja", "Beenden", "haupt"], ["nein", "Weiterspielen"]]) === "ja") handeln({ typ: "beenden", wer: "ipad" });
 }

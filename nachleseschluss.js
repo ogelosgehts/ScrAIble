@@ -1,4 +1,4 @@
-// Merkzettel in der Nachlese: der kleine zu „Was heißt SÄ?“ und die letzte Seite, auf der zwei oder drei davon zum Mitnehmen kleben.
+// Merkzettel in der Nachlese: der kleine zu „Was heißt SÄ?“ und die letzte Seite, auf der ein paar davon zum Mitnehmen kleben.
 
 import { el, dudenAdresse, punkteText, wessen } from "./hilfen.js";
 import { bild, knopf, rede } from "./nachleseteile.js";
@@ -20,7 +20,7 @@ export function schluss({ buch, gehe, schliessen, zurueck, revanche }) {
   const davor = z => z.sieben ? `Alle sieben Steine, ${punkteText(z.punkte)}.` : z.teuerster ? `${wessen(namen[z.wer])} teuerster Zug, ${punkteText(z.punkte)}.` : "";
   return {
     blatt: el("section", { klasse: "n-blatt n-ernte kommt" }, rede("muschel", null, schlusssatz(liebling), "weit"),
-      el("div", { klasse: "n-notizen" }, ...zettel.map(z => notiz(z.wort, davor(z)))),
+      el("div", { klasse: `n-notizen${zettel.length > 3 ? " viele" : ""}` }, ...zettel.map(z => notiz(z.wort, davor(z)))),
       el("div", { klasse: "n-unten" }, knopf("‹", () => gehe(stellen.length ? { nr: stellen.at(-1).nr } : { kurve: true }), "", { "aria-label": "Zurück" }),
         knopf(zurueck, schliessen, revanche ? "" : "haupt"), revanche && knopf("Revanche", revanche, "haupt")),
       bild("spaene", "spaene"))

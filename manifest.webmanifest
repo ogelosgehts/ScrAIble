@@ -1,7 +1,7 @@
 {
   "name": "Wortotter",
   "short_name": "Wortotter",
-  "description": "Ein Wortlegespiel: allein knobeln oder zu zweit spielen",
+  "description": "Ein Wortlegespiel: allein knobeln oder mit bis zu vier Personen spielen",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

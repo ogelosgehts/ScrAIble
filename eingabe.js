@@ -109,7 +109,7 @@ export function namenFragen(vorschlag) {
     const felder = [0, 1].map(i => el("input", { klasse: "namensfeld", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, value: vorschlag[i] ?? "", placeholder: i ? "Name der zweiten Person" : "Name der ersten Person", "aria-label": i ? "Name der zweiten Person" : "Name der ersten Person" }));
     const form = el("form", { klasse: "knoepfe" }, ...felder, el("button", { klasse: "haupt" }, "Partie starten"), el("button", { type: "button", onclick: () => d.close() }, "Abbrechen"));
     const d = el("dialog", { klasse: "frage" }, el("h2", {}, "Ohne Internet spielen"),
-      el("p", {}, "Das iPad ist das Brett, eure Handys halten die Steine. Sie scannen ab und zu einen Code, sonst brauchen sie keine Verbindung."), form);
+      el("p", {}, "Das geht zu zweit. Das iPad ist das Brett, eure Handys halten die Steine. Sie scannen ab und zu einen Code, sonst brauchen sie keine Verbindung."), form);
     form.addEventListener("submit", e => { e.preventDefault(); d.close("ja"); });
     d.addEventListener("close", () => { d.remove(); fertig(d.returnValue === "ja" ? felder.map(f => f.value) : null); });
     document.body.append(d);

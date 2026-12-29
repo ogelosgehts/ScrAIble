@@ -2,20 +2,19 @@
 // Alles hier ist rein: ausfuehren() bekommt einen Stand und liefert einen neuen.
 
 import {
-  STEINSATZ, BAENKCHEN, STRAFE_ANZWEIFELN, ANZAHL_STEINE, JOKER_BUCHSTABEN,
+  STEINSATZ, BAENKCHEN, STRAFE_ANZWEIFELN, PERSONEN_BIS, ANZAHL_STEINE, JOKER_BUCHSTABEN,
   alleSteine, steinInfo, istJoker, feldPos, mischen, zufallszahl, losRang,
   naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung, ziehen
 } from "./regeln.js";
 import { bankText, gelegtText, eintragPasst, partieAus } from "./verlauf.js";
 
 export const VERSION = 1;    // Aufbau des gespeicherten Spielstands
-export const PROTOKOLL = 3;  // Aufbau der Nachrichten an die Smartphones
-export const PASSEN_BIS_ENDE = 4; // beide zweimal hintereinander
+export const PROTOKOLL = 4;  // Aufbau der Nachrichten an die Smartphones
 const PHASEN = ["lobby", "legen", "nachschlagen", "ende"];
 const EINSTELLUNGEN = {
   strafeAnzweifeln: true,
   drehen: false,         // im Querformat dreht sich das Brett zur Person am Zug
-  seitenTauschen: false, // Person 1 steht rechts auf dem Zettel statt links
+  seitenTauschen: false, // nur zu zweit: Person 1 steht rechts auf dem Zettel statt links
   toene: true,
   locker: true           // Steine liegen nie ganz gerade und verrutschen beim Kippen
 };
@@ -37,11 +36,13 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     inHand: null,         // nur Markierung, der Stein bleibt auf dem Bänkchen
     inHandBuchstabe: null,
     marke: null,          // { feld: "H10", richtung: "senkrecht" }
-    spieler: [],          // { token, name, steine, punkte }
+    spieler: [],          // { token, name, steine, punkte } in der Reihenfolge am Tisch, dazu raus: true, wer ausgestiegen ist
     auslosung: null,      // je Person der gezogene Stein
     letzterZug: null,
-    offen: null,          // zuletzt gelegtes Wort, bis die andere Person selbst zu legen beginnt
+    offen: null,          // zuletzt gelegtes Wort, bis die nächste Person selbst zu legen beginnt
+    zweifler: null,       // wer das offene Wort gerade anzweifelt, siehe zweiflerVon()
     stimmen: null,        // je Person true, false oder null, wenn jede am eigenen Handy übers Wort entscheidet
+    erwartet: null,       // übers Internet: Sind so viele da, geht es von allein los
     offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
     verlauf: []           // jeder Zug, für den Punktezettel und die Nachlese, siehe verlauf.js
@@ -61,6 +62,27 @@ export function sitzVon(s, geraet) {
   if (sitz < 0 || !spieltAllein(s)) return sitz;
   return s.phase === "ende" && s.offen ? 1 - s.offen.wer : s.amZug;
 }
+
+// ---------- Reihenfolge ----------
+
+// Wer noch mitspielt, als Liste von Plätzen
+export const dabei = s => s.spieler.flatMap((p, i) => p.raus ? [] : [i]);
+
+// Wer nach dieser Person an der Reihe ist. Wer ausgestiegen ist, wird übersprungen.
+export function naechste(s, person) {
+  let i = person;
+  do i = (i + 1) % s.spieler.length; while (s.spieler[i].raus && i !== person);
+  return i;
+}
+
+// So oft hintereinander gepasst ist Schluss: alle zweimal
+export const passenBisEnde = s => 2 * dabei(s).length;
+
+// Alle außer der Person, die es gelegt hat, dürfen das offene Wort anzweifeln.
+export const darfZweifeln = (s, wer) => Boolean(s.offen) && s.offen.wer !== wer && Boolean(s.spieler[wer]) && !s.spieler[wer].raus;
+
+// Wer gerade anzweifelt. Zu zweit kann es nur die andere Person sein, ältere Fassungen merken es sich deshalb nicht.
+export const zweiflerVon = s => s.phase !== "nachschlagen" || !s.offen ? null : s.spieler.length === 2 ? 1 - s.offen.wer : s.zweifler;
 
 // Sich selbst anzuzweifeln ist nur ein Nachschlagen und kostet nichts.
 const strafeFuer = s => s.einstellungen.strafeAnzweifeln && !spieltAllein(s) ? STRAFE_ANZWEIFELN : 0;
@@ -90,8 +112,6 @@ export function bestandStimmt(stand) {
 class Abgelehnt extends Error {}
 const ablehnen = (text = null) => { throw new Abgelehnt(text ?? ""); };
 
-const andere = s => 1 - s.amZug;
-
 function entwurfZurueck(s) {
   s.spieler[s.amZug]?.steine.push(...s.entwurf.map(e => e.stein));
   s.entwurf = [];
@@ -114,7 +134,7 @@ const bankVor = s => bankText([...s.spieler[s.amZug].steine, ...s.entwurf.map(e 
 
 function weitergeben(s) {
   s.inHand = s.inHandBuchstabe = s.marke = null;
-  s.amZug = andere(s);
+  s.amZug = naechste(s, s.amZug);
   s.zugNr++;
   s.phase = "legen";
 }
@@ -132,7 +152,7 @@ const nurWorte = woerter => woerter.map(({ wort, punkte, felder }) =>
   ({ wort, punkte, steine: felder.map(f => [f.buchstabe, f.wert]) }));
 
 // Ein gelegtes Wort zählt sofort, nachgezogen wird gleich mit. Es steht in `offen` und lässt sich
-// anzweifeln, bis die andere Person ihren ersten Stein legt. Damit hat sie es angenommen.
+// anzweifeln, bis die nächste Person ihren ersten Stein legt. Damit ist es angenommen, auch für alle anderen.
 function werten(s, { punkte, woerter, extra }) {
   const wer = s.amZug, person = s.spieler[wer];
   const zug = { punkte, woerter: nurWorte(woerter), extra };
@@ -158,20 +178,20 @@ function zuruecknehmen(s, zufall) {
 }
 
 function urteilen(s, gueltig, zufall) {
-  const { wer, woerter } = s.offen;
+  const { wer, woerter } = s.offen, zweifler = zweiflerVon(s);
   s.phase = "legen";
   if (gueltig) {
-    const strafe = strafeFuer(s);
-    s.spieler[1 - wer].punkte -= strafe;
-    s.letzterZug = { ...s.letzterZug, geprueft: true, strafe };
-    s.verlauf.push({ zugNr: s.zugNr, wer: 1 - wer, art: "zuUnrechtAngezweifelt", strafe });
+    const strafe = strafeFuer(s); // nur, wer angezweifelt hat
+    s.spieler[zweifler].punkte -= strafe;
+    s.letzterZug = { ...s.letzterZug, geprueft: true, strafe, zweifler };
+    s.verlauf.push({ zugNr: s.zugNr, wer: zweifler, art: "zuUnrechtAngezweifelt", strafe });
   } else {
     entwurfZurueck(s);
     zuruecknehmen(s, zufall);
     s.letzterZug = { wer, art: "abgelehnt", punkte: 0, woerter };
     s.verlauf.push({ zugNr: s.zugNr, ...s.letzterZug });
   }
-  s.offen = s.stimmen = null;
+  s.offen = s.zweifler = s.stimmen = null;
   if (hatAllesGelegt(s, wer)) beenden(s, wer);
 }
 
@@ -179,15 +199,19 @@ function starten(s, zufall) {
   s.beutel = alleSteine();
   s.brett = {};
   s.entwurf = [];
-  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.stimmen = s.abrechnung = null;
+  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.zweifler = s.stimmen = s.abrechnung = null;
   s.passenInFolge = 0;
   s.verlauf = [];
 
-  let lose;
-  do lose = mischen(s.beutel, zufall).slice(0, 2);
-  while (losRang(lose[0]) === losRang(lose[1]));
+  // Alle ziehen einen Stein. Teilen sich mehrere das beste Los, wird neu gezogen.
+  let lose, raenge, bester;
+  do {
+    lose = mischen(s.beutel, zufall).slice(0, s.spieler.length);
+    raenge = lose.map(losRang);
+    bester = Math.min(...raenge);
+  } while (raenge.indexOf(bester) !== raenge.lastIndexOf(bester));
   s.auslosung = lose;
-  s.amZug = losRang(lose[0]) < losRang(lose[1]) ? 0 : 1;
+  s.amZug = raenge.indexOf(bester);
 
   s.beutel = mischen(s.beutel, zufall);
   s.spieler.forEach((p, i) => { p.punkte = 0; p.steine = []; auffuellen(s, i); });
@@ -203,12 +227,14 @@ function aufsFeld(s, stein, buchstabe, feld) {
   s.inHand = s.inHandBuchstabe = null;
 }
 
-function zweiPlaetze(s, namen) {
-  const [a, b] = [0, 1].map(i => saubererName(namen?.[i]));
-  if (!a || !b) ablehnen("Es fehlt noch ein Name");
-  if (a.toLowerCase() === b.toLowerCase()) ablehnen("Nehmt zwei verschiedene Namen");
-  s.spieler = [a, b].map((name, i) => ({ token: `platz-${i}`, name, steine: [], punkte: 0 }));
+function plaetzeVergeben(s, namen, hoechstens = PERSONEN_BIS) {
+  const sauber = Array.isArray(namen) ? namen.map(saubererName) : [];
+  if (sauber.length < 2 || !sauber.every(Boolean)) ablehnen("Es fehlt noch ein Name");
+  if (sauber.length > hoechstens) ablehnen(ZU_VIELE);
+  if (new Set(sauber.map(n => n.toLowerCase())).size < sauber.length) ablehnen(sauber.length === 2 ? "Nehmt zwei verschiedene Namen" : "Jeder Name darf nur einmal vorkommen");
+  s.spieler = sauber.map((name, i) => ({ token: `platz-${i}`, name, steine: [], punkte: 0 }));
 }
+const ZU_VIELE = "Hier spielen schon vier";
 
 // Ohne Verbindung zählt jede Änderung an Bänkchen oder Beutel. Einen neuen Code brauchen die Handys immer dann,
 // wenn sie etwas nicht selbst wissen können: nach dem Mischen und sobald sich beide Enden des Beutels zu nahe kommen.
@@ -219,8 +245,14 @@ function codeZaehlen(s, vorher, typ) {
   if (gemischt || (vorher.beutel.length && s.beutel.length < BAENKCHEN)) s.offline.faellig = true;
 }
 
-// wer: "amZug" = Person am Zug, "zweifler" = wer das offene Wort nicht gelegt hat,
-// "beide" = jede Person, "ipad" = nur das Brett.
+// wer: "amZug" = Person am Zug, "andere" = alle, die das offene Wort nicht gelegt haben, "zweifler" = wer es anzweifelt,
+// "alle" = jede Person, die noch mitspielt, "ipad" = nur das Brett.
+const DARF = {
+  amZug: (s, wer) => wer === s.amZug,
+  andere: darfZweifeln,
+  zweifler: (s, wer) => wer === zweiflerVon(s),
+  alle: (s, wer) => !s.spieler[wer].raus
+};
 const AKTIONEN = {
   beitreten: {
     phasen: ["lobby"], wer: "ipad",
@@ -231,7 +263,7 @@ const AKTIONEN = {
       if (s.spieler.some(gleich)) ablehnen("Den Namen gibt es hier schon");
       const bekannt = s.spieler.find(p => p.token === geraet);
       if (bekannt) { bekannt.name = sauber; return; }
-      if (s.spieler.length >= 2) ablehnen("Hier spielen schon zwei");
+      if (s.spieler.length >= PERSONEN_BIS) ablehnen(ZU_VIELE);
       s.spieler.push({ token: geraet, name: sauber, steine: [], punkte: 0 });
     }
   },
@@ -239,14 +271,23 @@ const AKTIONEN = {
     phasen: ["lobby"], wer: "ipad",
     tun(s, { person }) { s.spieler.splice(person, 1); }
   },
+  // Gespielt wird reihum, so wie die Namen stehen. Zwei Personen tauschen ihren Platz.
+  plaetzeTauschen: {
+    phasen: ["lobby"], wer: "ipad",
+    tun(s, { person, mit }) {
+      const { spieler } = s;
+      if (person === mit || !spieler[person] || !spieler[mit]) ablehnen();
+      [spieler[person], spieler[mit]] = [spieler[mit], spieler[person]];
+    }
+  },
   starten: {
     phasen: ["lobby"], wer: "ipad",
     tun(s, _, zufall) {
-      if (s.spieler.length !== 2) ablehnen("Es fehlt noch jemand");
+      if (s.spieler.length < 2) ablehnen("Es fehlt noch jemand");
       starten(s, zufall);
     }
   },
-  // person: wessen Handy bleibt. Ein zweiter Platz, dessen Handy längst weg ist, wird dabei frei.
+  // person: wessen Handy bleibt. Die anderen Plätze werden dabei frei.
   alleinStarten: {
     phasen: ["lobby"], wer: "ipad",
     tun(s, { person = null }, zufall) {
@@ -261,7 +302,7 @@ const AKTIONEN = {
   offlineStarten: {
     phasen: ["lobby"], wer: "ipad",
     tun(s, { namen, kennung }, zufall) {
-      zweiPlaetze(s, namen);
+      plaetzeVergeben(s, namen, 2); // vorn und hinten ziehen geht nur zu zweit
       s.offline = { kennung, nr: 0, faellig: false };
       starten(s, zufall);
     }
@@ -270,10 +311,29 @@ const AKTIONEN = {
     phasen: PHASEN, wer: "ipad",
     tun(s) { if (!s.offline) ablehnen(); s.offline.faellig = false; }
   },
-  // Beide Namen auf einmal, für Partien ohne iPad.
-  zuZweitStarten: {
+  // Alle Namen auf einmal, für Partien ohne iPad.
+  mitNamenStarten: {
     phasen: ["lobby"], wer: "ipad",
-    tun(s, { namen }, zufall) { zweiPlaetze(s, namen); starten(s, zufall); }
+    tun(s, { namen }, zufall) { plaetzeVergeben(s, namen); starten(s, zufall); }
+  },
+  // Jemand hört mitten in der Partie auf: Die Steine gehen in den Beutel, die Punkte bleiben auf dem Zettel stehen,
+  // gewinnen kann die Person nicht mehr. Bleibt sonst niemand übrig, ist die Partie vorbei, siehe beenden.
+  aussteigen: {
+    phasen: ["legen"], wer: "ipad",
+    tun(s, { person }, zufall) {
+      const p = s.spieler[person];
+      if (!p || p.raus) ablehnen();
+      if (dabei(s).length < 3) ablehnen("Zu zweit könnt ihr die Partie nur beenden");
+      const amZug = person === s.amZug;
+      if (amZug) entwurfZurueck(s);
+      s.beutel = mischen([...s.beutel, ...p.steine], zufall);
+      p.steine = [];
+      p.raus = true;
+      s.passenInFolge = 0;
+      if (s.offen?.wer === person) s.offen = null; // ein Wort von jemandem, der nicht mehr da ist, nimmt niemand zurück
+      s.verlauf.push({ zugNr: s.zugNr, wer: person, art: "ausgestiegen" });
+      if (amZug) weitergeben(s);
+    }
   },
   // beide: Das neue Handy übernimmt eine allein gespielte Partie ganz.
   geraetErsetzen: {
@@ -293,14 +353,15 @@ const AKTIONEN = {
   neuePartie: {
     phasen: PHASEN, wer: "ipad",
     tun(s, { kennung }, zufall) {
-      if (s.spieler.length !== 2) ablehnen("Es fehlt noch jemand");
+      s.spieler = s.spieler.filter(p => !p.raus); // wer ausgestiegen ist, spielt auch die Revanche nicht mit
+      if (s.spieler.length < 2) ablehnen("Es fehlt noch jemand");
       if (s.offline) s.offline = { kennung, nr: 0, faellig: false };
       starten(s, zufall);
     }
   },
 
   sortieren: {
-    phasen: PHASEN, wer: "beide",
+    phasen: PHASEN, wer: "alle",
     tun(s, { wer, steine }) {
       // Überschneidet sich das Sortieren mit einem Nachziehen, bleiben unbekannte Steine hinten stehen.
       if (!Array.isArray(steine)) ablehnen();
@@ -385,7 +446,7 @@ const AKTIONEN = {
       festhalten(s, { art: "gepasst", punkte: 0 }, bankVor(s));
       s.passenInFolge++;
       s.offen = null;
-      if (s.passenInFolge >= PASSEN_BIS_ENDE) beenden(s); else weitergeben(s);
+      if (s.passenInFolge >= passenBisEnde(s)) beenden(s); else weitergeben(s);
     }
   },
   beenden: {
@@ -399,15 +460,16 @@ const AKTIONEN = {
   },
   // Geht auch noch, wenn das letzte Wort die Partie beendet hat.
   anzweifeln: {
-    phasen: ["legen", "ende"], wer: "zweifler",
-    tun(s) {
+    phasen: ["legen", "ende"], wer: "andere",
+    tun(s, { wer }) {
       if (s.phase === "ende") {
         s.spieler.forEach((p, i) => { p.punkte -= s.abrechnung[i]; });
         s.abrechnung = null;
-        s.amZug = 1 - s.offen.wer;
+        s.amZug = naechste(s, s.offen.wer);
         s.zugNr++;
       }
       s.phase = "nachschlagen";
+      s.zweifler = wer;
       s.stimmen = null;
     }
   },
@@ -415,7 +477,7 @@ const AKTIONEN = {
     phasen: ["nachschlagen"], wer: "zweifler",
     tun(s) {
       s.phase = "legen";
-      s.stimmen = null;
+      s.zweifler = s.stimmen = null;
       if (hatAllesGelegt(s, s.offen.wer)) beenden(s, s.offen.wer);
     }
   },
@@ -423,17 +485,19 @@ const AKTIONEN = {
     phasen: ["nachschlagen"], wer: "ipad",
     tun(s, { gueltig }, zufall) { urteilen(s, Boolean(gueltig), zufall); }
   },
-  // Jede Person stimmt am eigenen Handy ab. Das Urteil gilt erst, wenn sich beide einig sind.
+  // Jede Person stimmt am eigenen Handy ab. Es gilt, was mehr als die Hälfte sagt: zu zweit also beide, zu viert drei.
   stimmen: {
-    phasen: ["nachschlagen"], wer: "beide",
+    phasen: ["nachschlagen"], wer: "alle",
     tun(s, { wer, gueltig }, zufall) {
       if (typeof gueltig !== "boolean") ablehnen();
-      s.stimmen ??= [null, null];
+      s.stimmen ??= s.spieler.map(() => null);
       s.stimmen[wer] = gueltig;
-      if (s.stimmen[1 - wer] === gueltig) urteilen(s, gueltig, zufall);
+      if (s.stimmen.filter(w => w === gueltig).length >= mehrheit(s)) urteilen(s, gueltig, zufall);
     }
   }
 };
+
+export const mehrheit = s => Math.floor(dabei(s).length / 2) + 1;
 
 // aktion: { typ, wer: Index der Person oder "ipad", ... }
 // Ergebnis: { stand, ok, fehler }. Bei ok: false ist der Stand unverändert.
@@ -445,8 +509,7 @@ export function ausfuehren(stand, aktion, zufall = zufallszahl) {
   const vomIpad = aktion.wer === "ipad";
   if (vomIpad !== (regel.wer === "ipad") || (!vomIpad && !stand.spieler[aktion.wer])) return nein();
   if (!regel.phasen.includes(stand.phase)) return nein();
-  if (!vomIpad && regel.wer === "amZug" && aktion.wer !== stand.amZug) return nein("Du bist nicht dran");
-  if (regel.wer === "zweifler" && aktion.wer !== (stand.offen ? 1 - stand.offen.wer : null)) return nein();
+  if (!vomIpad && !DARF[regel.wer](stand, aktion.wer)) return nein(regel.wer === "amZug" ? "Du bist nicht dran" : null);
 
   const neu = structuredClone(stand);
   try {
@@ -473,7 +536,7 @@ export function ausfuehren(stand, aktion, zufall = zufallszahl) {
 // haken: zu Unrecht angezweifelt. alle: Zug mit allen sieben Steinen.
 export function rechnungVon(stand, person, mitAbrechnung = true) {
   const zeilen = [], abrechnung = stand.abrechnung?.[person] ?? 0;
-  let summe = 0, letzter = 0;
+  let summe = 0, letzter = 0, zuletztGelegt = null;
   const dazu = (wert, mehr = {}) => {
     letzter = zeilen.length;
     summe += wert;
@@ -482,6 +545,7 @@ export function rechnungVon(stand, person, mitAbrechnung = true) {
   };
   for (const z of stand.verlauf) {
     const eigen = z.wer === person;
+    if (z.art === "gelegt") zuletztGelegt = z.wer;
     if (z.art === "gelegt" && eigen) dazu(z.punkte, z.extra ? { alle: true } : {});
     if (z.art === "abgelehnt" && eigen) {
       const weg = zeilen.slice(letzter);
@@ -490,7 +554,7 @@ export function rechnungVon(stand, person, mitAbrechnung = true) {
       zeilen.push({ art: "summe", wert: summe });
     }
     if (z.art === "zuUnrechtAngezweifelt") {
-      if (!eigen && zeilen[letzter]) zeilen[letzter].haken = true;
+      if (zuletztGelegt === person && zeilen[letzter]) zeilen[letzter].haken = true;
       if (eigen && z.strafe) dazu(-z.strafe);
     }
   }
@@ -502,10 +566,10 @@ export function rechnungVon(stand, person, mitAbrechnung = true) {
 
 // ---------- Sicht eines Smartphones ----------
 
-// Enthält ausschließlich die eigenen Steine, vom Gegenüber nur die Anzahl.
-export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
+// Enthält ausschließlich die eigenen Steine, von den anderen nur die Anzahl.
+// leute: alle am Tisch in ihrer Reihenfolge, die eigene Person auf dem Platz `sitz`. verbunden: je Platz, ob das Handy da ist
+export function fuerSmartphone(stand, ich, verbunden = stand.spieler.map(() => true)) {
   const du = stand.spieler[ich];
-  const gegner = stand.spieler[1 - ich];
   const dran = stand.phase !== "lobby" && stand.phase !== "ende" && stand.amZug === ich;
   const pruefung = pruefeEntwurf(stand.brett, stand.entwurf);
   const z = stand.letzterZug;
@@ -517,8 +581,12 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
     phase: stand.phase,
     duBistDran: dran,
     sitz: ich,
+    amZug: stand.amZug,
+    danach: naechste(stand, ich),
     allein: spieltAllein(stand),
     name: du.name,
+    raus: Boolean(du.raus),
+    leute: stand.spieler.map((p, i) => ({ name: p.name, punkte: p.punkte, anzahlSteine: p.steine.length, verbunden: Boolean(verbunden[i]), raus: Boolean(p.raus) })),
     steine: du.steine.map(stein => ({ stein, ...steinInfo(stein) })),
     imEntwurf: dran ? stand.entwurf.map(e => e.stein) : [],
     inHand: dran ? stand.inHand : null,
@@ -526,21 +594,19 @@ export function fuerSmartphone(stand, ich, verbunden = [true, true]) {
     marke: dran ? stand.marke : null,
     entwurf: dran ? { gueltig: pruefung.gueltig, punkte: pruefung.punkte, grund: pruefung.grund } : null,
     nachzulesen: partieAus(stand) !== null, // die Partie selbst kommt mit nachleseFuerHandy()
-    anzweifelbar: Boolean(stand.offen) && stand.offen.wer !== ich && stand.phase !== "nachschlagen",
-    punkte: { ich: du.punkte, andere: gegner?.punkte ?? 0 },
-    andere: gegner
-      ? { name: gegner.name, anzahlSteine: gegner.steine.length, verbunden: Boolean(verbunden[1 - ich]) }
-      : null,
+    offenVon: stand.offen?.wer ?? null,
+    anzweifelbar: darfZweifeln(stand, ich) && stand.phase !== "nachschlagen",
+    zweifler: zweiflerVon(stand),
     tauschenErlaubt: stand.beutel.length >= BAENKCHEN,
-    passenBeendet: stand.passenInFolge === PASSEN_BIS_ENDE - 1,
+    passenBeendet: stand.passenInFolge === passenBisEnde(stand) - 1,
     toene: stand.einstellungen.toene,
     locker: stand.einstellungen.locker,
     strafe: strafeFuer(stand),
     letzterZug: z && {
-      ich: z.wer === ich, art: z.art, punkte: z.punkte, anzahl: z.anzahl ?? null,
+      wer: z.wer, ich: z.wer === ich, art: z.art, punkte: z.punkte, anzahl: z.anzahl ?? null,
       woerter: z.woerter ?? [], extra: z.extra ?? 0, strafe: z.strafe ?? 0, geprueft: Boolean(z.geprueft)
     },
-    abrechnung: stand.abrechnung && { ich: stand.abrechnung[ich], andere: stand.abrechnung[1 - ich] }
+    abrechnung: stand.abrechnung
   };
 }
 
@@ -565,7 +631,9 @@ function buchstabePasst(stein, buchstabe) {
 function offenPasst(s) {
   const o = s.offen;
   if (o === null || o === undefined) return s.phase !== "nachschlagen";
-  return istObjekt(o) && (o.wer === 0 || o.wer === 1) && istZahl(o.punkte)
+  if (!istObjekt(o) || !istZahl(o.wer)) return false;
+  if (s.phase === "nachschlagen" && !(istZahl(zweiflerVon(s)) && darfZweifeln(s, zweiflerVon(s)))) return false;
+  return Boolean(s.spieler[o.wer]) && !s.spieler[o.wer].raus && istZahl(o.punkte)
     && Array.isArray(o.woerter) && o.woerter.every(w => istObjekt(w) && istText(w.wort, 15) && istZahl(w.punkte))
     && Array.isArray(o.steine) && o.steine.length > 0 && o.steine.every(e => istObjekt(e) && s.brett[e.feld]?.stein === e.stein);
 }
@@ -575,7 +643,7 @@ function offenPasst(s) {
 export function anheben(s) {
   if (!istObjekt(s) || !istObjekt(s.einstellungen)) return s;
   const wartet = s.phase === "pruefen" || (s.phase === "nachschlagen" && !s.offen);
-  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, stimmen: s.stimmen ?? null, offline: s.offline ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
+  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, zweifler: s.zweifler ?? null, stimmen: s.stimmen ?? null, erwartet: s.erwartet ?? null, offline: s.offline ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
 }
 
 // Prüft einen gespeicherten Stand. Liefert null oder eine verständliche Fehlermeldung.
@@ -588,11 +656,16 @@ export function pruefeStand(s) {
   if (!Array.isArray(s.beutel) || !istObjekt(s.brett) || !Array.isArray(s.entwurf)) return kaputt;
   if (!istObjekt(s.einstellungen) || !Array.isArray(s.spieler) || !Array.isArray(s.verlauf)) return kaputt;
   if (!s.verlauf.every(eintragPasst)) return kaputt;
-  if (s.spieler.length > 2 || (s.phase !== "lobby" && s.spieler.length !== 2)) return kaputt;
-  if (s.amZug !== 0 && s.amZug !== 1) return kaputt;
+  const personen = s.spieler.length;
+  if (personen > PERSONEN_BIS || (s.phase !== "lobby" && personen < 2)) return kaputt;
+  if (!istZahl(s.amZug) || s.amZug < 0 || s.amZug >= Math.max(2, personen)) return kaputt;
   for (const p of s.spieler) {
     if (!istObjekt(p) || !istText(p.token) || !istText(p.name) || !istZahl(p.punkte)
       || !Array.isArray(p.steine) || p.steine.length > BAENKCHEN) return kaputt;
+  }
+  if (s.spieler.some(p => p.raus)) {
+    if (s.spieler.some(p => p.raus && (p.raus !== true || p.steine.length)) || dabei(s).length < 2) return kaputt;
+    if (["legen", "nachschlagen"].includes(s.phase) && s.spieler[s.amZug].raus) return kaputt;
   }
   for (const [feld, f] of Object.entries(s.brett)) {
     if (!feldPos(feld) || !istObjekt(f) || !buchstabePasst(f.stein, f.buchstabe)) return kaputt;
@@ -600,9 +673,10 @@ export function pruefeStand(s) {
   for (const e of s.entwurf) {
     if (!istObjekt(e) || !feldPos(e.feld) || s.brett[e.feld] || !buchstabePasst(e.stein, e.buchstabe)) return kaputt;
   }
-  if (s.phase === "ende" && s.abrechnung?.length !== 2) return kaputt;
+  if (s.phase === "ende" && s.abrechnung?.length !== personen) return kaputt;
   if (!offenPasst(s)) return kaputt;
-  if (s.stimmen && !(Array.isArray(s.stimmen) && s.stimmen.length === 2 && s.stimmen.every(w => w === null || typeof w === "boolean"))) return kaputt;
+  if (s.stimmen && !(Array.isArray(s.stimmen) && s.stimmen.length === personen && s.stimmen.every(w => w === null || typeof w === "boolean"))) return kaputt;
+  if (s.offline && personen > 2) return kaputt;
   if (s.offline && !(KENNUNG.test(s.offline.kennung) && istZahl(s.offline.nr))) return kaputt;
   if (!bestandStimmt(s)) return kaputt;
   return null;
@@ -615,7 +689,7 @@ export function alsDatei(stand, jetzt = new Date()) {
   // Mitten im Nachschlagen: zurück zu dem Punkt, an dem angezweifelt werden kann.
   if (s.phase === "nachschlagen") {
     s.phase = "legen";
-    s.stimmen = null;
+    s.zweifler = s.stimmen = null;
     if (hatAllesGelegt(s, s.offen.wer)) beenden(s, s.offen.wer);
   }
   // Raum und Token gelten nur für dieses iPad. Beim Laden entstehen neue.
@@ -644,14 +718,14 @@ export function ausDatei(text, { raum, vermittlerToken, kennung = neueKennung() 
   if (fehler) return { fehler };
   // Nur bekannte, geprüfte Felder übernehmen. Reine Anzeigedaten wie der letzte Zug entfallen.
   const stand = neuerStand({ raum, vermittlerToken });
-  for (const feld of ["phase", "zugNr", "amZug", "passenInFolge", "beutel", "brett", "offen", "verlauf"]) stand[feld] = roh[feld];
+  for (const feld of ["phase", "zugNr", "amZug", "passenInFolge", "beutel", "brett", "offen", "zweifler", "verlauf"]) stand[feld] = roh[feld];
   for (const name of Object.keys(stand.einstellungen)) {
     if (typeof roh.einstellungen[name] === "boolean") stand.einstellungen[name] = roh.einstellungen[name];
   }
-  stand.spieler = roh.spieler.map(({ token, name, steine, punkte }) => ({ token, name: saubererName(name) || "?", steine, punkte }));
+  stand.spieler = roh.spieler.map(({ token, name, steine, punkte, raus }) => ({ token, name: saubererName(name) || "?", steine, punkte, ...raus ? { raus } : {} }));
   if (roh.offline) stand.offline = { kennung, nr: 1, faellig: stand.phase !== "ende" };
   if (stand.phase === "ende") {
-    stand.abrechnung = [0, 1].map(i => istZahl(roh.abrechnung?.[i]) ? roh.abrechnung[i] : 0);
+    stand.abrechnung = stand.spieler.map((_, i) => istZahl(roh.abrechnung?.[i]) ? roh.abrechnung[i] : 0);
   }
   return { stand };
 }

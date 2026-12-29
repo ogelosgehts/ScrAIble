@@ -21,7 +21,9 @@ export function hilfeZeigen({ raetsel = false } = {}) {
     teil("Punkte", "Die Zahl auf dem Stein ist sein Wert. Bunte Felder zählen nur in dem Zug, in dem ein Stein darauf gelegt wird:",
       el("ul", { klasse: "farben" }, ...FARBEN.map(([art, kurz, text]) => el("li", {}, el("span", { klasse: `farbe bonus-${art}`, "aria-hidden": "true" }, kurz), text))),
       `Wer alle ${BAENKCHEN} Steine auf einmal legt, bekommt ${BONUS_ALLE_STEINE} Punkte dazu. Der Joker steht für jeden Buchstaben und zählt selbst nichts, auf dem Brett ist er rot.`),
-    raetsel ? null : teil("Zu zweit", "Ihr legt abwechselnd. Statt zu legen, kannst du Steine tauschen oder passen. Ob ein Wort gilt, entscheidet ihr selbst: Wer es nicht glaubt, wählt „Anzweifeln“, dann schlagt ihr nach.",
+    raetsel ? null : teil("Zu zweit, zu dritt, zu viert", "Ihr legt reihum. Statt zu legen, kannst du Steine tauschen oder passen. Haben alle zweimal hintereinander gepasst, ist die Partie vorbei.",
+      "Ob ein Wort gilt, entscheidet ihr selbst: Wer es nicht glaubt, wählt „Anzweifeln“, dann schlagt ihr nach. Das geht, bis die nächste Person legt.",
+      "Muss ab drei Personen jemand aufhören, geht das im Menü. Die anderen spielen weiter.",
       `An verschiedenen Orten: Wähle auf der Startseite „Jeder am eigenen ${GERAET}“ und verschicke den Link. Wer ihn öffnet, ist dabei.`),
     raetsel ? null : amRaetsel);
   d.addEventListener("close", () => d.remove());

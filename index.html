@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Wortotter</title>
-<meta name="description" content="Ein Wortlegespiel: allein knobeln oder zu zweit spielen, ohne Anmeldung.">
+<meta name="description" content="Ein Wortlegespiel: allein knobeln oder mit bis zu vier Personen spielen, ohne Anmeldung.">
 <meta name="theme-color" content="#2C241B">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,7 +25,7 @@
 <main id="start" class="blatt" hidden>
   <header id="start-kopf">
     <h1 class="schriftzug"></h1>
-    <p>Ein Wortlegespiel. Allein knobeln oder zu zweit spielen, ohne Anmeldung.</p>
+    <p>Ein Wortlegespiel. Allein knobeln oder bis zu viert spielen, ohne Anmeldung.</p>
   </header>
   <div id="start-wege">
     <div id="start-weiter" class="stapel" hidden></div>
@@ -37,7 +37,7 @@
     </section>
     <!-- Was auf großen Bildschirmen anders heißt, setzt start.js. -->
     <section class="stapel">
-      <h2>Zu zweit</h2>
+      <h2>Zu zweit, zu dritt oder zu viert</h2>
       <button id="start-netz" class="weg"><b>Jeder am eigenen Handy</b><small>Übers Internet, egal wo ihr seid</small></button>
       <button id="start-reihum" class="weg"><b>Ein Handy herumreichen</b><small>Zusammen am Tisch, auch ohne Internet</small></button>
       <!-- Seltener gebraucht. Auf großen Bildschirmen holt start.js das Brett heraus. -->
@@ -45,13 +45,13 @@
         <summary>Weitere Möglichkeiten</summary>
         <div class="stapel">
           <button id="start-code" class="weg"><b>Zwei Handys ohne Internet</b><small>Nach jedem Zug scannt ihr einen Code</small></button>
-          <button id="start-brett" class="weg"><b>Dieses Handy als Brett</b><small>Zwei andere Handys halten die Steine</small></button>
+          <button id="start-brett" class="weg"><b>Dieses Handy als Brett</b><small>Eure anderen Handys halten die Steine</small></button>
         </div>
       </details>
     </section>
     <section class="stapel">
       <h2>Hat dich jemand zu einer Partie eingeladen?</h2>
-      <button id="start-scannen" class="weg"><b>QR-Code scannen</b><small>Vom iPad oder vom anderen Handy</small></button>
+      <button id="start-scannen" class="weg"><b>QR-Code scannen</b><small>Vom iPad oder von einem anderen Handy</small></button>
       <button id="start-link" class="weg"><b>Link einfügen</b><small>Kopiere ihn vorher aus der Nachricht</small></button>
     </section>
     <section id="start-installieren" class="hinweis" hidden>
@@ -160,7 +160,7 @@
   </div>
 </section>
 
-<!-- Der QR-Code in der Mitte, links und rechts die beiden Plätze, unten das Wasser. Was hier steht, macht lobbyZeichnen(). -->
+<!-- Der QR-Code in der Mitte, links und rechts bis zu vier Plätze, unten das Wasser. Was hier steht, macht lobbyZeichnen(). -->
 <section id="lobby" class="decke" hidden>
   <header id="lobby-kopf">
     <button id="lobby-start" class="leise">Zum Start</button>
@@ -188,6 +188,7 @@
     <button id="m-qr">Handy verbinden</button>
     <button id="m-neu">Neue Partie</button>
     <button id="m-beenden">Partie beenden</button>
+    <button id="m-aussteigen">Jemand hört auf</button>
     <button id="m-sichern">Partie sichern</button>
     <button id="m-laden">Partie laden</button>
     <button id="m-nachlese">Letzte Partie nachlesen</button>
@@ -200,12 +201,12 @@
   <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>
   <label class="schalter"><input type="checkbox" data-einstellung="locker"><span>Steine liegen locker und verrutschen</span></label>
   <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
-  <label class="schalter"><input type="checkbox" data-einstellung="seitenTauschen"><span>Namen links und rechts tauschen</span></label>
+  <label class="schalter" id="m-seiten"><input type="checkbox" data-einstellung="seitenTauschen"><span>Namen links und rechts tauschen</span></label>
   <label class="schalter" id="m-drehen"><input type="checkbox" data-einstellung="drehen"><span>Brett dreht sich im Querformat zur Person am Zug</span></label>
   <details id="m-technik">
     <summary>Technik</summary>
     <form id="m-vermittler">
-      <label for="vermittler-feld">Eigener Server. Leer lassen für den Standard. Danach müssen beide Handys neu scannen.</label>
+      <label for="vermittler-feld">Eigener Server. Leer lassen für den Standard. Danach müssen alle Handys neu scannen.</label>
       <input id="vermittler-feld" type="url" placeholder="https://peer.example.org/">
       <button>Übernehmen</button>
     </form>

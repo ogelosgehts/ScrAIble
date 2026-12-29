@@ -2,6 +2,8 @@
 
 #nachlese {
   --rot: #C83232; --blau: #245A9A; --gruen: #1F8A5B;
+  /* Ab drei Personen hat jede ihren eigenen Stift. Auch bei Farbschwäche verschieden, je zwei mindestens 12 auseinander (OKLab, Rot- und Grünschwäche). */
+  --person-0: #245A9A; --person-1: #C65910; --person-2: #148F7A; --person-3: #8E2943;
   --karo: 22px; --k: 22px; --ox: 0px; --oy: 0px;
   position: fixed; inset: 0; z-index: 8; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); perspective: 1800px; overflow: hidden; outline: none;
   background: var(--tisch) var(--eiche);
@@ -64,6 +66,28 @@
 .n-wort .stein { width: var(--mass); height: var(--mass); }
 .n-wort .stein i { display: var(--zahlen, block); }
 .n-wort > b { margin-left: 8px; font: 700 28px/1 var(--hand); }
+
+/* Ab drei Personen: je eine Linie in der eigenen Farbe, dazu ein Rand wie Papier, damit man sie beim Kreuzen auseinanderhält. */
+.viele .n-diagramm .rand { stroke: #F3EDDC; stroke-width: 7; }
+.viele .n-diagramm .linie { stroke-width: 3; }
+.viele .n-diagramm path.bunt { stroke: var(--farbe); }
+.viele .n-diagramm .weiser { stroke-width: 1.5; opacity: .8; }
+.viele .n-diagramm .lot { stroke: var(--graphit); stroke-width: 1; opacity: .5; }
+.viele .n-diagramm circle.bunt { fill: var(--farbe); }
+.viele .n-diagramm circle.offen { fill: var(--papier); stroke: var(--farbe); stroke-width: 2.5; }
+.viele .n-marke { --weit: min(48px, var(--eng)); width: var(--weit); margin-left: calc(var(--weit) / -2); padding-inline: calc((var(--weit) - var(--mass)) / 2) !important; }
+.viele .n-fahne:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1px 7px; width: max-content; max-width: 100%; padding: 6px 10px; }
+.n-fahne .was { padding-right: 4px; overflow: hidden; text-overflow: ellipsis; }
+.n-fahne .stand { text-align: right; padding-left: 4px; color: #5B5650; }
+.n-farbe { display: inline-block; flex: none; width: 14px; height: 4px; border-radius: 2px; background: var(--farbe); }
+/* Je Person eine Zeile: Name, Wort, Punkte. Lange Wörter bekommen kleinere Steine. */
+.viele .n-glanz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; }
+.viele .n-glanz p { grid-column: 1 / -1; font: 600 14px/1.2 var(--rund); opacity: .75; }
+#nachlese .viele .n-glanz button { container-type: inline-size; display: grid; grid-template-columns: 36% minmax(0, 1fr); align-items: center; height: var(--zeile, 34px); padding: 0; }
+.viele .n-glanz small { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px; margin: 0; padding-right: 8px; opacity: 1; }
+.viele .n-glanz small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viele .n-wort { --mass: min(var(--steinmass, 26px), calc((64cqi - 46px) / var(--anzahl) - 2px)); }
+.viele .n-wort > b { margin-left: auto; font-size: 26px; }
 
 /* ---------- Ein Zug ---------- */
 
@@ -147,6 +171,7 @@
 
 .n-ernte { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 14px; padding: 18px; }
 .n-ernte .n-notizen { display: grid; align-content: center; justify-items: center; gap: 26px; overflow: auto; padding: 18px 6px 10px; }
+.n-ernte .n-notizen.viele { align-content: safe center; } /* bei vielen Personen auch mal fünf Zettel, dann wird geblättert */
 .n-ernte .n-notiz { width: min(100%, 330px); }
 .n-ernte .n-notiz:nth-child(odd) { rotate: -1.1deg; } .n-ernte .n-notiz:nth-child(even) { rotate: .9deg; }
 .n-ernte .n-unten { grid-template-columns: auto 1fr; } .n-ernte .n-unten:has(:nth-child(3)) { grid-template-columns: auto 1fr 1fr; }
@@ -171,6 +196,8 @@
   .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 34px; } .n-marke { --mass: 38px; width: 56px; height: 56px; margin: -28px 0 0 -28px; }
   .n-kurve { grid-template: "r r" auto "d d" minmax(0, 1fr) "g u" auto / 1.4fr 1fr; gap: 14px 40px; } .n-kurve .n-kopf { grid-area: r; } .n-diagramm { grid-area: d; } .n-kurve .n-unten { align-self: end; }
   .n-glanz { justify-content: flex-start; gap: 6px 60px; } .n-wort { --steinmass: 36px; } .n-wort > b { font-size: 36px; }
+  .n-kurve.viele { grid-template-columns: minmax(0, 1fr) 300px; }
+  .viele .n-glanz { --zeile: 40px; --steinmass: 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; } .viele .n-glanz :is(p, small) { font-size: 16px; } .viele .n-wort > b { font-size: 32px; }
   .n-ernte .n-notiz { width: 400px; font-size: 18px; }
   .n-ernte { grid-template: "rede notizen" 1fr "rede unten" auto / 1fr 1fr; gap: 20px 60px; padding: 30px 44px; }
   .n-ernte .n-rede { grid-area: rede; grid-template: auto auto / 1fr; align-content: center; justify-items: center; text-align: center; }
@@ -184,18 +211,20 @@
   .n-bank { --mass: 48px; height: 56px; }
   .n-zeilen { --hoch: 52px; } #nachlese .n-zeile { --gr: 36px; --kasten: 18px; } .n-zeile .punkte { font-size: 36px; } .n-zeile small { font-size: 16px; }
   .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 32px; } .n-wort { --steinmass: 34px; }
+  .viele .n-glanz { --zeile: 42px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; } .viele .n-glanz :is(p, small) { font-size: 16px; } .viele .n-wort > b { font-size: 32px; }
   .n-zug .n-kopf { height: 150px; } .n-zug .n-rede { grid-template-columns: 160px minmax(0, 1fr); } .n-zug .n-rede .otter { width: 160px; }
   .n-ernte .n-notiz { width: 560px; font-size: 22px; } .n-ernte .n-notizen { gap: 34px; }
 }
 /* Kleine Handys: Der Otter rückt zusammen, das Brett bekommt den Platz. */
 @media (orientation: portrait) and (max-height: 700px) {
-  .n-kurve, .n-ernte { padding: 12px 14px; } .n-rede.weit .otter { height: 66px; } .n-kurve .n-spricht { font-size: 23px; } .n-wort { --steinmass: 22px; --zahlen: none; }
+  .n-kurve, .n-ernte { padding: 12px 14px; } .n-rede.weit .otter { height: 66px; } .n-kurve .n-spricht { font-size: 23px; } .n-wort { --steinmass: 22px; --zahlen: none; } .viele .n-glanz { --zeile: 28px; }
   .n-ernte .spaene { display: none; }
   .n-zug { gap: 6px; padding: 8px 10px; }
   .n-zug .n-kopf { height: 80px; } .n-zug .n-rede { grid-template-columns: 74px minmax(0, 1fr); gap: 10px; } .n-zug .n-rede .otter { width: 74px; } .n-zug .n-spricht { font-size: 21px; line-height: 1; } .n-zug .n-spricht small { margin-bottom: 1px; font-size: 13px; }
   .n-bank { --mass: 32px; height: 36px; }
   .n-zeilen { --hoch: 36px; gap: 1px; } #nachlese .n-zeile { --gr: 25px; --kasten: 13px; } .n-zeile .punkte { font-size: 25px; } .n-zeile .n-spitze { height: 34px; } .n-zeile .n-spitze img { margin-top: 6px; } .n-zeile .n-spitze img.muschel { height: 28px; margin-top: 3px; }
   .n-zug .n-knopf { min-height: 44px; font-size: 22px; }
+  .n-spur:has(> :nth-child(7)) { gap: 0; } .n-spur:has(> :nth-child(7)) i { margin-inline: -2px; } /* zu viert sind es acht */
 }
 /* Handy quer: links das Brett, rechts alles andere */
 @media (orientation: landscape) and (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
@@ -207,6 +236,7 @@
   .n-kurve { grid-template: "r r" auto "d d" minmax(0, 1fr) "g u" auto / 1fr auto; gap: 4px 16px; padding: 8px 16px; }
   .n-kurve .n-kopf { grid-area: r; } .n-diagramm { grid-area: d; } .n-kurve .n-unten { align-self: end; } .n-rede.weit .otter { height: 54px; } .n-kurve .n-spricht { font-size: 22px; }
   .n-glanz { justify-content: flex-start; gap: 4px 24px; } .n-wort { --steinmass: 22px; --zahlen: none; }
+  .n-kurve.viele { grid-template: "r u" auto "d d" minmax(0, 1fr) "g g" auto / minmax(0, 1fr) auto; } .viele .n-unten { grid-area: u; align-self: center; } .viele .n-glanz { --zeile: 28px; grid-area: g; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .n-ernte { grid-template: "rede notizen" minmax(0, 1fr) "unten notizen" auto / minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 20px; padding: 10px 16px; } .n-ernte .n-rede { grid-area: rede; align-self: center; } .n-ernte .n-notizen { grid-area: notizen; gap: 20px; } .n-ernte .n-unten { grid-area: unten; } .n-ernte .spaene { display: none; }
   .n-notiz { padding: 14px 14px 8px; font-size: 15px; }
 }

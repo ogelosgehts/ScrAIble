@@ -1,5 +1,5 @@
-// Der Punktezettel auf dem iPad: ein Blatt, zwei Spalten, ein Bleistift.
-// Er liegt immer aufrecht, damit beide ihn von ihrem Platz aus lesen. Was dort steht, kommt aus rechnungVon().
+// Der Punktezettel auf dem iPad: ein Blatt, für jede Person eine Spalte, ein Bleistift.
+// Er liegt immer aufrecht, damit alle ihn von ihrem Platz aus lesen. Was dort steht, kommt aus rechnungVon().
 
 import { el, $, ruhig, schief } from "./hilfen.js";
 import * as ton from "./ton.js";
@@ -40,9 +40,9 @@ const OTTER = [
 ];
 const TEMPO = 0.85; // Einheiten je Millisekunde
 
-const seite = [null, null]; // je Spalte ihre Elemente, dazu ist: was schon dasteht, vorgemerkt: Punkte oder null
+const seite = []; // je Spalte ihre Elemente, dazu ist: was schon dasteht, vorgemerkt: Punkte oder null
 let stift = null, arbeitet = false;
-const soll = [null, null];
+const soll = [];
 
 const teil = (art, eigenschaften, ...kinder) => {
   const t = document.createElementNS(SVG, art);
@@ -61,18 +61,26 @@ export function aufbauen() {
   blatt.append(teil("svg", { class: "vorrat", "aria-hidden": "true" }, teil("defs", {},
     teil("pattern", { id: "graphit", width: 64, height: 64, patternUnits: "userSpaceOnUse", patternTransform: "rotate(28)" },
       teil("image", { href: "bilder/graphit.webp", width: 64, height: 64 })))));
-  for (const platz of [0, 1]) {
-    const name = el("div", { klasse: "name" }), reihen = el("div", { klasse: "reihen" }), naechste = el("div", { klasse: "naechste" });
-    const beiwerk = el("div", { klasse: "beiwerk" }), rechnung = el("div", { klasse: "rechnung" }, el("div", { klasse: "saeule" }, reihen, naechste));
-    const spalte = el("section", { klasse: "spalte" }, name, rechnung, beiwerk);
-    seite[platz] = { name, spalte, rechnung, reihen, naechste, beiwerk, ist: null, vorgemerkt: null };
-    blatt.append(spalte);
-  }
   stift = el("div", { klasse: "bleistift", "aria-hidden": "true" });
   stift.append(stiftBild());
   blatt.append(stift);
+  spalten(2);
   ablegen();
   new ResizeObserver(() => { seite.forEach(randSetzen); if (!arbeitet) ablegen(); }).observe(blatt);
+}
+
+// So viele Spalten braucht das Blatt. Vorhandene bleiben, wie sie sind.
+export function spalten(anzahl) {
+  if (seite.length === anzahl) return;
+  for (const { spalte } of seite.splice(anzahl)) spalte.remove();
+  soll.length = Math.min(soll.length, anzahl);
+  while (seite.length < anzahl) {
+    const name = el("div", { klasse: "name" }), reihen = el("div", { klasse: "reihen" }), naechste = el("div", { klasse: "naechste" });
+    const beiwerk = el("div", { klasse: "beiwerk" }), rechnung = el("div", { klasse: "rechnung" }, el("div", { klasse: "saeule" }, reihen, naechste));
+    const spalte = el("section", { klasse: "spalte" }, name, rechnung, beiwerk);
+    seite.push({ name, spalte, rechnung, reihen, naechste, beiwerk, ist: null, vorgemerkt: null });
+    stift.before(spalte);
+  }
 }
 
 function stiftBild() {
@@ -238,7 +246,11 @@ let arbeit = Promise.resolve();
 async function arbeiten() {
   if (arbeitet) return;
   arbeitet = true;
-  try { while (await schritt(0) || await schritt(1)); } finally { ablegen(); arbeitet = false; }
+  try { while (await naechsterSchritt()); } finally { ablegen(); arbeitet = false; }
+}
+async function naechsterSchritt() {
+  for (let platz = 0; platz < seite.length; platz++) if (await schritt(platz)) return true;
+  return false;
 }
 
 const passtOtter = r => r.clientHeight >= OTTER_AB * parseFloat(getComputedStyle(r).getPropertyValue("--zeile"));
@@ -260,12 +272,13 @@ export function vormerken(platz, punkte) {
   s.naechste.replaceChildren(...punkte === null ? [] : [handschrift(`+${punkte}`, punkte + platz)]);
 }
 
-// Name, Zustand und was sonst noch in der Spalte liegt. Liefert die Stelle für Beiwerk.
-export function beschriften(platz, { name, dran, punkte }) {
+// Name, Zustand und was sonst noch in der Spalte liegt. raus: ausgestiegen, der Name ist durchgestrichen. Liefert die Stelle für Beiwerk.
+export function beschriften(platz, { name, dran, punkte, raus = false }) {
   const s = seite[platz];
   s.spalte.hidden = !name;
   s.name.textContent = name ?? "";
   s.spalte.classList.toggle("dran", Boolean(dran));
-  s.spalte.setAttribute("aria-label", name ? `${name}: ${punkte} Punkte${dran ? ", ist dran" : ""}` : "");
+  s.spalte.classList.toggle("raus", raus);
+  s.spalte.setAttribute("aria-label", name ? `${name}: ${punkte} Punkte${raus ? ", ausgestiegen" : dran ? ", ist dran" : ""}` : "");
   return s.beiwerk;
 }

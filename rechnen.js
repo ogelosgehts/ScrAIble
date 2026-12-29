@@ -5,11 +5,11 @@
 import { pruefen, rest, restwert, schluessel } from "./aufgabe.js";
 import { UNGEWOHNT } from "./daten/zweier.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
-import { hauptwort } from "./verlauf.js";
+import { hauptwort, endstandVon, rundenVon } from "./verlauf.js";
 
 const MEHR_AB = 5;        // so viel muss ein Zug samt Rest bringen, damit Blau etwas zu sagen hat. Eine Faustregel.
 const HOECHSTENS = 3;     // so viele andere Züge stehen neben dem eigenen
-const STATIONEN = 6;      // so viele Züge zeigt der Otter, für beide gleich viele
+const STATIONEN = { 2: 3, 3: 2, 4: 2 }; // so viele Züge zeigt der Otter je Person: zu zweit und zu dritt sechs, zu viert acht
 
 const woerterVon = (brett, gelegt) => pruefen({ brett }, gelegt).woerter.map(w => w.wort);
 
@@ -62,9 +62,9 @@ export function vorwissen(zuege, fertig) {
   };
 }
 
-// Welche Züge zeigt der Otter von sich aus? Beide Personen gleich oft, in der Reihenfolge der Partie: [{ nr, wer, art }]
+// Welche Züge zeigt der Otter von sich aus? Jede Person gleich oft, in der Reihenfolge der Partie: [{ nr, wer, art }]
 // Tauschen, Passen und abgelehnte Wörter sind nie dabei. ergebnisse: aus blickwinkel()
-export function stationen(ergebnisse) {
+export function stationen(ergebnisse, personen = 2) {
   const alle = ergebnisse.filter(e => e.art === "gelegt"), nach = (e, art) => e.andere.find(z => z.art === art);
   const WERT = {
     treffer: e => e.punkte >= e.hoechste && e.punkte >= 12 ? e.punkte : 0,
@@ -75,13 +75,46 @@ export function stationen(ergebnisse) {
   };
   const gewaehlt = [], zahl = wer => gewaehlt.filter(g => g.wer === wer).length;
   const suchen = (art, wer = null) => {
-    const frei = alle.filter(e => !gewaehlt.some(g => g.nr === e.nr) && zahl(e.wer) < STATIONEN / 2 && (wer === null || e.wer === wer) && WERT[art](e) > 0);
+    const frei = alle.filter(e => !gewaehlt.some(g => g.nr === e.nr) && zahl(e.wer) < STATIONEN[personen] && (wer === null || e.wer === wer) && WERT[art](e) > 0);
     const beste = frei.sort((a, b) => WERT[art](b) - WERT[art](a) || a.nr - b.nr)[0];
     if (beste) gewaehlt.push({ nr: beste.nr, wer: beste.wer, art });
     return Boolean(beste);
   };
-  suchen("treffer", 0); suchen("treffer", 1); // für beide zuerst etwas, das ihnen selbst gelungen ist
+  for (let wer = 0; wer < personen; wer++) suchen("treffer", wer); // für jede Person zuerst etwas, das ihr selbst gelungen ist
   for (const art of ["rot", "muschel", "gruen", "blau"]) suchen(art);
   while (suchen("rot"));
   return gewaehlt.sort((a, b) => a.nr - b.nr);
+}
+
+// ---------- Kurve ab drei Personen ----------
+
+// Wie viele Punkte liegt jede Person nach jeder Runde hinter der Spitze? werte: [0, -12, 0, …], 0 heißt vorn, der letzte Wert
+// kommt nach der Abrechnung. Zu zweit gibt es dafür vorsprung() in verlauf.js.
+// raus: aus ausgestiegen(). Wer aussteigt, hat danach keine Werte mehr und zählt auch nicht mehr als Spitze.
+// Liefert { runden, reihen: [{ wer, raus, werte }] }.
+export function rueckstaende(zuege, abrechnung, raus = []) {
+  const runden = rundenVon(zuege), staende = [abrechnung.map(() => 0), ...runden.map(r => r.at(-1).stand), endstandVon(zuege, abrechnung)];
+  const bis = abrechnung.map((_, wer) => raus.includes(wer) ? runden.findLastIndex(r => r.some(z => z.wer === wer)) + 1 : staende.length - 1);
+  const spitze = staende.map((stand, i) => Math.max(...stand.filter((_, wer) => i <= bis[wer])));
+  return { runden, reihen: bis.map((letzte, wer) => ({ wer, raus: raus.includes(wer), werte: staende.slice(0, letzte + 1).map((stand, i) => stand[wer] - spitze[i]) })) };
+}
+
+// Dieselbe Kurve in Worten, zum Vorlesen. Liegen mehrere gleichauf an der Spitze, führt niemand.
+export function rennenSatz(namen, { reihen }) {
+  const bisEnde = reihen.filter(r => !r.raus), letzte = bisEnde[0].werte.length - 1, punkte = n => `${n} ${n === 1 ? "Punkt" : "Punkten"}`;
+  const und = wen => wen.map(r => namen[r.wer]).join(", ").replace(/, ([^,]*)$/, " und $1");
+  const fuehrt = i => { const vorn = reihen.filter(r => r.werte[i] === 0); return vorn.length === 1 ? vorn[0].wer : null; };
+  const fuehrung = bisEnde[0].werte.map((_, runde) => ({ wer: fuehrt(runde), runde })).filter(f => f.wer !== null);
+  const wechsel = fuehrung.filter((f, i) => i && f.wer !== fuehrung[i - 1].wer).length;
+  const sieger = bisEnde.filter(r => !r.werte[letzte]), abstand = Math.max(...bisEnde.filter(r => !sieger.includes(r)).map(r => r.werte[letzte]));
+  const vor = sieger.length === 1 ? `mit ${punkte(-abstand)} vor ${und(bisEnde.filter(r => r.werte[letzte] === abstand))}` : "", gleichauf = `liegen ${und(sieger)} gleichauf`;
+  const aufgehoert = reihen.filter(r => r.raus).map(r => ` ${namen[r.wer]} hat ${r.werte.length > 1 ? `nach Runde ${r.werte.length - 1}` : "gleich am Anfang"} aufgehört.`).join("");
+  const satz = () => {
+    if (!fuehrung.length) return "Ihr wart die ganze Partie gleichauf.";
+    if (wechsel > 1) return `Die Führung hat ${wechsel}-mal gewechselt, am Ende ${vor ? `liegt ${und(sieger)} ${vor}` : gleichauf}.`;
+    if (vor && !wechsel) return `${und(sieger)} lag die ganze Partie vorn, am Ende ${vor}.`;
+    const davor = vor ? fuehrung.filter(f => f.wer !== sieger[0].wer).at(-1) : fuehrung.at(-1);
+    return `${namen[davor.wer]} lag ${davor.runde === letzte - 1 ? "bis zur Abrechnung" : `bis Runde ${davor.runde}`} vorn, am Ende ${vor ? `${und(sieger)} ${vor}` : gleichauf}.`;
+  };
+  return satz() + aufgehoert;
 }

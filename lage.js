@@ -14,7 +14,8 @@ let locker = true;
 
 const zufall = weit => (Math.random() * 2 - 1) * weit;
 const ort = feld => (feldPos(feld).x - 7) / 7; // links oder rechts auf dem Brett, für den Ton
-const gedreht = () => $("#brett-rahmen").classList.contains("gedreht") ? -1 : 1;
+// Das Brett dreht sich in Vierteln zur Person am Zug, siehe brett.js. Wohin zeigt eine Richtung vom Bildschirm auf dem Brett?
+const aufsBrett = ({ x, y }) => [{ x, y }, { x: y, y: -x }, { x: -x, y: -y }, { x: -y, y: x }][$("#brett-rahmen").dataset.viertel ?? 0];
 const steinAuf = feld => $(`[data-feld="${feld}"] .stein`);
 
 const welt = steinwelt({
@@ -86,17 +87,17 @@ export function geraderuecken(felder, { still = false } = {}) {
 // Jemand stößt gegen den Tisch oder haut vor Freude darauf. staerke: 0 bis 1, richtung: wohin es die Steine zieht
 export function stossen(staerke, richtung = { x: zufall(1), y: zufall(1) }) {
   if (!locker || !lagen.size) return;
-  const lang = Math.max(0.3, Math.hypot(richtung.x, richtung.y)), v = 0.3 + 1.1 * staerke;
+  const { x, y } = aufsBrett(richtung), lang = Math.max(0.3, Math.hypot(x, y)), v = 0.3 + 1.1 * staerke;
   for (const feld of lagen.keys()) {
-    const mit = v * Math.random() * gedreht(); // manche liegen gerade satt auf und rühren sich kaum
-    welt.schubsen(feld, richtung.x / lang * mit + zufall(0.35) * v, richtung.y / lang * mit + zufall(0.35) * v, zufall(55) * v);
+    const mit = v * Math.random(); // manche liegen gerade satt auf und rühren sich kaum
+    welt.schubsen(feld, x / lang * mit + zufall(0.35) * v, y / lang * mit + zufall(0.35) * v, zufall(55) * v);
   }
   loslegen();
 }
 
 // Was gerade an den Steinen zieht: die Neigung des iPads und jeder Ruck. Solange alles haftet, passiert nichts.
 export function ziehen({ x, y, z }) {
-  if (locker && lagen.size && welt.ziehen({ x: x * gedreht(), y: y * gedreht(), z })) loslegen();
+  if (locker && lagen.size && welt.ziehen({ ...aufsBrett({ x, y }), z })) loslegen();
 }
 
 // ---------- Mit dem Finger ----------

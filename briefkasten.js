@@ -1,5 +1,5 @@
 // Leitung zum Briefkasten für Partien übers Internet, siehe briefkasten/worker.js. Er speichert nur verschlüsselte Stände.
-// Der Schlüssel steht im Einladungslink hinter "#" und verlässt damit nie die beiden Handys.
+// Der Schlüssel steht im Einladungslink hinter "#" und verlässt damit nie eure Handys.
 
 import { lesen } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";

@@ -153,7 +153,7 @@ export const schlusssatz = liebling => `Was besser war, entscheidet ihr. ${liebl
 
 // Was kommt auf die Zettel der letzten Seite? Nur, was offen dalag oder ein Stift schon hingeschrieben hat, sonst wäre das Raten verdorben.
 // buch: { zuege, fertig, stellen, aufgedeckt, angesehen }, siehe nachlese.js
-// Liefert { liebling, zettel }, zettel sind zwei oder drei { wort, sieben, teuerster, punkte, wer }.
+// Liefert { liebling, zettel }, zettel sind zwei oder drei, bei vielen Personen auch mal mehr: { wort, sieben, teuerster, punkte, wer }.
 export function mitnehmen({ zuege, fertig, stellen, aufgedeckt, angesehen }) {
   const gesehen = stellen.map(s => fertig[s.nr]).flatMap(e => [{ ...e, gelegt: zuege[e.nr].gelegt }, ...e.andere.filter(a => aufgedeckt.has(`${e.nr}-${a.art}`)).map(a => ({ ...a, wer: e.wer }))]);
   const liebling = gesehen.filter(z => z.art === "muschel").at(-1)?.wort ?? null, zettel = [];
@@ -163,9 +163,9 @@ export function mitnehmen({ zuege, fertig, stellen, aufgedeckt, angesehen }) {
   for (const wort of [...new Set(ungewohnt)].slice(0, sieben ? 2 : 3)) dazu({ wort });
   if (sieben) dazu({ wort: sieben.wort, sieben: true, punkte: sieben.punkte, wer: sieben.wer });
   // Eine Partie ohne all das: Dann bekommt jede Person ihren teuersten Zug mit.
-  if (zettel.length < 2) for (const wer of [0, 1]) {
+  if (zettel.length < 2) for (const wer of [...new Set(fertig.map(e => e.wer))].sort()) {
     const bester = fertig.filter(e => e.wer === wer && e.art === "gelegt").reduce((a, e) => !a || e.punkte > a.punkte ? e : a, null);
-    if (bester) dazu({ wort: bester.wort, teuerster: true, punkte: bester.punkte, wer });
+    if (bester && !zettel.some(l => l.wort === bester.wort)) zettel.push({ wort: bester.wort, teuerster: true, punkte: bester.punkte, wer });
   }
   return { liebling, zettel };
 }

@@ -10,7 +10,7 @@ import { DurableObject } from "cloudflare:workers";
 const TAG_MS = 24 * 60 * 60 * 1000;
 const BEHALTEN_MS = 30 * TAG_MS;
 const HOECHSTENS_ZEICHEN = 64 * 1024; // ein Stand braucht etwa 6000
-const HOECHSTENS_LEITUNGEN = 6;       // zwei Handys, dazu alte Leitungen, die noch nicht als tot erkannt sind
+const HOECHSTENS_LEITUNGEN = 10;      // bis zu vier Handys, dazu alte Leitungen, die noch nicht als tot erkannt sind
 const BRIEFE_JE_MINUTE = 40;
 
 export default {

@@ -1,4 +1,4 @@
-// Zu zweit übers Internet: Jedes Handy rechnet selbst, der Briefkasten merkt sich nur den letzten Stand.
+// Zu zweit bis zu viert übers Internet: Jedes Handy rechnet selbst, der Briefkasten merkt sich nur den letzten Stand.
 // Hier steht, was mit einem Brief passiert. Reine Funktionen, getestet in tests.js. Die Leitung steht in briefkasten.js.
 //
 // fach: { nr, stand, ids, offen }
@@ -6,10 +6,12 @@
 //   ids:       die letzten Aktionen, die darin stecken. So merkt ein Handy, ob sein Zug doch angekommen ist
 //   offen:     eine eigene Aktion, die noch nicht bestätigt ist: { aktion, nr, stand, ids }
 
-import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, PASSEN_BIS_ENDE } from "./partie.js";
-import { steinInfo } from "./regeln.js";
+import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEnde } from "./partie.js";
+import { steinInfo, PERSONEN_BIS } from "./regeln.js";
 
-export const FASSUNG = 1; // Aufbau der Briefe
+export const FASSUNG = 2; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier
+// Partien zu zweit sehen aus wie früher. So kann auch mitspielen, wessen App noch die alte Fassung hat.
+const fassungFuer = stand => stand.spieler.length > 2 || (stand.erwartet ?? 2) > 2 ? 2 : 1;
 const MERKEN = 12;
 
 export const neuesFach = () => ({ nr: 0, stand: null, ids: [], offen: null });
@@ -17,9 +19,11 @@ export const neuesFach = () => ({ nr: 0, stand: null, ids: [], offen: null });
 // Was gerade gilt, die eigene unbestätigte Aktion eingerechnet
 export const aktuell = fach => fach.offen?.stand ?? fach.stand;
 
-const eroeffnen = ({ name, strafe }) => {
+// personen: So viele wollen mitspielen. Sind sie da, geht es von allein los.
+const eroeffnen = ({ name, strafe, personen = 2 }) => {
   const stand = neuerStand({ raum: "netz", vermittlerToken: "netz", einstellungen: { strafeAnzweifeln: strafe !== false } });
   stand.spieler = [{ token: "platz-0", name: saubererName(name) || "?", steine: [], punkte: 0 }];
+  stand.erwartet = Math.min(PERSONEN_BIS, Math.max(2, Math.trunc(personen) || 2));
   return { stand, ok: true, fehler: null };
 };
 
@@ -41,16 +45,22 @@ export function anwenden(stand, aktion, zufall) {
   if (!stand || aktion.zugNr !== stand.zugNr) return nein;
   const { typ, wer } = aktion;
   if (typ === "beitreten") {
-    const [erste] = stand.spieler;
-    if (stand.phase !== "lobby") return { ...nein, fehler: "Hier spielen schon zwei" };
-    return ausfuehren(stand, { typ: "zuZweitStarten", wer: "ipad", namen: [erste.name, aktion.name] }, zufall);
+    if (stand.phase !== "lobby") return { ...nein, fehler: "Die Partie hat schon angefangen" };
+    const e = ausfuehren(stand, { typ, wer: "ipad", geraet: `platz-${stand.spieler.length}`, name: aktion.name });
+    return e.ok && e.stand.spieler.length >= (stand.erwartet ?? 2) ? ausfuehren(e.stand, { typ: "starten", wer: "ipad" }, zufall) : e;
   }
+  // Wer eingeladen hat, muss nicht auf alle warten.
+  if (typ === "starten") return wer === 0 ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
+  if (!stand.spieler[wer] || stand.spieler[wer].raus) return nein; // wer ausgestiegen ist, schaut nur noch zu
+  // gegen: wessen Wort gemeint war. Legt jemand mit dem letzten Stein das Schlusswort, bleibt die Zugnummer gleich.
+  if (aktion.gegen !== undefined && aktion.gegen !== stand.offen?.wer) return nein;
   if (typ === "wort") return wortLegen(stand, wer, aktion.steine, zufall);
-  // Wer das letzte Wort gelegt hat, wartet: Die andere Person soll es noch sehen und anzweifeln können.
+  // Wer das letzte Wort gelegt hat, wartet: Die anderen sollen es noch sehen und anzweifeln können.
   if (typ === "neuePartie") return stand.phase === "ende" && stand.offen?.wer !== wer ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
   // Nur wer es anzweifeln darf, kann das letzte Wort auch annehmen.
   if (typ === "annehmen") return stand.offen && stand.offen.wer !== wer ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
   if (typ === "beenden") return ausfuehren(stand, { typ, wer: "ipad" }, zufall);
+  if (typ === "aussteigen") return ausfuehren(stand, { typ, wer: "ipad", person: aktion.person }, zufall);
   if (["tauschen", "passen", "anzweifeln", "zweifelZurueckziehen", "stimmen"].includes(typ)) return ausfuehren(stand, aktion, zufall);
   return nein;
 }
@@ -67,8 +77,8 @@ export function einwerfen(fach, aktion, zufall) {
 // Der Server hat den eigenen Brief angenommen.
 export const bestaetigt = (fach, nr) => fach.offen?.nr === nr ? { nr, stand: fach.offen.stand, ids: fach.offen.ids, offen: null } : fach;
 
-// Ein Brief vom anderen Handy, oder der eigene, dessen Bestätigung verloren ging.
-// verworfen: Die eigene Aktion passt nicht mehr zum neuen Stand. Kein Zug geht dabei verloren, denn der andere war schneller.
+// Ein Brief von einem anderen Handy, oder der eigene, dessen Bestätigung verloren ging.
+// verworfen: Die eigene Aktion passt nicht mehr zum neuen Stand, weil jemand schneller war.
 export function zugestellt(fach, { nr, stand, ids }, zufall) {
   if (nr <= fach.nr) return { fach, verworfen: false };
   const neu = { nr, stand, ids, offen: null }, meine = fach.offen?.aktion;
@@ -82,15 +92,16 @@ export function zugestellt(fach, { nr, stand, ids }, zufall) {
 const istWort = w => typeof w?.wort === "string" && w.wort.length <= 15 && Number.isInteger(w.punkte)
   && Array.isArray(w.steine) && w.steine.every(s => typeof s?.[0] === "string" && s[0].length <= 2 && Number.isInteger(s[1]));
 
-function zugPasst(z) {
+function zugPasst(z, personen) {
   if (z === null) return true;
-  if (z?.wer !== 0 && z?.wer !== 1 || !Number.isInteger(z.punkte)) return false;
+  if (!Number.isInteger(z?.wer) || z.wer < 0 || z.wer >= personen || !Number.isInteger(z.punkte)) return false;
+  if (z.zweifler !== undefined && !(Number.isInteger(z.zweifler) && z.zweifler >= 0 && z.zweifler < personen)) return false;
   if (z.art === "gelegt") return Array.isArray(z.woerter) && z.woerter.length > 0 && z.woerter.every(istWort) && Array.isArray(z.felder) && z.felder.every(f => typeof f === "string");
   if (z.art === "abgelehnt") return Array.isArray(z.woerter) && z.woerter.length > 0 && z.woerter.every(istWort);
   return z.art === "gepasst" || (z.art === "getauscht" && Number.isInteger(z.anzahl));
 }
 
-export const briefSchreiben = ({ stand, ids }) => ({ v: FASSUNG, ids, stand });
+export const briefSchreiben = ({ stand, ids }) => ({ v: fassungFuer(stand), ids, stand });
 
 // Liefert { stand, ids } oder { fehler: "neuer" | "kaputt" }. Wer den Link hat, kann alles schicken, deshalb wird alles geprüft.
 export function briefLesen(brief) {
@@ -98,12 +109,14 @@ export function briefLesen(brief) {
   if (brief.v > FASSUNG) return { fehler: "neuer" };
   const stand = anheben(brief.stand), ids = brief.ids;
   if (!Array.isArray(ids) || ids.length > MERKEN || !ids.every(i => typeof i === "string")) return { fehler: "kaputt" };
-  if (pruefeStand(stand) || !zugPasst(stand.letzterZug) || stand.entwurf.length || stand.offline) return { fehler: "kaputt" };
+  if (pruefeStand(stand) || !zugPasst(stand.letzterZug, stand.spieler.length) || stand.entwurf.length || stand.offline) return { fehler: "kaputt" };
   if (stand.offen && !(stand.letzterZug?.art === "gelegt" && stand.offen.woerter.every(istWort))) return { fehler: "kaputt" };
-  if (!(stand.auslosung === null || (Array.isArray(stand.auslosung) && stand.auslosung.length === 2 && stand.auslosung.every(steinInfo)))) return { fehler: "kaputt" };
-  if (!(stand.abrechnung === null || (Array.isArray(stand.abrechnung) && stand.abrechnung.length === 2 && stand.abrechnung.every(Number.isInteger)))) return { fehler: "kaputt" };
-  if (!Number.isInteger(stand.passenInFolge) || stand.passenInFolge < 0 || stand.passenInFolge > PASSEN_BIS_ENDE) return { fehler: "kaputt" };
-  if (stand.phase !== "lobby" && stand.spieler[0].token === stand.spieler[1].token) return { fehler: "kaputt" };
+  const plaetze = stand.spieler.length; // auch die von Ausgestiegenen
+  if (!(stand.auslosung === null || (Array.isArray(stand.auslosung) && stand.auslosung.length === plaetze && stand.auslosung.every(steinInfo)))) return { fehler: "kaputt" };
+  if (!(stand.abrechnung === null || (Array.isArray(stand.abrechnung) && stand.abrechnung.length === plaetze && stand.abrechnung.every(Number.isInteger)))) return { fehler: "kaputt" };
+  if (!Number.isInteger(stand.passenInFolge) || stand.passenInFolge < 0 || stand.passenInFolge > passenBisEnde(stand)) return { fehler: "kaputt" };
+  if (new Set(stand.spieler.map(p => p.token)).size < stand.spieler.length) return { fehler: "kaputt" };
   if (!stand.spieler.length || stand.spieler.some(p => p.name !== saubererName(p.name))) return { fehler: "kaputt" };
+  if (stand.erwartet !== null && !(Number.isInteger(stand.erwartet) && stand.erwartet >= 2 && stand.erwartet <= PERSONEN_BIS)) return { fehler: "kaputt" };
   return { stand: { ...stand, marke: null, inHand: null, inHandBuchstabe: null }, ids };
 }

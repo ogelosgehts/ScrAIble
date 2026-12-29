@@ -1,14 +1,16 @@
 # Wortotter
 
-Wortlegespiel: allein Rätsel lösen oder zu zweit spielen. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
+Wortlegespiel: allein Rätsel lösen oder zu zweit, zu dritt und zu viert spielen. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
 
 ## Welcher Weg wann?
 
 | Ihr seid … | Mit Internet | Ohne Internet |
 | --- | --- | --- |
-| **zusammen, mit iPad** | [iPad und zwei Handys](#ipad-und-zwei-handys) | [iPad ohne Internet](#ipad-ohne-internet) |
-| **zusammen, nur Handys** | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [zwei Handys mit Codes](#zwei-handys-ohne-internet) |
+| **zusammen, mit iPad** | [iPad und zwei bis vier Handys](#ipad-und-zwei-bis-vier-handys) | Zu zweit: [iPad ohne Internet](#ipad-ohne-internet) |
+| **zusammen, nur Handys** | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | [Ein Handy herumreichen](#ein-handy-herumreichen), zu zweit auch [zwei Handys mit Codes](#zwei-handys-ohne-internet) |
 | **getrennt** | [Jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | geht nicht |
+
+Die beiden Wege mit QR-Codes statt Verbindung gehen nur zu zweit: Eine Person zieht vorn aus dem Beutel, die andere hinten, und mehr Enden hat er nicht. Zu dritt und zu viert reicht ihr ohne Internet ein Gerät herum.
 
 Alle Wege stehen auf der Startseite, auch am iPad und am Computer. Dort heißt der erste „Dieser Bildschirm als Brett“, und ohne Internet geht es in der Lobby los. Ganz oben steht das Rätsel des Tages, dafür braucht es niemanden sonst. Die Regeln sind überall gleich, jede Partie merkt sich das Gerät. Auf dem Handy steht sie dann unter „Weiterspielen“.
 
@@ -16,36 +18,45 @@ Alle Wege stehen auf der Startseite, auch am iPad und am Computer. Dort heißt d
 
 **Neue Fassungen** kommen von selbst, sobald Internet da ist. Sie laden im Hintergrund und gelten ab dem nächsten Öffnen, immer ganz oder gar nicht. Eine laufende Partie bleibt dabei erhalten.
 
-## iPad und zwei Handys
+## Zu dritt und zu viert
+
+Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu zweit, mit diesen Folgen:
+
+- **Anzweifeln** dürfen alle, die das Wort nicht gelegt haben, bis die nächste Person ihren ersten Stein legt. Gilt es doch, zahlt nur, wer gezweifelt hat.
+- **Abstimmen** übers Internet: Es gilt, was mehr als die Hälfte sagt, zu dritt also zwei, zu viert drei.
+- **Schluss** ist, wenn alle zweimal hintereinander gepasst haben oder jemand mit dem letzten Stein fertig wird. Diese Person bekommt dann die Restpunkte von allen anderen.
+- **Jemand muss weg?** Im Menü auf „Jemand hört auf“ tippen. Die Steine kommen in den Beutel, die Punkte bleiben auf dem Zettel, und die anderen spielen weiter. Gewinnen kann nur, wer bis zum Ende dabei ist. Bei der Revanche fehlt diese Person dann. Am iPad kann sie nach der Partie über „Zur Lobby“ wieder einsteigen.
+
+## iPad und zwei bis vier Handys
 
 1. Die Seite auf dem iPad öffnen und „Dieser Bildschirm als Brett“ antippen. Es zeigt einen QR-Code. War das iPad schon einmal das Brett, öffnet es sich gleich so.
-2. Beide Handys scannen den Code und geben einen Namen ein. Alle drei Geräte brauchen dasselbe WLAN.
-3. Auf dem iPad „Partie starten“ antippen.
+2. Jede Person scannt den Code mit dem eigenen Handy und gibt einen Namen ein. Alle Geräte brauchen dasselbe WLAN.
+3. Auf dem iPad „Partie starten“ antippen, sobald alle da sind. Ab drei Personen lässt sich vorher die Reihenfolge ändern: zwei Namen nacheinander antippen, dann tauschen sie den Platz.
 
 **Als App auf dem iPhone:** Seite in Safari öffnen, „Teilen“, dann „Zum Home-Bildschirm“. Danach in der App selbst den Code scannen. Der Scan mit der Kamera-App landet immer in Safari, und Safari und App teilen sich keinen Speicher. Die App merkt sich das iPad und verbindet sich beim nächsten Öffnen von allein.
 
 **Live-Kamera gesperrt?** „Code fotografieren“ nutzt die normale Kamera und braucht keine Freigabe. Für den Live-Scan: Einstellungen → Apps → Safari → Kamera auf „Fragen“, dann Wortotter ganz schließen und neu öffnen.
 
-**iPad hinlegen:** Hochkant liegt der Punktezettel unter dem Brett, quer daneben. Es gibt einen Zettel für beide, er steht immer aufrecht. Im Menü lassen sich die Namen links und rechts tauschen. Wer sich quer gegenübersitzt, kann dort auch einschalten, dass sich das Brett zur Person am Zug dreht.
+**iPad hinlegen:** Hochkant liegt der Punktezettel unter dem Brett, quer daneben. Es gibt einen Zettel für alle, er steht immer aufrecht. Zu zweit lassen sich die Namen im Menü links und rechts tauschen. Quer kann sich das Brett zur Person am Zug drehen, das schaltet ihr dort ein. Ab drei Personen geht es dabei im Uhrzeigersinn um den Tisch: Der erste Name sitzt unten, der zweite links, dann oben und rechts.
 
 **Steine legen** geht auf zwei Arten, ohne umzuschalten:
 
 - Stein auf dem Handy antippen, dann das Feld auf dem iPad.
 - Startfeld auf dem iPad antippen (erneut: senkrecht, noch einmal: aus), dann die Steine auf dem Handy der Reihe nach.
 
-**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während die andere Person dran ist. „Mischen“ mischt nur, was unten liegt.
+**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt.
 
-**Anzweifeln:** Ein gelegtes Wort zählt sofort. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der erste eigene Stein liegt. Wer selbst legt, hat das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
+**Anzweifeln:** Ein gelegtes Wort zählt sofort. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
 
 **Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine liegen locker und verrutschen“ aus und wieder ein.
 
-**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und zu zweit halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
+**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und sobald ihr zu zweit seid, halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
 
 **Allein spielen:** Ist niemand da, reicht ein Handy. Auf dem iPad „Allein mit Handy“ antippen und das Handy verbinden, in beliebiger Reihenfolge. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die Lobby, und das Handy bleibt verbunden.
 
 ## iPad ohne Internet
 
-Das iPad ist das Brett, die Handys halten die Steine. Verbunden sind sie nicht, sie scannen nur ab und zu einen Code.
+Nur zu zweit. Das iPad ist das Brett, die Handys halten die Steine. Verbunden sind sie nicht, sie scannen nur ab und zu einen Code.
 
 1. Auf dem iPad in der Lobby „Ohne Internet“ antippen und beide Namen eingeben.
 2. Beide Handys tippen auf „QR-Code scannen“, lesen denselben Code vom iPad und wählen ihren Namen.
@@ -58,15 +69,16 @@ Das iPad ist das Brett, die Handys halten die Steine. Verbunden sind sie nicht, 
 
 ## Ein Handy herumreichen
 
-Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Zusammen an diesem Gerät“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil. Das Brett geht beim Legen näher heran, „Ganzes Brett“ zeigt wieder alles.
+Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Zusammen an diesem Gerät“. Für die dritte und vierte Person tippt ihr am Anfang auf „Noch jemand spielt mit“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil. Das Brett geht beim Legen näher heran, „Ganzes Brett“ zeigt wieder alles.
 
 ## Jeder am eigenen Handy, übers Internet
 
-Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie und schickt den Link. Die andere kopiert ihn und tippt in der App auf „Link einfügen“, oder sie scannt den Code.
+Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie, sagt, wie viele mitspielen, und schickt allen den Link. Die anderen kopieren ihn und tippen in der App auf „Link einfügen“, oder sie scannen den Code. Sobald alle da sind, geht es los. Wer eingeladen hat, kann auch früher anfangen, dann bleiben die übrigen Plätze leer.
 
 - **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
+- Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
 - Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
-- Beim Anzweifeln stimmen beide ab. Das Urteil gilt, sobald ihr euch einig seid.
+- Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Wer dran ist und schon Steine liegen hat, findet sie danach wieder vor.
 - Es gibt keine Mitteilungen. Ob du dran bist, siehst du beim Öffnen.
 - Partien ohne Zug verschwinden nach 30 Tagen vom Server.
 
@@ -74,19 +86,19 @@ Dieser Weg erscheint erst auf der Startseite, wenn der [Briefkasten eingerichtet
 
 ## Zwei Handys ohne Internet
 
-Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das andere Handy scannt ihn. Eine Person startet mit „Zwei Handys ohne Internet“, die andere tippt auf „QR-Code scannen“. Alte Codes und Codes aus einer anderen Partie weist die App zurück. Ist der Code schon weg, steht er im Menü unter „Letzten Code zeigen“.
+Nur zu zweit. Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das andere Handy scannt ihn. Eine Person startet mit „Zwei Handys ohne Internet“, die andere tippt auf „QR-Code scannen“. Alte Codes und Codes aus einer anderen Partie weist die App zurück. Ist der Code schon weg, steht er im Menü unter „Letzten Code zeigen“.
 
 ## Nachlese
 
-Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahinter hervor. Antippen öffnet die Nachlese mit dem Otterbot. Auf jedem Handy liegt dafür am Ende ein kleiner Zettel mit beiden Endständen, mit und ohne iPad. Wer nicht will, startet wie immer die Revanche.
+Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahinter hervor. Antippen öffnet die Nachlese mit dem Otterbot. Auf jedem Handy liegt dafür am Ende ein kleiner Zettel mit allen Endständen, mit und ohne iPad. Wer nicht will, startet wie immer die Revanche.
 
-- **Kurve:** Wer lag wann vorn? Die Holzsteine führen zu bis zu sechs Zügen, die der Otter spannend fand, für beide höchstens drei. Ein Tipp auf die Kurve öffnet jeden anderen Zug.
+- **Kurve:** Wer lag wann vorn? Zu zweit ist es eine Linie um die Mitte. Ab drei Personen hat jede ihre eigene, oben ist vorn, und der Abstand nach unten ist der Rückstand. Die Holzsteine führen zu den Zügen, die der Otter spannend fand: zu zweit höchstens drei je Person, sonst zwei. Ein Tipp auf die Kurve öffnet jeden anderen Zug.
 - **Ein Zug:** Das Brett von damals auf Karopapier. Neben den Buntstiften stehen erst nur leere Kästchen, zum Raten. Antippen, und der Stift schreibt das Wort hin. Rot bringt mehr Punkte, Blau lässt bessere Steine übrig, Grün ist dasselbe Wort an anderer Stelle, und die Muschel ist ein Wort, das dem Otter gefällt. Um einen Joker kommt ein Kringel.
 - **Nur Wörter, die man kennt:** Der Otter schlägt nichts vor, was kaum jemand kennt. Was ihr abgelehnt habt, schlägt er auch nicht vor.
-- **Merkzettel:** Bei ungewohnten Zweiern steht „Was heißt SÄ?“ neben der Zugnummer. Am Ende kleben zwei oder drei Zettel zum Mitnehmen.
+- **Merkzettel:** Bei ungewohnten Zweiern steht „Was heißt SÄ?“ neben der Zugnummer. Am Ende kleben ein paar Zettel zum Mitnehmen.
 - **Der Otterbot** benotet niemanden. Er nimmt immer den Satz, der am längsten nicht dran war, auch über mehrere Abende.
-- **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt. Am Handy fragt sie nur die Person, die es anzweifeln darf.
-- **Mit dem iPad:** Nach dem Ende schickt es die Partie an beide Handys. Ab da braucht ihr es nicht mehr. Vorher kennt jedes Handy nur die eigenen Steine. Startet jemand die Revanche, während ihr noch blättert, steht das oben, und ihr könnt trotzdem zu Ende lesen. Hat das iPad kein Internet, gibt es die Nachlese nur dort.
+- **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt. Am Handy fragt sie nur, wer es anzweifeln darf. Sagt eine Person ja, gilt es für alle.
+- **Mit dem iPad:** Nach dem Ende schickt es die Partie an alle Handys. Ab da braucht ihr es nicht mehr. Vorher kennt jedes Handy nur die eigenen Steine. Startet jemand die Revanche, während ihr noch blättert, steht das oben, und ihr könnt trotzdem zu Ende lesen. Hat das iPad kein Internet, gibt es die Nachlese nur dort.
 - **Später:** Die letzte Partie bleibt auf dem Gerät. Ihr findet sie auf der Startseite am Handy und im Menü auf dem iPad, bis die nächste zu Ende ist.
 
 Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassung angefangen haben, haben keine Nachlese.
@@ -120,7 +132,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `verbindung.js` | PeerJS, Wiederverbinden. Für einen anderen Dienst nur diese Datei ersetzen |
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
 | `eingabe.js`, `offline.js`, `offlinebank.js` | iPad ohne Internet: Tasten und Code auf dem iPad, Rechnung des Handys (reine Funktionen), Handy daneben |
-| `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Ablauf der drei Wege, kleines Brett, Aussehen |
+| `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Namen, Einladung und Ablauf der drei Wege, kleines Brett, Aussehen |
 | `packen.js`, `qrbild.js`, `scanner.js` | Beutel und Zug als kurzer Code (reine Funktionen), QR-Codes zeichnen und lesen |
 | `post.js`, `briefkasten.js`, `briefkasten/` | Übers Internet: Was mit einem Brief passiert (reine Funktionen), verschlüsselte Leitung, der Server dazu |
 | `wege.js` | Merkt sich laufende Partien auf dem Handy und die letzte fertige Partie |
@@ -143,7 +155,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `nachlese.js`, `nachlese.css` | Nachlese: auf- und zumachen, nebenan rechnen, von Seite zu Seite. Lädt erst beim Antippen |
 | `nachlesekurve.js`, `nachlesezug.js`, `nachleseschluss.js`, `nachleseteile.js` | Ihre Seiten: die Kurve, ein einzelner Zug, die Merkzettel zum Mitnehmen. Dazu gemeinsame Teile |
 | `otterbot.js`, `buchstaben.js` | Was der Otter sagt (reine Funktionen, neue Sätze einfach dazuschreiben), seine Handschrift als Striche |
-| `rechnen.js` | Nachlese: Was ging bei einem Zug noch, und welche Züge zeigt der Otter? Reine Funktionen |
+| `rechnen.js` | Nachlese: Was ging bei einem Zug noch, welche Züge zeigt der Otter, und wer lag wann wie weit zurück? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
 | `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
@@ -183,7 +195,7 @@ Nur für Partien übers Internet, einmalig. Der Briefkasten ist ein kleiner [Clo
    Am Ende steht die Adresse da, etwa `https://wortotter-briefkasten.name.workers.dev`. Im Browser geöffnet, antwortet sie „Der Briefkasten von Wortotter läuft“.
 4. Die Adresse in `briefkasten.js` bei `ADRESSE` eintragen, mit `wss://` statt `https://`. Dann `node werkzeug/fassung.js` und pushen. Die Adresse ist kein Geheimnis.
 
-Grenzen, damit niemand den Briefkasten missbraucht: höchstens 64 KB je Stand, 40 Nachrichten je Minute und Leitung, 6 Leitungen je Partie. Nach 30 Tagen ohne Zug löscht sich eine Partie selbst.
+Grenzen, damit niemand den Briefkasten missbraucht: höchstens 64 KB je Stand, 40 Nachrichten je Minute und Leitung, 10 Leitungen je Partie. Ein Briefkasten von vor den Partien zu viert erlaubt nur 6. Das reicht auch, `npx wrangler deploy` hebt es an. Nach 30 Tagen ohne Zug löscht sich eine Partie selbst.
 
 Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und in der Browserkonsole `localStorage["wls.briefkasten"] = '"ws://localhost:8787"'`.
 

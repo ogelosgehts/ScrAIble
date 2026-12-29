@@ -5,7 +5,7 @@
 // Ohne iPad übernimmt ein Antrieb dessen Rolle, siehe bankMit(): handpartie.js für Partien nur mit Handys,
 // offlinebank.js neben einem iPad ohne Verbindung. Steine, Ziehen und Mischen bleiben überall gleich.
 
-import { BAENKCHEN, JOKER_BUCHSTABEN, mischen, umlegen } from "./regeln.js";
+import { BAENKCHEN, JOKER_BUCHSTABEN, PERSONEN_BIS, mischen, sieger, umlegen } from "./regeln.js";
 import { PROTOKOLL } from "./partie.js";
 import { neueFassungHolen } from "./fassung.js";
 import { handyseite, einladung, zufallsId } from "./verbindung.js";
@@ -30,6 +30,7 @@ let netz, raum, stand = null, verbunden = false, ansicht = "verbinden";
 let getrenntSeit = Date.now(), grund = null, hinweisZeit = null;
 let namensfrage = {};       // die letzte Nachricht nameFehlt, samt Text dazu
 let blattOtter = null;      // schwimmt unter einem Blatt vom Antrieb
+let warRaus = false;        // hat in der letzten Partie am iPad aufgehört und fehlt deshalb in der nächsten
 let auswahl = null;         // Set beim Tauschen, sonst null
 let ziehen = null;          // laufendes Verschieben
 let wartet = false, wartetEnde = null;
@@ -114,16 +115,23 @@ function empfangen(n) {
   }
   if (n.typ === "nameFehlt") {
     stand = null;
+    warRaus = false;
     if (ansicht !== "name") $("#name-feld").value = lesen("name") ?? "";
     ansicht = "name";
     namensfrage = n;
     $("#name-text").textContent = n.text ?? "";
     $("#name-text").hidden = !n.text;
     $("#name-knopf").textContent = n.knopf ?? "Mitspielen";
+  } else if (n.typ === "werBistDu" && (warRaus ||= Boolean(stand?.raus))) {
+    stand = null;
+    ansicht = "blatt";
+    blattOtter = "winkt";
+    einsetzen($("#bank-blatt"), el("h1", {}, "Die nächste Partie läuft"),
+      el("p", {}, "Die anderen spielen ohne dich weiter. Willst du wieder mitspielen, tippt nach der Partie auf dem iPad auf „Zur Lobby“."), startKnopf());
   } else if (n.typ === "werBistDu") {
     stand = null;
     ansicht = "wer";
-    $("#wer-text").textContent = "";
+    $("#wer-text").textContent = n.platz ? "Neu dabei? In der nächsten Partie ist noch Platz für dich." : "";
     einsetzen($("#wer-namen"), ...n.namen.map(name => el("button", { type: "button", "data-tun": name }, name)));
   } else {
     if (n.version !== PROTOKOLL) {
@@ -140,11 +148,12 @@ function empfangen(n) {
     }
     const vorher = stand?.verdeckt ? zuletztOffen : stand;
     stand = n;
+    warRaus = Boolean(n.raus);
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
     if (n.phase !== "ende") nachleseAufraeumen();
     ton.toeneSchalten(n.toene);
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
-    schreiben("bankpartie", { laeuft: !n.allein && !["lobby", "ende"].includes(n.phase), zeit: Date.now() });
+    schreiben("bankpartie", { laeuft: !n.allein && !n.raus && !["lobby", "ende"].includes(n.phase), zeit: Date.now() });
     const gewendet = bankWechseln(vorher);
     plaetzeAbgleichen(vorher, gewendet);
     ueben(vorher);
@@ -178,10 +187,11 @@ async function nachlesen() {
   if (nachlese || wortfrage || stand?.phase !== "ende") return;
   if (!fertig) {
     if (!verbunden) return melden("Dafür braucht das Handy kurz das iPad.");
+    if (stand.raus && stand.offenVon !== null) return melden("Erst schauen die anderen noch auf das letzte Wort.");
     // Noch steht das letzte Wort zur Debatte. Wer es anzweifeln dürfte, nimmt es hier an.
-    const { sitz, zugNr, letzterZug: z } = stand, namen = sitz ? [stand.andere.name, stand.name] : [stand.name, stand.andere.name];
+    const { sitz, zugNr, letzterZug: z } = stand;
     wortfrage = new AbortController();
-    const ja = await ecke.wortAnnehmen({ offen: { wer: stand.anzweifelbar ? 1 - sitz : sitz, woerter: z.woerter }, spieler: namen.map(name => ({ name })) },
+    const ja = await ecke.wortAnnehmen({ offen: { wer: stand.offenVon ?? sitz, woerter: z.woerter }, spieler: stand.leute },
       { ich: stand.allein ? null : sitz, fern: true, abbruch: wortfrage.signal });
     wortfrage = null;
     if (!ja || stand?.phase !== "ende" || stand.zugNr !== zugNr) return;
@@ -202,9 +212,9 @@ function nachleseAufraeumen() {
 // Am Ende liegt der kleine Zettel dort, wo sonst die Steine sind.
 function papierZeichnen() {
   if (antrieb) return;
-  const { sitz, name, andere, punkte } = stand, da = stand.phase === "ende" && (stand.nachzulesen || Boolean(fertig));
+  const { leute } = stand, da = stand.phase === "ende" && (stand.nachzulesen || Boolean(fertig));
   $("#steine").hidden = da;
-  ecke.papierZeigen($("#spiel-papier"), da ? { namen: sitz ? [andere.name, name] : [name, andere.name], punkte: sitz ? [punkte.andere, punkte.ich] : [punkte.ich, punkte.andere] } : null, nachlesen);
+  ecke.papierZeigen($("#spiel-papier"), da ? { namen: leute.map(p => p.name), punkte: leute.map(p => p.punkte), raus: leute.map(p => p.raus) } : null, nachlesen);
 }
 
 // Merkt sich, was schon einmal geklappt hat. Danach verschwindet die Erklärung dazu.
@@ -242,8 +252,9 @@ function zeichnen() {
   $("#bank").classList.toggle("dran", sicht === "spiel" && verbunden && stand.duBistDran && !stand.verdeckt && stand.phase === "legen");
 
   const lange = !verbunden && Date.now() - getrenntSeit >= HINWEIS_NACH;
-  // Allein winkt der Otter, zu zweit halten sie sich an der Pfote. Dasselbe zeigt das iPad.
-  const otter = sicht === "blatt" ? blattOtter : { verbinden: "tang", name: "winkt", wer: "winkt", warten: stand?.andere?.verbunden ? "paar" : "winkt" }[sicht];
+  const mitspieler = stand?.leute?.filter((_, i) => i !== stand.sitz) ?? [], da = mitspieler.filter(p => p.verbunden).map(p => p.name), fehlen = mitspieler.filter(p => !p.verbunden).map(p => p.name);
+  // Allein winkt der Otter, mit anderen hält er sich an der Pfote. Dasselbe zeigt das iPad.
+  const otter = sicht === "blatt" ? blattOtter : { verbinden: "tang", name: "winkt", wer: "winkt", warten: da.length ? "paar" : "winkt" }[sicht];
   $("#bank-see").hidden = !otter;
   $("#bank-see").classList.toggle("spaet", sicht === "verbinden");
   if (otter) imWasser($("#see-otter"), otter);
@@ -258,9 +269,11 @@ function zeichnen() {
   }
   if (sicht === "warten" && stand) {
     $("#warten-titel").textContent = `Hallo ${stand.name}`;
-    $("#warten-text").textContent = stand.andere?.verbunden
-      ? `${stand.andere.name} ist auch da. Startet die Partie auf dem iPad.`
-      : `${stand.andere ? `Jetzt fehlt noch ${stand.andere.name}.` : "Jetzt fehlt noch das zweite Handy."} Oder tippe auf dem iPad auf „Allein mit Handy“.`;
+    $("#warten-text").textContent = [
+      da.length ? `${aufzaehlen(da)} ${da.length > 1 ? "sind" : "ist"} auch da.` : "",
+      fehlen.length ? `Jetzt ${fehlen.length > 1 ? "fehlen" : "fehlt"} noch ${aufzaehlen(fehlen)}.` : da.length ? "Startet die Partie auf dem iPad." : "Jetzt fehlt noch das zweite Handy.",
+      da.length ? "" : "Oder tippe auf dem iPad auf „Allein mit Handy“."
+    ].filter(Boolean).join(" ");
   }
   if (sicht === "spiel" && stand) spielZeichnen(lange);
 }
@@ -277,6 +290,13 @@ const luft = () => el("span", {});
 // Diese beiden gehen auch ohne Verbindung.
 const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Üben");
 const startKnopf = () => el("button", { type: "button", "data-tun": "start" }, "Zum Start");
+
+// Wer gewonnen hat, in wenigen Worten. leute: [{ name, punkte, raus }], ich: die Person an diesem Gerät, sonst null
+export function siegText(leute, { ich = null } = {}) {
+  const vorn = sieger(leute), zuZweit = leute.length === 2;
+  if (vorn.length > 1) return zuZweit || vorn.length === leute.length ? "Unentschieden" : `Gleichstand: ${aufzaehlen(vorn.map(i => leute[i].name))}`;
+  return vorn[0] === ich ? "Gewonnen" : zuZweit && ich !== null ? "Gut gespielt" : `${leute[vorn[0]].name} gewinnt`;
+}
 
 // Ein Wort als Reihe kleiner Steine. Passt sich in der Größe an die Länge an.
 export const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`, role: "img", "aria-label": w.wort, style: `--anzahl:${w.steine.length}` },
@@ -297,7 +317,7 @@ function spielZeichnen(lange) {
     return reiheZeichnen();
   }
   papierZeichnen();
-  const s = stand, andere = s.andere.name, z = s.letzterZug;
+  const s = stand, z = s.letzterZug, wieHeisst = i => s.leute[i]?.name ?? "?", dran = wieHeisst(s.amZug), zuZweit = s.leute.length === 2;
   const legen = s.phase === "legen" && s.duBistDran, liegt = s.imEntwurf.length > 0;
   const lage = [];
   const titel = text => lage.push(el("h1", {}, text));
@@ -310,10 +330,14 @@ function spielZeichnen(lange) {
     if (lange) satz(rat());
     if (lange) neben = [uebenKnopf(), startKnopf()];
     if (lange) haupt = el("button", { type: "button", klasse: "haupt", "data-tun": "neuScannen" }, "Neu scannen");
+  } else if (s.raus && s.phase !== "ende") {
+    titel("Du bist ausgestiegen");
+    satz("Die anderen spielen ohne dich weiter. Deine Punkte bleiben auf dem Zettel.");
+    neben = [uebenKnopf(), startKnopf()];
   } else if (auswahl) {
     const n = auswahl.size;
     titel("Welche Steine tauschen?");
-    satz(`Danach ist ${andere} dran.`);
+    satz(`Danach ist ${wieHeisst(s.danach)} dran.`);
     neben = [knopf("tauschen-nein", "Zurück"), knopf("tauschen-alle", n === s.steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")];
     haupt = knopf("tauschen-ja", n ? `${steineText(n)} tauschen` : "Tauschen", { klasse: "haupt", aus: !n });
   } else if (legen) {
@@ -328,25 +352,26 @@ function spielZeichnen(lange) {
       s.tauschenErlaubt ? knopf("tauschen", "Tauschen", { aus: liegt }) : knopf("passen", "Passen", { aus: liegt })];
     haupt = liegt && !s.entwurf.gueltig ? el("p", { klasse: "grund" }, s.entwurf.grund) : knopf("zugLegen", "Legen", { klasse: "haupt", aus: !liegt });
   } else if (s.phase === "legen") {
-    titel(s.zugNr === 1 ? `${andere} fängt an` : `${andere} ist dran`);
+    titel(s.zugNr === 1 ? `${dran} fängt an` : `${dran} ist dran`);
     if (z?.ich && z.art === "abgelehnt") { abgelehnt(); }
     else if (z?.ich && z.geprueft) satz(gilt());
+    else if (!zuZweit) letzterZug(); // auch wer noch nicht dran ist, darf anzweifeln
   } else if (s.phase === "nachschlagen") {
     const { woerter } = z;
     lage.push(otterBild("lupe", "prueft"));
     titel(`${woerter.length === 1 ? "Gilt" : "Gelten"} ${aufzaehlen(woerter.map(w => w.wort))}?`);
-    satz(s.allein ? `${s.name} zweifelt den Zug von ${andere} an.` : s.duBistDran ? `Du zweifelst den Zug von ${andere} an.` : `${andere} zweifelt deinen Zug an.`);
+    const duZweifelst = s.zweifler === s.sitz;
+    satz(`${duZweifelst && !s.allein ? "Du zweifelst" : `${wieHeisst(s.zweifler)} zweifelt`} ${s.offenVon === s.sitz ? "deinen Zug" : `den Zug von ${wieHeisst(s.offenVon)}`} an.`);
     lage.push(el("div", { klasse: "stapel" }, ...woerter.map(w => el("a", {
       klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
       href: dudenAdresse(w.wort)
     }, `${w.wort} im Duden nachschlagen`))));
     satz(`${s.allein ? "Entscheide" : "Entscheidet"} dann auf dem iPad. Bei „${woerter.length === 1 ? "Gilt nicht" : "Eins gilt nicht"}“ wird der Zug zurückgenommen.`);
-    if (s.duBistDran) haupt = knopf("zweifelZurueckziehen", "Doch nicht anzweifeln");
+    if (duZweifelst) haupt = knopf("zweifelZurueckziehen", "Doch nicht anzweifeln");
   } else if (s.phase === "ende") {
-    const { ich, andere: gegner } = s.punkte;
-    lage.push(otterBild(s.allein || ich > gegner ? "jubelt" : ich === gegner ? "paar" : "klatscht", "feiert"));
-    if (s.allein && ich !== gegner) titel(`${ich > gegner ? s.name : andere} gewinnt`);
-    else titel(ich === gegner ? "Unentschieden" : ich > gegner ? "Gewonnen" : "Gut gespielt");
+    const vorn = sieger(s.leute), geteilt = vorn.length > 1, gewonnen = vorn.includes(s.sitz);
+    lage.push(otterBild(geteilt && gewonnen ? "paar" : s.allein || gewonnen ? "jubelt" : "klatscht", "feiert"));
+    titel(siegText(s.leute, { ich: s.allein ? null : s.sitz }));
     if (s.anzweifelbar) { letzterZug(); haupt = knopf("anzweifeln", "Zug anzweifeln"); } // unten ist er auch auf kleinen Handys zu sehen
     else satz(s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad.");
     neben = [uebenKnopf(), startKnopf()];
@@ -360,13 +385,13 @@ function spielZeichnen(lange) {
   // Das Wichtigste am letzten Zug ist das Wort, denn nur das lässt sich anzweifeln.
   function letzterZug() {
     if (!z || z.ich) return;
-    if (z.art === "gepasst") satz(`${andere} hat gepasst`);
-    if (z.art === "getauscht") satz(`${andere} hat ${steineText(z.anzahl)} getauscht`);
+    if (z.art === "gepasst") satz(`${wieHeisst(z.wer)} hat gepasst`);
+    if (z.art === "getauscht") satz(`${wieHeisst(z.wer)} hat ${steineText(z.anzahl)} getauscht`);
     if (z.art === "abgelehnt") return abgelehnt();
     if (z.art !== "gelegt") return;
     if (z.geprueft) return satz(gilt());
     if (!s.anzweifelbar) return; // angenommen, jetzt zählt nur noch das eigene Wort
-    satz(`Von ${andere}`, "von");
+    satz(`Von ${wieHeisst(z.wer)}`, "von");
     const [erstes, ...weitere] = z.woerter;
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
@@ -382,7 +407,7 @@ function spielZeichnen(lange) {
 // ---------- Bänkchen und Tisch: je sieben feste Plätze ----------
 
 // Ein gelegter Stein hinterlässt eine Lücke, nichts rückt nach. Kommt er zurück, liegt er wieder dort.
-// Der Tisch über dem Bänkchen ist zum Ausprobieren, auch im Zug der anderen Person. Das iPad weiß davon nichts.
+// Der Tisch über dem Bänkchen ist zum Ausprobieren, auch solange andere dran sind. Das iPad weiß davon nichts.
 const LEER = Array(BAENKCHEN * 2).fill(null);
 let plaetze = [...LEER];
 let mulden = [];              // je Platz ein festes Element, der Stein liegt darin
@@ -394,8 +419,9 @@ let zuletztOffen = null;      // letzter Stand, bei dem die Steine zu sehen ware
 const verdeckt = new Set();   // liegen schon da, aber mit der Rückseite nach oben
 const unterwegs = new Set();  // gezogen, aber noch nicht angekommen
 let ziehenAb = null, ziehenLauf = 0;
-// Wer allein spielt, hat zwei Bänkchen auf einem Handy. Das andere wartet hier, bis es wieder dran ist.
-let sitz = null, baenke = [0, 1].map(() => ({ plaetze: [...LEER], bekannt: null }));
+// Wer allein spielt oder das Handy herumreicht, hat mehrere Bänkchen darauf. Die anderen warten hier, bis sie wieder dran sind.
+const leereBaenke = bekannt => Array.from({ length: PERSONEN_BIS }, () => ({ plaetze: [...LEER], bekannt: bekannt && new Set() }));
+let sitz = null, baenke = leereBaenke(false);
 
 const tischSteine = () => plaetze.slice(BAENKCHEN).filter(nr => nr !== null);
 
@@ -420,7 +446,7 @@ function bankWechseln(vorher) {
   const alt = sitz;
   sitz = stand.sitz;
   if (alt === null || alt === sitz) return false;
-  if (vorher && vorher.phase !== "lobby" && !antrieb) wenden(sitz ? 1 : -1);
+  if (vorher && vorher.phase !== "lobby" && !antrieb && (stand.allein || vorher.allein)) wenden(sitz ? 1 : -1);
   abraeumen();
   baenke[alt] = { plaetze, bekannt };
   ({ plaetze, bekannt } = baenke[sitz]);
@@ -463,7 +489,7 @@ function plaetzeAbgleichen(vorher, gewendet) {
     verdeckt.clear();
     unterwegs.clear();
     bekannt = new Set();
-    baenke = [0, 1].map(() => ({ plaetze: [...LEER], bekannt: new Set() }));
+    baenke = leereBaenke(true);
   }
   plaetze.forEach((nr, i) => {
     if (nr === null || da.includes(nr)) return;
@@ -894,9 +920,9 @@ function anschliessen() {
       auswahl = null;
       return sendenEinmal("tauschen", { steine });
     }
-    const zug = stand.zugNr, { strafe, andere, letzterZug: z } = stand;
+    const zug = stand.zugNr, { strafe, letzterZug: z, offenVon } = stand;
     if (tun === "passen") {
-      const text = stand.passenBeendet ? `Dann ${stand.allein ? "haben beide Seiten" : "habt ihr beide"} zweimal gepasst und die Partie ist zu Ende.` : `Danach ist ${andere.name} dran.`;
+      const text = stand.passenBeendet ? `Dann ${stand.allein ? "haben beide Seiten" : stand.leute.length === 2 ? "habt ihr beide" : "habt ihr alle"} zweimal gepasst und die Partie ist zu Ende.` : `Danach ist ${stand.leute[stand.danach].name} dran.`;
       const wahl = await fragen("Passen?", text, [["ja", "Passen", "haupt"], ["nein", "Abbrechen"]]);
       if (wahl === "ja" && stand?.zugNr === zug) { auswahl = null; sendenEinmal("passen"); }
       return;
@@ -906,9 +932,12 @@ function anschliessen() {
       const wahl = await fragen(eins ? `${woerter[0]} anzweifeln?` : "Wörter anzweifeln?",
         eins ? `Dann schlagt ihr zusammen nach. Gilt es doch, verlierst du ${strafe} Punkte.` : `${aufzaehlen(woerter)}. Dann schlagt ihr zusammen nach. Gelten alle, verlierst du ${strafe} Punkte.`,
         [["ja", "Anzweifeln", "haupt"], ["nein", "Abbrechen"]]);
-      if (wahl !== "ja" || stand?.zugNr !== zug || !stand.anzweifelbar) return;
+      if (wahl !== "ja") return;
+      // Zu dritt legt vielleicht schon jemand weiter, während hier noch die Frage steht.
+      if (stand?.zugNr !== zug || !stand.anzweifelbar || stand.offenVon !== offenVon) return melden("Zu spät, es ging schon weiter.");
     }
-    sendenEinmal(tun); // zugLegen, zurueckholen, anzweifeln, zweifelZurueckziehen
+    if (tun === "anzweifeln") return sendenEinmal(tun, { gegen: offenVon });
+    sendenEinmal(tun); // zugLegen, zurueckholen, zweifelZurueckziehen
   });
 
   $("#joker-buchstaben").append(...JOKER_BUCHSTABEN.map(b => el("button", { type: "button", "data-tun": b }, b)));

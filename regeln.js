@@ -39,6 +39,7 @@ export const MITTE = "H8";
 export const BAENKCHEN = 7;
 export const BONUS_ALLE_STEINE = 50;
 export const STRAFE_ANZWEIFELN = 5;
+export const PERSONEN_BIS = 4;
 
 const ALPHABET = "AÄBCDEFGHIJKLMNOÖPQRSTUÜVWXYZ";
 export const JOKER_BUCHSTABEN = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"];
@@ -226,6 +227,13 @@ export function schlussabrechnung(reste, fertig = null) {
   const werte = reste.map(wertVon);
   const alle = werte.reduce((a, b) => a + b, 0);
   return werte.map((wert, i) => (i === fertig ? alle : 0) - wert);
+}
+
+// Wer vorn liegt: alle mit der höchsten Punktzahl, als Liste von Plätzen. Wer ausgestiegen ist, zählt nicht mit.
+// leute: [{ punkte, raus }]
+export function sieger(leute) {
+  const hoechste = Math.max(...leute.filter(p => !p.raus).map(p => p.punkte));
+  return leute.flatMap((p, i) => !p.raus && p.punkte === hoechste ? [i] : []);
 }
 
 export const punkteText = n => `${n} ${Math.abs(n) === 1 ? "Punkt" : "Punkte"}`;

@@ -1,6 +1,6 @@
 // Welche Partien auf diesem Handy liegen. Jeder Weg hat seinen eigenen Platz im Speicher, so stören sie sich nicht.
 
-import { lesen, schreiben, GERAET } from "./hilfen.js";
+import { lesen, schreiben, GERAET, aufzaehlen } from "./hilfen.js";
 import { aktuell } from "./post.js";
 import { aufzuheben, endstandVon, partieLesen as zuegeLesen } from "./verlauf.js";
 
@@ -31,7 +31,8 @@ export function aufheben(vorher, jetzt) {
   return partie;
 }
 
-const gegen = (stand, ich) => ich === 0 || ich === 1 ? stand.spieler[1 - ich]?.name : stand.spieler.map(p => p.name).join(" und ");
+// Alle, die noch mitspielen, ohne die Person an diesem Gerät. ich: null, wenn ihr es euch teilt
+const gegen = (stand, ich = null) => aufzaehlen(stand.spieler.filter((p, i) => i !== ich && !p.raus).map(p => p.name));
 
 // Liefert { weg, text, ziel } für jede Partie, die noch läuft, die zuletzt gespielte zuerst.
 export function laufende() {
@@ -39,13 +40,13 @@ export function laufende() {
   try {
     const offline = partieLesen("offline"), reihum = partieLesen("reihum"), netz = partieLesen("netz"), code = partieLesen("code");
     const brett = lesen("partie");
-    if (brett?.spieler?.length === 2 && !["lobby", "ende"].includes(brett.phase)) dazu("brett", `Mit diesem ${GERAET} als Brett: ${gegen(brett)}`);
+    if (brett?.spieler?.length >= 2 && !["lobby", "ende"].includes(brett.phase)) dazu("brett", `Mit diesem ${GERAET} als Brett: ${gegen(brett)}`);
     if (offline) dazu("offline", `Neben dem iPad, ohne Internet: ${offline.namen.join(" und ")}`);
     if (reihum && reihum.stand.phase !== "ende") dazu("reihum", `An einem ${GERAET}: ${gegen(reihum.stand)}`);
     if (code && code.stand.phase !== "ende") dazu("code", `Mit Codes gegen ${gegen(code.stand, code.ich)}`);
     if (netz && !netz.weg) {
-      const stand = aktuell(netz.fach);
-      dazu("netz", stand?.spieler.length === 2 ? `Übers Internet gegen ${gegen(stand, netz.ich)}` : "Übers Internet: Es fehlt noch jemand");
+      const stand = aktuell(netz.fach), leute = stand?.spieler ?? [], raus = netz.name && leute.length && !leute.some(p => p.name === netz.name && !p.raus);
+      if (!raus) dazu("netz", stand && stand.phase !== "lobby" ? `Übers Internet gegen ${gegen(stand, netz.ich)}` : "Übers Internet: Es fehlt noch jemand");
     }
   } catch { /* Ein beschädigter Eintrag soll die Startseite nicht verhindern. */ }
   const raum = lesen("raum");

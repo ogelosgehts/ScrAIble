@@ -1,10 +1,11 @@
 // Der Weg in die Nachlese: ein Eselsohr am Punktezettel, dahinter lugt der Otter hervor.
-// Auf dem iPad liegt der große Zettel, siehe brett.js. Handys zeigen ein kleines Stück Karopapier mit beiden Endständen.
+// Auf dem iPad liegt der große Zettel, siehe brett.js. Handys zeigen ein kleines Stück Karopapier mit allen Endständen.
 // Die Nachlese selbst lädt erst, wenn jemand hineinschaut.
 
 import { el, fragen, melden, otterBild, punkteText, aufzaehlen } from "./hilfen.js";
 import { handschrift } from "./zettel.js";
-import { partieAus } from "./verlauf.js";
+import { partieAus, ausgestiegen } from "./verlauf.js";
+import { sieger } from "./regeln.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -21,14 +22,15 @@ export const lugt = () => otterBild("stift", "lugt");
 export const vorlesen = (namen, punkte) => `Punktezettel: ${namen.map((n, i) => `${n} ${punkteText(punkte[i])}`).join(", ")}. Antippen: Nachlese mit dem Otterbot`;
 
 // Das kleine Stück Karopapier. Der Otter kommt einmal hoch und bleibt dann sitzen, deshalb nur bei neuen Punkten neu bauen.
+// partie: { namen, punkte } und dazu, wer ausgestiegen ist: raus als Liste je Platz oder der ganze verlauf
 export function papierZeigen(ziel, partie, tun) {
   const inhalt = partie && JSON.stringify([partie.namen, partie.punkte]);
   ziel.hidden = !partie;
   if (!partie || ziel.dataset.inhalt === inhalt) return;
   ziel.dataset.inhalt = inhalt;
-  const { namen, punkte } = partie, vorn = Math.max(...punkte);
+  const { namen, punkte, verlauf = [], raus = namen.map((_, i) => ausgestiegen(verlauf).includes(i)) } = partie, vorn = sieger(punkte.map((n, i) => ({ punkte: n, raus: raus[i] })));
   ziel.replaceChildren(lugt(), el("button", { type: "button", klasse: "karopapier", "aria-label": vorlesen(namen, punkte), onclick: tun },
-    ...namen.map((n, i) => el("span", { klasse: `endstand ${punkte[i] === vorn ? "vorn" : ""}` }, el("b", {}, n), handschrift(String(punkte[i]), punkte[i] + i))), eselsohr()));
+    ...namen.map((n, i) => el("span", { klasse: `endstand ${vorn.includes(i) ? "vorn" : raus[i] ? "raus" : ""}` }, el("b", {}, n), handschrift(String(punkte[i]), punkte[i] + i))), eselsohr()));
 }
 
 // Lässt sich zu diesem Stand etwas nachlesen? Liefert { namen, punkte, verlauf, abrechnung } oder null, etwa bei alten Spielständen.
@@ -42,12 +44,13 @@ export function nachzulesen(stand) {
 }
 
 // Solange das letzte Wort noch angezweifelt werden kann, bleibt die Nachlese zu, sie würde verraten, ob es gilt.
-// ich: die Person an diesem Gerät, null heißt ihr beide. wer: hat das Wort gelegt. Liefert true, wenn es angenommen ist.
+// ich: die Person an diesem Gerät, null heißt ihr alle. wer: hat das Wort gelegt. Sind es mehrere andere, entscheidet eine Person für alle. Liefert true, wenn es angenommen ist.
 export async function wortAnnehmen({ offen, spieler }, { ich = null, fern = false, abbruch } = {}) {
-  const woerter = [...new Set(offen.woerter.map(w => w.wort))], eins = woerter.length === 1, andere = spieler[1 - offen.wer].name;
-  if (fern && offen.wer === ich) { melden(`Erst schaut ${andere} noch auf dein letztes Wort.`); return false; }
-  const frage = offen.wer === ich ? `Hat ${andere} dein letztes Wort gelten lassen?`
-    : `${eins ? "Gilt" : "Gelten"} ${aufzaehlen(woerter)} für ${ich === null ? "euch" : "dich"}?`;
+  const woerter = [...new Set(offen.woerter.map(w => w.wort))], eins = woerter.length === 1;
+  const andere = spieler.filter((p, i) => i !== offen.wer && !p.raus).map(p => p.name), einer = andere.length === 1;
+  if (fern && offen.wer === ich) { melden(`Erst ${einer ? `schaut ${andere[0]}` : "schauen die anderen"} noch auf dein letztes Wort.`); return false; }
+  const frage = offen.wer === ich ? `${einer ? `Hat ${andere[0]}` : "Haben die anderen"} dein letztes Wort gelten lassen?`
+    : `${eins ? "Gilt" : "Gelten"} ${aufzaehlen(woerter)} für ${ich === null || !einer ? "euch" : "dich"}?`;
   return await fragen(frage, "", [["ja", "Ja, weiter", "haupt"], ["nein", "Noch nicht"]], abbruch) === "ja";
 }
 

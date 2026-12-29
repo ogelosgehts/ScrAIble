@@ -4,7 +4,7 @@
 
 import { el, lesen, schreiben, ticken } from "./hilfen.js";
 import { knopf } from "./nachleseteile.js";
-import { zuegeAus, endstandVon } from "./verlauf.js";
+import { zuegeAus, endstandVon, ausgestiegen } from "./verlauf.js";
 import { vorwissen, stationen } from "./rechnen.js";
 import { nachlesen } from "./woerterbuch.js";
 import { kurve } from "./nachlesekurve.js";
@@ -25,9 +25,9 @@ let buch = null;
 function buchVon(partie) {
   const kennung = JSON.stringify([partie.namen, partie.verlauf, partie.abrechnung]);
   if (buch?.kennung === kennung) return buch;
-  const zuege = zuegeAus(partie.verlauf);
+  const zuege = zuegeAus(partie.verlauf, partie.namen.length);
   return buch = {
-    kennung, namen: partie.namen, abrechnung: partie.abrechnung, zuege, ende: endstandVon(zuege, partie.abrechnung),
+    kennung, namen: partie.namen, abrechnung: partie.abrechnung, raus: ausgestiegen(partie.verlauf), zuege, ende: endstandVon(zuege, partie.abrechnung),
     fertig: [],          // je Zug, was auch ging, siehe blickwinkel() in rechnen.js. Wächst von vorn
     stellen: null,       // die Züge, die der Otter von sich aus zeigt, sobald alles gerechnet ist
     fehler: false, rechnet: false,
@@ -62,7 +62,7 @@ async function rechnen(b, neues) {
       b.fertig.push(await nachlesen(b.zuege[b.fertig.length], { verworfen, gehabt: vorwissen([], b.fertig).gehabt }));
       neues();
     }
-    if (b.fertig.length === b.zuege.length) b.stellen = stationen(b.fertig);
+    if (b.fertig.length === b.zuege.length) b.stellen = stationen(b.fertig, b.namen.length);
   } catch (e) { console.error(e); b.fehler = true; }
   b.rechnet = false;
   neues();
@@ -90,7 +90,7 @@ export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu 
     if (zurueck && history.state?.nachlese) history.back(); // der eigene Eintrag für „Zurück“ verschwindet wieder
     zu();
   }
-  // Die andere Person oder das iPad hat schon die nächste Partie gestartet. Niemand fliegt mitten im Satz heraus,
+  // Jemand anderes oder das iPad hat schon die nächste Partie gestartet. Niemand fliegt mitten im Satz heraus,
   // aber ab jetzt steht oben, dass es weitergeht. duBist: am Zug
   let band = null;
   function revancheLaeuft(duBist) {
