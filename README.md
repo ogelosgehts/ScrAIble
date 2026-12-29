@@ -187,7 +187,9 @@ Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und 
 
 ## Wörter
 
-Der Wortgraph hat 590.750 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/german-wordlist](https://github.com/enz/german-wordlist) (CC0). Bei Zwei- und Dreibuchstabenwörtern ist sie nach dem Spickzettel von Scrabble Deutschland (29. Auflage) berichtigt, siehe `daten/ausnahmen.js`. Bei längeren Wörtern hat die Liste Fehler, sie ersetzt keinen Duden.
+Der Wortgraph hat 589.877 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/german-wordlist](https://github.com/enz/german-wordlist) (CC0). Bei Zwei- und Dreibuchstabenwörtern ist sie nach dem Spickzettel von Scrabble Deutschland (29. Auflage) berichtigt, siehe `daten/ausnahmen.js`. Bei längeren Wörtern hat die Liste Fehler, sie ersetzt keinen Duden.
+
+**Namen gelten nicht**, also keine Vornamen, Städte, Länder oder Marken. Die Liste enthielt trotzdem Hunderte, sie stehen jetzt bei `NAMEN` in `daten/ausnahmen.js`. Es gelten die [offiziellen Regeln von Scrabble Deutschland](https://scrabble-info.de/orz-offizielle-regeln-zur-zulaessigkeit-von-woertern/) (I.5 und I.6): Ein Name zählt nur, wenn er noch etwas anderes bedeutet oder eine Mehrzahl hat. KURT gilt deshalb als Form von „kuren“ (er kurt), HANS nicht. Alle Wörter der Übungen sind einzeln im [Turnier-Checker](https://scrabble-info.de/wortlisten/turnier-checker/) nachgesehen (Dezember 2026), Wörter ab zehn Buchstaben kennt er nicht.
 
 Welche Wörter in der Nachlese als bekannt gelten, steht in `daten/bekannt.bin`. Abgeleitet aus [FrequencyWords](https://github.com/hermitdave/FrequencyWords) von Hermit Dave (Stand 2018): die 30.000 häufigsten Wörter, abgeglichen mit unserem Wortgraphen. Diese Datei steht wie die Quelle unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de).
 

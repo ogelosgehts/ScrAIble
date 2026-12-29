@@ -24,7 +24,6 @@ ANRUFEN|mit jemandem telefonieren
 ANRUFST|du-Form von anrufen: wenn du anrufst|anrufen
 ANS|an das
 ANSAH|Vergangenheit von ansehen|ansehen
-APPLE|steckt in „Big Apple“, dem Spitznamen von New York|Big Apple
 ÄQUATOR|längster Breitenkreis der Erde
 ÄRA|Zeitalter
 ARE|100 Quadratmeter, in der Schweiz. Sonst das Ar
@@ -37,7 +36,7 @@ ASSE|Mehrzahl von Ass, der höchsten Spielkarte|Ass
 ÄSTE|Mehrzahl von Ast|Ast
 ÄSTEN|Mehrzahl von Ast, dritter Fall: an den Ästen|Ast
 ATMET|er-Form von atmen|atmen
-AUDI|Automarke aus Ingolstadt
+AUDI|Auto dieser Marke. Gilt, weil es eine Mehrzahl hat: zwei Audis
 AUFBLASEN|mit Luft füllen
 AUFM|umgangssprachlich: auf dem
 AUFS|auf das
@@ -155,6 +154,7 @@ EGO|das Ich
 EHE|Bund zweier Menschen. Oder: bevor
 EHEN|Mehrzahl von Ehe|Ehe
 EHR|Befehlsform von ehren|ehren
+EICH|Befehlsform von eichen: ein Messgerät prüfen und einstellen|eichen
 EIERN|ungleichmäßig rollen. Oder Mehrzahl von Ei
 EIN|unbestimmter Artikel
 EINE|unbestimmter Artikel, weiblich|ein
@@ -193,7 +193,6 @@ ETA|griechischer Buchstabe, das lange E
 ETAT|Haushaltsplan, verfügbares Geld
 ETWA|ungefähr
 ETWAS|irgendein Ding, ein wenig
-EUCH|ihr im dritten und vierten Fall|ihr
 EULE|Nachtvogel mit großen Augen
 EURO|Währung in vielen Ländern Europas
 EVENT|besondere Veranstaltung
@@ -201,6 +200,7 @@ EVER|jemals, aller Zeiten: der beste Film ever
 EXAKT|ganz genau
 EXITS|Mehrzahl von Exit: Ausgang|Exit
 FAHNEN|Mehrzahl von Fahne|Fahne
+FAN|begeisterter Anhänger
 FAND|Vergangenheit von finden|finden
 FANG|Beute eines Jägers oder Fischers
 FANGE|Befehlsform oder ich-Form von fangen|fangen
@@ -218,7 +218,6 @@ FETTES|gebeugte Form von fett|fett
 FICKEN|derb für Sex haben
 FIES|gemein, eklig
 FIESEN|gebeugte Form von fies|fies
-FIST|landschaftlich derb für Furz
 FLIEHEN|vor Gefahr davonlaufen
 FLOH|winziges Insekt, das weit springt
 FLÖHE|Mehrzahl von Floh|Floh
@@ -285,10 +284,10 @@ HABT|ihr-Form von haben|haben
 HAFEN|Liegeplatz für Schiffe
 HAFT|Gefängnis, Gewahrsam
 HAI|Raubfisch
+HALS|verbindet Kopf und Rumpf
 HAMMER|Werkzeug für Nägel
 HAND|Körperteil mit fünf Fingern
 HÄNDEN|Mehrzahl von Hand, dritter Fall: mit den Händen|Hand
-HANS|Vorname, auch ein Kerl wie in „Hans im Glück“
 HAU|umgangssprachlich für Schlag. Oder Befehlsform von hauen
 HAUTE|Vergangenheit von hauen|hauen
 HEB|Befehlsform von heben|heben
@@ -377,7 +376,6 @@ KLAUEN|stehlen. Oder Mehrzahl von Klaue
 KLEE|Wiesenpflanze, meist mit drei Blättern
 KLÖN|norddeutsch für gemütliche Plauderei
 KÖCHE|Mehrzahl von Koch|Koch
-KODE|andere Schreibweise von Code|Code
 KOMET|Himmelskörper mit Schweif
 KREISEN|sich im Kreis bewegen. Oder Mehrzahl von Kreis, dritter Fall
 KRIECH|Befehlsform von kriechen|kriechen
@@ -385,7 +383,7 @@ KRIEGE|Mehrzahl von Krieg. Oder ich-Form von kriegen
 KUFE|Schiene unter Schlitten und Schlittschuh
 KUH|gibt Milch
 KULT|religiöse Verehrung, auch schwärmerische
-KURT|männlicher Vorname
+KURT|er-Form von kuren: eine Kur machen. Der Vorname zählt nicht|kuren
 KÜRZE|geringe Länge oder Dauer
 KUX|Anteil an einem Bergwerk
 LADE|Schublade, auch Truhe
@@ -405,6 +403,7 @@ LESUNG|jemand liest öffentlich vor
 LEUTE|Menschen
 LEW|Währung in Bulgarien
 LEXEM|Einheit im Wortschatz, die eine Bedeutung trägt
+LIDO|Badestrand auf einer schmalen Landzunge
 LIED|gesungenes Musikstück
 LIEF|Vergangenheit von laufen|laufen
 LIGA|Spielklasse im Sport, auch Bündnis
@@ -431,6 +430,7 @@ MÄHEN|Gras schneiden
 MAI|fünfter Monat
 MAID|altes Wort für Mädchen
 MAIS|Getreide mit gelben Kolben
+MAL|Zeitpunkt oder Fleck. Auch: drei mal drei
 MALEN|mit Farbe ein Bild machen
 MAN|irgendjemand, die Leute
 MASSE|große Menge, Gewicht. Mit ß die Mehrzahl von Maß
@@ -462,6 +462,7 @@ MIX|Mischung
 MIXE|Mehrzahl von Mix. Oder ich-Form von mixen
 MMH|Ausruf: Das schmeckt! Oder nachdenklich
 MÖCHTET|ihr-Form von mögen: ihr möchtet|mögen
+MODE|was gerade viele tragen
 MÖGEN|gernhaben
 MONAT|zwölfter Teil des Jahres
 MOORE|Mehrzahl von Moor: nasses, weiches Gelände|Moor
@@ -483,7 +484,7 @@ MUSST|du-Form von müssen|müssen
 MUSSTET|Vergangenheit von müssen: ihr musstet|müssen
 MUST|etwas, das man haben oder gesehen haben muss
 MUTIGE|gebeugte Form von mutig|mutig
-MUTTERS|Besitzform von Mutter: Mutters Tasche|Mutter
+MUTTERN|Mehrzahl von Mutter, dem Gegenstück zur Schraube|Mutter
 MYTHEN|Mehrzahl von Mythos: Sage von Göttern und Helden|Mythos
 NACH|später als, in Richtung
 NÄHE|geringe Entfernung
@@ -518,6 +519,7 @@ NON|Gebetszeit im Kloster am Nachmittag, auch None
 NOT|schlimme Lage, in der man Hilfe braucht
 NÖTIGEN|zwingen
 NOTIZ|kurz aufgeschriebener Gedanke
+NUMMER|Zahl, die etwas kennzeichnet, etwa beim Telefon
 NUNMEHR|jetzt, von jetzt an
 NUR|nicht mehr als
 NUSS|Frucht mit harter Schale
@@ -534,6 +536,7 @@ OGER|menschenfressender Riese im Märchen
 OHREN|Mehrzahl von Ohr|Ohr
 OKAY|einverstanden
 ÖLET|alte Form von ölen: ihr ölet|ölen
+OMA|Mutter von Mutter oder Vater
 OMEGA|letzter griechischer Buchstabe
 OMEN|Vorzeichen
 OMI|Koseform von Oma
@@ -558,8 +561,7 @@ PIN|Anstecknadel, getroffener Kegel beim Bowling. Auch die Geheimnummer
 PINK|kräftiges Rosa. Auch ein altes Segelschiff
 PLANEN|sich vorher überlegen. Oder Mehrzahl von Plane
 PLANS|Plan im zweiten Fall: des Plans|Plan
-PLUTO|Zwergplanet, römischer Gott der Unterwelt
-POLEN|Land in Europa. Mehrzahl von Pole oder Pol, dritter Fall
+POLEN|Mehrzahl von Pole oder von Pol, dritter Fall. Das Land zählt nicht|Pole
 PONY|kleines Pferd, auch Stirnfransen
 PREMIER|kurz für Premierminister
 PRESSE|Zeitungen. Oder Maschine, die drückt
@@ -581,7 +583,6 @@ QUOTE|Anteil an einer Menge
 RAUF|umgangssprachlich für hinauf oder herauf
 RÄUME|Mehrzahl von Raum. Oder ich-Form von räumen
 RED|Befehlsform von reden|reden
-REESE|ich-Form von reesen: eifrig erzählen, übertreiben|reesen
 REG|Befehlsform von regen: sich bewegen|regen
 REGT|er-Form von regen: sich bewegen|regen
 REH|scheues Tier im Wald
@@ -589,10 +590,12 @@ REINES|gebeugte Form von rein|rein
 REIST|er-Form von reisen|reisen
 REUE|Bedauern über die eigene Tat
 REX|lateinisch für König, in der Schülersprache Schulleiter
+RIESE|sehr großer Mensch, im Märchen noch viel größer
 ROH|ungekocht, unbearbeitet, grob
 ROHRE|Mehrzahl von Rohr|Rohr
 RÖHRE|langer Hohlkörper. Oder ich-Form von röhren, wie der Hirsch
-ROM|Hauptstadt von Italien. Auch ein Mann aus dem Volk der Roma
+ROM|Mann aus dem Volk der Roma. Die Stadt zählt nicht
+ROSE|duftende Blume mit Stacheln
 ROSEN|Mehrzahl von Rose|Rose
 ROSS|edles Pferd
 ROTE|gebeugte Form von rot|rot
@@ -624,6 +627,7 @@ SCANS|Mehrzahl von Scan|Scan
 SCHALEN|Mehrzahl von Schale|Schale
 SCHEMA|Muster, vereinfachter Plan
 SCHERZ|Spaß, Witz
+SEAL|Fell bestimmter Robben, auch der Pelz daraus
 SEE|großes Gewässer
 SEEN|Mehrzahl von See|See
 SEHNTE|Vergangenheit von sehnen: großes Verlangen haben|sehnen
@@ -631,7 +635,6 @@ SEI|Befehlsform von sein|sein
 SEIFE|macht sauber und schäumt
 SEIL|dicker Strick
 SEILE|Mehrzahl von Seil|Seil
-SEIN|existieren. Oder: gehört ihm
 SEINS|gehört ihm. Oder das Sein im zweiten Fall|sein
 SEKTE|kleine, abgespaltene Glaubensgemeinschaft
 SEKUNDE|sechzigster Teil einer Minute
@@ -667,7 +670,6 @@ STEINE|Mehrzahl von Stein|Stein
 STEUERT|er-Form von steuern|steuern
 STEVEN|Bauteil, das den Rumpf eines Schiffs vorn oder hinten abschließt
 STICK|kurz für USB-Stick, auch eine kleine Salzstange
-STIEL|langer Griff, Stängel
 STIER|männliches Rind
 STILL|ohne Geräusch
 STIRB|Befehlsform von sterben|sterben
@@ -685,7 +687,6 @@ SUCHER|Guckloch am Fotoapparat
 SÜD|Himmelsrichtung, in der mittags die Sonne steht
 SÜHNE|Wiedergutmachung einer Schuld
 SUITE|mehrere Zimmer im Hotel, auch eine Folge von Musikstücken
-SUMMEN|brummen wie eine Biene. Oder Mehrzahl von Summe
 SUMMT|er-Form von summen|summen
 SURRT|er-Form von surren|surren
 SUSHI|japanische Häppchen aus Reis und Fisch
@@ -744,7 +745,6 @@ UNHÖRBAR|zu leise für die Ohren
 UNS|wir im dritten und vierten Fall|wir
 URAN|radioaktives Schwermetall, Zeichen U
 UZEN|necken, foppen
-VAN|Großraumauto
 VASE|Gefäß für Blumen
 VERA|steckt in „Aloe vera“, einer Heilpflanze|Aloe vera
 VERBOT|Anweisung, etwas zu lassen
@@ -759,8 +759,9 @@ VIER|die Zahl 4
 VIPER|Giftschlange
 VISA|Mehrzahl von Visum, der Erlaubnis zur Einreise|Visum
 VISIONÄR|sieht die Zukunft voraus
-VOGUE|Beliebtheit. „En vogue“: in Mode
+VOGEL|Tier mit Federn und Schnabel
 VOLKES|Volk im zweiten Fall: des Volkes|Volk
+VON|nennt Herkunft oder Urheber
 VORGABEN|Mehrzahl von Vorgabe: Was man einhalten soll|Vorgabe
 VORS|vor das
 WACHEN|wach sein, aufpassen
@@ -795,6 +796,7 @@ WIRKTE|Vergangenheit von wirken|wirken
 WOK|runde chinesische Pfanne
 WON|Währung in Südkorea und Nordkorea
 WURF|Werfen, auch neugeborene Tiergeschwister
+WUST|wildes Durcheinander
 YANKEE|Spitzname für US-Amerikaner
 YEN|Währung in Japan
 YENS|Mehrzahl von Yen, der japanischen Währung|Yen

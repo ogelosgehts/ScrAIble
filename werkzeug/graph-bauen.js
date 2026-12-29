@@ -7,7 +7,7 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import { pathToFileURL } from "node:url";
 import { NUMMER, WURZEL } from "../zuggenerator.js";
-import { DAZU, WEG } from "../daten/ausnahmen.js";
+import { DAZU, NAMEN, WEG } from "../daten/ausnahmen.js";
 
 const LAENGSTES = 15; // länger passt nicht aufs Brett
 
@@ -72,7 +72,7 @@ export function graphBauen(woerter) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const woerter = woerterLesen(process.argv[2]);
-  for (const w of WEG) if (!woerter.delete(w)) console.log(`${w} steht gar nicht mehr in der Liste`);
+  for (const w of [...WEG, ...NAMEN]) if (!woerter.delete(w)) console.log(`${w} steht gar nicht mehr in der Liste`);
   for (const w of DAZU) { if (woerter.has(w)) console.log(`${w} steht jetzt schon in der Liste`); woerter.add(w); }
   const graph = graphBauen(woerter), datei = new URL("../daten/woerter.bin", import.meta.url);
   fs.writeFileSync(datei, zlib.gzipSync(Buffer.from(graph.buffer), { level: 9 }));

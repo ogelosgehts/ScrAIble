@@ -6,7 +6,7 @@ import * as p from "./partie.js";
 import { steinwelt, neuerStein } from "./physik.js";
 import { entpacken, hat, alleWoerter, zugliste } from "./zuggenerator.js";
 import { wortschatzPacken, wortschatzLesen } from "./wortschatz.js";
-import { DAZU, WEG } from "./daten/ausnahmen.js";
+import { DAZU, NAMEN, WEG } from "./daten/ausnahmen.js";
 import { AUFGABEN } from "./daten/aufgaben.js";
 import { BEDEUTUNGEN } from "./daten/bedeutungen.js";
 import { ZWEIER, UNGEWOHNT, GRUPPEN, TAFEL, FALSCHE, gilt } from "./daten/zweier.js";
@@ -1191,19 +1191,24 @@ const kurzeWoerter = [];
 let anzahlWoerter = 0;
 for (const w of alleWoerter(GRAPH)) { anzahlWoerter++; if (w.length <= 4) kurzeWoerter.push(w); }
 
-test("Wörterbuch", "ist vollständig geladen", () => gleich(anzahlWoerter, 590750));
+test("Wörterbuch", "ist vollständig geladen", () => gleich(anzahlWoerter, 589877));
 test("Wörterbuch", "kennt genau die 78 Zweier", () => gleich(kurzeWoerter.filter(w => w.length === 2).sort(), Object.keys(ZWEIER).sort()));
 test("Wörterbuch", "Berichtigungen sind drin", () => {
   gleich(DAZU.filter(w => !hat(GRAPH, w)), []);
   gleich(WEG.filter(w => hat(GRAPH, w)), []);
   gleich(["APP", "HAUS", "ÄQUATOR", "HAU", "HAUSX", "XYZ"].map(w => hat(GRAPH, w)), [true, true, true, true, false, false]);
 });
+test("Wörterbuch", "Namen gelten nicht, gleich geschriebene Wörter schon", () => {
+  gleich(NAMEN.filter(w => hat(GRAPH, w)), []);
+  gleich(["HANS", "KLAUS", "LAURA", "PLUTO", "APPLE", "STOCKHOLM"].filter(w => hat(GRAPH, w)), []);
+  gleich(["KURT", "AXEL", "KAI", "POLEN", "AUDI"].filter(w => !hat(GRAPH, w)), [], "gelten laut Turnierliste");
+});
 
 const WORTSCHATZ = wortschatzLesen(GRAPH, BEKANNT);
 test("Wortschatz", "kennt Alltagswörter und alle Zweier", () => {
   gleich(["AUSTERN", "FISCH", "ENDET", "CLOQUE", "HAUSX"].map(w => WORTSCHATZ.has(w)), [true, true, true, false, false]);
   gleich(Object.keys(ZWEIER).filter(w => !WORTSCHATZ.has(w)), []);
-  gleich(WORTSCHATZ.size, 23661);
+  gleich(WORTSCHATZ.size, 23567);
 });
 test("Wortschatz", "gehört zu genau diesem Wortgraphen", () => {
   const scheitert = tun => { try { tun(); return false; } catch { return true; } };
