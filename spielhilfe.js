@@ -1,7 +1,7 @@
 // „So geht’s“: das Nötigste auf einen Blick, für alle, die danach suchen. Von der Startseite, aus dem Menü und beim Rätsel.
 
 import { BAENKCHEN, BONUS_ALLE_STEINE } from "./regeln.js";
-import { el, mitMaus, TIPPE, PFEIL_DREHEN, GERAET } from "./hilfen.js";
+import { el, mitMaus, TIPPE, PFEIL_DREHEN, schliessKnopf, danebenSchliesst } from "./hilfen.js";
 
 const FARBEN = [["d", "2B", "Buchstabe zählt doppelt"], ["t", "3B", "Buchstabe zählt dreifach"], ["D", "2W", "Wort zählt doppelt"], ["T", "3W", "Wort zählt dreifach"]];
 
@@ -12,7 +12,7 @@ export function hilfeZeigen({ raetsel = false } = {}) {
     "„Prüfen“ sagt dir, wie gut dein Zug ist. Danach kannst du weitersuchen oder dir die Lösung zeigen lassen.",
     `${TIPPE} auf ein Wort auf dem Brett, dann steht da, was es heißt.`);
   const d = el("dialog", { klasse: "spielhilfe", "aria-labelledby": "spielhilfe-titel" },
-    el("div", { klasse: "menue-kopf" }, el("h2", { id: "spielhilfe-titel" }, "So geht’s"), el("button", { type: "button", onclick: () => d.close() }, "Schließen")),
+    el("div", { klasse: "menue-kopf" }, el("h2", { id: "spielhilfe-titel" }, "So geht’s"), schliessKnopf(() => d.close())),
     raetsel ? amRaetsel : null,
     teil("Steine legen", "Zieh einen Stein aufs Brett. Oder wähle ein leeres Feld und dann die Steine, sie legen sich der Reihe nach hin.",
       "Der Pfeil zeigt, in welche Richtung es geht. " + `${PFEIL_DREHEN} Gelegte Steine holst du genauso einzeln zurück.`,
@@ -23,11 +23,11 @@ export function hilfeZeigen({ raetsel = false } = {}) {
       `Wer alle ${BAENKCHEN} Steine auf einmal legt, bekommt ${BONUS_ALLE_STEINE} Punkte dazu. Der Joker steht für jeden Buchstaben und zählt selbst nichts, auf dem Brett ist er rot.`),
     raetsel ? null : teil("Zu zweit, zu dritt, zu viert", "Ihr legt reihum. Statt zu legen, kannst du Steine tauschen oder passen. Haben alle zweimal hintereinander gepasst, ist die Partie vorbei.",
       "Ob ein Wort gilt, entscheidet ihr selbst: Wer es nicht glaubt, wählt „Anzweifeln“, dann schlagt ihr nach. Das geht, bis die nächste Person legt.",
-      "Muss ab drei Personen jemand aufhören, geht das im Menü. Die anderen spielen weiter.",
-      `An verschiedenen Orten: Wähle auf der Startseite „Jeder am eigenen ${GERAET}“ und verschicke den Link. Wer ihn öffnet, ist dabei.`),
+      "Oben links geht es jederzeit hinaus: Bei „Pause“ wartet die Partie auf der Startseite, bei „Aufgeben“ gewinnt die andere Person. Ab drei Personen spielen die anderen weiter.",
+      "An verschiedenen Orten: Wähle „Zusammen spielen“ und „Übers Internet“, dann verschicke den Link. Wer ihn öffnet, ist dabei."),
     raetsel ? null : amRaetsel);
   d.addEventListener("close", () => d.remove());
-  d.addEventListener("click", e => { if (e.target === d) d.close(); });
+  danebenSchliesst(d);
   document.body.append(d);
   d.showModal();
 }

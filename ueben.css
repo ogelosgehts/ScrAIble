@@ -22,8 +22,8 @@
 
 /* ---------- Kopfzeile und Zonen ---------- */
 
-.u-kopf { flex: none; display: flex; justify-content: space-between; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
-.u-kopf button { min-height: 44px; padding: 8px 12px; font-size: 16px; }
+.u-kopf { justify-content: space-between; width: 100%; max-width: 560px; margin: 0 auto; }
+.u-kopf button.leise { min-height: 44px; padding: 8px 12px; font-size: 16px; }
 .u-wahl::after { content: " ▾"; display: inline-block; margin-left: .35em; }
 .u-zonen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 8px max(12px, env(safe-area-inset-bottom)); }
 .u-oben { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 80px; padding: 0 8px; text-align: center; }

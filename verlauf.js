@@ -114,12 +114,13 @@ export function zuegeAus(verlauf, personen = 2) {
 
 const MITNEHMEN = ["zugNr", "wer", "art", "punkte", "anzahl", "strafe", "bank", "gelegt"];
 
-// Was von einer Partie bleibt: { namen, verlauf, abrechnung }. null, solange sie läuft oder wenn im Verlauf etwas fehlt.
+// Was von einer Partie bleibt: { namen, verlauf, abrechnung }, dazu aufgegeben: der Platz, wenn jemand aufgegeben hat. null, solange sie läuft oder wenn im Verlauf etwas fehlt.
 // Ob das letzte Wort noch angezweifelt werden kann, muss vorher geklärt sein: Die Nachlese verrät, ob es gilt.
 export function partieAus(stand) {
   if (stand.phase !== "ende" || stand.spieler.length < 2 || !stand.abrechnung) return null;
+  const aufgegeben = stand.spieler.findIndex(p => p.aufgegeben);
   const partie = {
-    namen: stand.spieler.map(p => p.name), abrechnung: [...stand.abrechnung],
+    namen: stand.spieler.map(p => p.name), abrechnung: [...stand.abrechnung], ...aufgegeben < 0 ? {} : { aufgegeben },
     verlauf: stand.verlauf.map(z => Object.fromEntries(MITNEHMEN.filter(feld => z?.[feld] !== undefined).map(feld => [feld, z[feld]])))
   };
   const zuege = partieLesen(partie);

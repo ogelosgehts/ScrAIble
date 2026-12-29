@@ -22,13 +22,13 @@ export const lugt = () => otterBild("stift", "lugt");
 export const vorlesen = (namen, punkte) => `Punktezettel: ${namen.map((n, i) => `${n} ${punkteText(punkte[i])}`).join(", ")}. Antippen: Nachlese mit dem Otterbot`;
 
 // Das kleine Stück Karopapier. Der Otter kommt einmal hoch und bleibt dann sitzen, deshalb nur bei neuen Punkten neu bauen.
-// partie: { namen, punkte } und dazu, wer ausgestiegen ist: raus als Liste je Platz oder der ganze verlauf
+// partie: { namen, punkte } und dazu, wer ausgestiegen ist: raus als Liste je Platz oder der ganze verlauf. aufgegeben: der Platz oder -1
 export function papierZeigen(ziel, partie, tun) {
   const inhalt = partie && JSON.stringify([partie.namen, partie.punkte]);
   ziel.hidden = !partie;
   if (!partie || ziel.dataset.inhalt === inhalt) return;
   ziel.dataset.inhalt = inhalt;
-  const { namen, punkte, verlauf = [], raus = namen.map((_, i) => ausgestiegen(verlauf).includes(i)) } = partie, vorn = sieger(punkte.map((n, i) => ({ punkte: n, raus: raus[i] })));
+  const { namen, punkte, verlauf = [], raus = namen.map((_, i) => ausgestiegen(verlauf).includes(i)), aufgegeben = -1 } = partie, vorn = sieger(punkte.map((n, i) => ({ punkte: n, raus: raus[i], aufgegeben: i === aufgegeben })));
   ziel.replaceChildren(lugt(), el("button", { type: "button", klasse: "karopapier", "aria-label": vorlesen(namen, punkte), onclick: tun },
     ...namen.map((n, i) => el("span", { klasse: `endstand ${vorn.includes(i) ? "vorn" : raus[i] ? "raus" : ""}` }, el("b", {}, n), handschrift(String(punkte[i]), punkte[i] + i))), eselsohr()));
 }

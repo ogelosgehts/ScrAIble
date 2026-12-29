@@ -9,9 +9,9 @@ import { ARTEN } from "./kurz.js";
 import { stapel, eins } from "./kurzaufgaben.js";
 import { zug } from "./zug.js";
 import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
-import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild, TIPPE } from "./hilfen.js";
+import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild, TIPPE, zurueckKnopf, zumStart as geheZumStart, schliessKnopf, danebenSchliesst } from "./hilfen.js";
 import { knopf, wort, imDuden, zonenBauen } from "./uebteile.js";
-import { warBrett } from "./wege.js";
+import { brettOffen } from "./wege.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 
 const PARTIE_GILT_MS = 3 * 3600e3;
@@ -64,8 +64,8 @@ const gehe = ziel => { location.hash = ziel; };
 function tuerenZeigen() {
   uebersichtGesehen = true;
   const tuer = (name, text, ziel) => knopf(el("span", {}, el("b", {}, name), el("small", {}, text)), () => gehe(ziel), { klasse: "haupt u-tuer" });
-  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, zumStart()), el("div", { klasse: "blatt" },
-    el("div", { klasse: "u-begruessung" }, el("h1", {}, "Rätsel und Übungen"), otterBild("lupe")),
+  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf leiste" }, zumStart()), el("div", { klasse: "blatt" },
+    el("div", { klasse: "u-begruessung" }, el("h1", {}, "Üben"), otterBild("lupe")),
     el("div", { klasse: "stapel" },
       tuer("Rätsel des Tages", "Findest du den besten Zug?", `#zug-${zugDesTages(new Date())}`),
       tuer("Zufälliges Rätsel", stand.geloest.size ? `${stand.geloest.size} von ${AUFGABEN.length} hast du schon gelöst` : `Eins von ${AUFGABEN.length}, ohne feste Reihenfolge`, "#ueben-zuege"),
@@ -77,20 +77,20 @@ function tuerenZeigen() {
 
 // Zurück geht es dorthin, wo man herkam: zur Übersicht nur, wer sie schon gesehen hat.
 let uebersichtGesehen = false;
-const zurueck = () => uebersichtGesehen ? knopf("‹ Übersicht", () => gehe("#ueben"), { klasse: "leise" }) : zumStart();
-const zumStart = () => !istKlein && warBrett() ? knopf("‹ Brett", () => gehe("#brett"), { klasse: "leise" }) : knopf("‹ Start", () => gehe("#start"), { klasse: "leise" });
+const zurueck = () => uebersichtGesehen ? zurueckKnopf("Üben", () => gehe("#ueben")) : zumStart();
+const zumStart = () => brettOffen() ? zurueckKnopf("Brett", () => gehe("#brett")) : zurueckKnopf("Start", geheZumStart);
 
 // Kopfzeile und drei Zonen. wahl: [Beschriftung, Tätigkeit] für den Knopf rechts. hilfe: was dazwischen kommt
 function rahmen(wahl, hilfe = null) {
   const z = zonenBauen(), auswahl = knopf(wahl[0], wahl[1], { klasse: "leise u-wahl" });
-  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, zurueck(), hilfe, auswahl), el("div", { klasse: "u-zonen" }, ...z.alles));
+  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf leiste" }, zurueck(), hilfe, auswahl), el("div", { klasse: "u-zonen" }, ...z.alles));
   return { z, beschriften: text => { auswahl.firstChild.textContent = text; } };
 }
 
 function auswahlDialog(name, ...inhalt) {
-  const d = el("dialog", { klasse: "u-auswahl", "aria-label": name }, el("div", { klasse: "u-auswahlkopf" }, el("h2", {}, name), knopf("Schließen", () => d.close())), ...inhalt);
+  const d = el("dialog", { klasse: "u-auswahl", "aria-label": name }, el("div", { klasse: "u-auswahlkopf" }, el("h2", {}, name), schliessKnopf(() => d.close())), ...inhalt);
   d.addEventListener("close", () => d.remove());
-  d.addEventListener("click", e => { if (e.target === d) d.close(); });
+  danebenSchliesst(d);
   document.body.append(d);
   d.showModal();
   return d;
@@ -188,7 +188,7 @@ function tafelZeigen() {
     for (const k of tafel.querySelectorAll("[data-wort]")) k.setAttribute("aria-pressed", String(k.dataset.wort === x));
     sinn.replaceChildren(wort(x), el("span", {}, ZWEIER[x]), imDuden(x));
   };
-  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, zurueck(), knopf("Üben", () => gehe("#ueben-woerter"), { klasse: "leise" })), tafel, sinn);
+  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf leiste" }, zurueck(), knopf("Üben", () => gehe("#ueben-woerter"), { klasse: "leise" })), tafel, sinn);
 }
 
 // ---------- Stand mitnehmen ----------

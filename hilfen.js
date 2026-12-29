@@ -94,21 +94,49 @@ export function melden(text, dauer = 3500) {
   meldungEnde = setTimeout(() => { m.hidden = true; }, dauer);
 }
 
-// Rückfrage mit eigenem Dialog. Liefert den Wert des Knopfs oder null bei Abbruch.
-// abbruch: optionales AbortSignal, schließt die Frage von außen.
+// Jeder Dialog schließt sich auch mit einem Tipp daneben. Kurz nach dem Öffnen zählt das nicht, da war noch etwas anderes gemeint.
+export function danebenSchliesst(d) {
+  const ab = performance.now() + 350;
+  d.addEventListener("click", e => {
+    const r = d.getBoundingClientRect(), daneben = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (e.target === d && e.detail && daneben && performance.now() > ab) d.close();
+  });
+}
+export const schliessKnopf = tun => el("button", { type: "button", klasse: "zu", "aria-label": "Schließen", onclick: tun }, "✕");
+
+// Rückfrage mit eigenem Dialog. Liefert den Wert des Knopfs oder null, wenn jemand sie nur schließt.
+// knoepfe: [Wert, Beschriftung, Klasse, kleine Zeile darunter]. abbruch: optionales AbortSignal, schließt die Frage von außen.
 export function fragen(titel, text, knoepfe, abbruch) {
   return new Promise(fertig => {
     const d = el("dialog", { klasse: "frage" },
-      el("h2", {}, titel),
+      el("div", { klasse: "menue-kopf" }, el("h2", {}, titel), schliessKnopf(() => d.close())),
       text ? el("p", {}, text) : null,
-      el("div", { klasse: "knoepfe" }, ...knoepfe.map(([wert, beschriftung, klasse = ""]) =>
-        el("button", { klasse, type: "button", onclick: () => { d.returnValue = wert; d.close(wert); } }, beschriftung))));
+      el("div", { klasse: "knoepfe" }, ...knoepfe.map(([wert, beschriftung, klasse = "", klein = null]) =>
+        el("button", { klasse, type: "button", onclick: () => { d.returnValue = wert; d.close(wert); } }, klein ? el("b", {}, beschriftung) : beschriftung, klein ? el("small", {}, klein) : null))));
     d.addEventListener("close", () => { d.remove(); fertig(d.returnValue || null); });
     abbruch?.addEventListener("abort", () => d.close());
+    danebenSchliesst(d);
     document.body.append(d);
     d.showModal();
   });
 }
+
+// ---------- Der Weg zurück ----------
+
+// Auf jeder Seite derselbe Knopf an derselben Stelle: oben links, sofort da.
+export const zurueckKnopf = (text, tun) => el("button", { type: "button", klasse: "zurueck", "aria-label": `Zurück: ${text}`, onclick: tun }, text);
+export const zumStart = () => { location.hash = "#start"; };
+
+// Mitten in einer Partie führt er zuerst hierher. Liefert "pause", "aufgeben", "auszaehlen" oder null.
+// aufgeben, auszaehlen: was dann passiert, in wenigen Worten. null: geht gerade nicht.
+export const verlassenFragen = ({ aufgeben = null, auszaehlen = null, pause = "Die Partie wartet auf der Startseite.", titel = "Partie verlassen", hinweis = "" } = {}) => fragen(titel, hinweis, [
+  ["pause", "Pause", "haupt", pause],
+  ...aufgeben ? [["aufgeben", "Aufgeben", "", aufgeben]] : [],
+  ...auszaehlen ? [["auszaehlen", "Jetzt auszählen", "", auszaehlen]] : []
+]);
+export const aufgebenSicher = async folge => await fragen("Wirklich aufgeben?", folge, [["ja", "Ja, aufgeben", "haupt"], ["nein", "Weiterspielen"]]) === "ja";
+// "Jonas gewinnt." oder ab drei Personen "Ada und Jonas spielen weiter."
+export const aufgebenFolge = andere => andere.length > 1 ? `${aufzaehlen(andere)} spielen weiter.` : `${andere[0]} gewinnt.`;
 
 // ---------- Anzeige ----------
 
@@ -153,6 +181,9 @@ export function schief(zahl, weit = 1, salz = 0) {
   const x = Math.sin(zahl * 127.1 + salz * 311.7 + 5.3) * 43758.5453;
   return Number(((x - Math.floor(x)) * 2 * weit - weit).toFixed(3));
 }
+
+// Ein Tipp irgendwohin überspringt, was gerade nur Zierde ist. Der Tipp selbst wirkt trotzdem, wo er hingehört.
+export const beiTippWeiter = tun => document.addEventListener("pointerdown", tun, true);
 
 // Der Name des Spiels als zwei gekreuzte Wörter aus Steinen: WORT quer, OTTER senkrecht. Beide teilen sich das O.
 // dazu: was in die freie Ecke rechts unten kommt. gerade: alles in einer Zeile, wo die Höhe knapp ist

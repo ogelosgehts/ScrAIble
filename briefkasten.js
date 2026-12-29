@@ -6,7 +6,7 @@ import { zufallsId } from "./verbindung.js";
 import { briefSchreiben, briefLesen } from "./post.js";
 
 // Hier die Adresse des eigenen Workers eintragen, zum Beispiel "wss://wortotter-briefkasten.name.workers.dev".
-// Sie ist kein Geheimnis. Solange sie leer ist, fehlt der Weg „Jeder am eigenen Handy“ auf der Startseite.
+// Sie ist kein Geheimnis. Solange sie leer ist, fehlt der Weg „Übers Internet“ bei „Zusammen spielen“.
 const ADRESSE = "wss://wortotter-briefkasten.gckb29vwjg.workers.dev";
 
 const adresse = () => lesen("briefkasten") || ADRESSE; // der gespeicherte Wert ist zum Ausprobieren

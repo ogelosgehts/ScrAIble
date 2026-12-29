@@ -50,8 +50,21 @@ const teil = (art, eigenschaften, ...kinder) => {
   t.append(...kinder);
   return t;
 };
-const pause = ms => new Promise(ja => setTimeout(ja, ms));
-const ohneBewegung = () => ruhig() || document.hidden;
+// Wer nicht warten mag, tippt irgendwohin: Dann steht alles, was gerade geschrieben wird, sofort da.
+// auchGleich: Es wurde etwas übersprungen, das gleich aufgeschrieben wird. Liefert true, wenn der Stift gerade unterwegs war.
+let eilig = false, eiligBis = 0;
+const wecker = new Set(); // was gerade wartet oder zeichnet
+export function eilen({ auchGleich = false } = {}) {
+  if (auchGleich) eiligBis = performance.now() + 500;
+  if (arbeitet) { eilig = true; for (const w of [...wecker]) w(); }
+  return arbeitet;
+}
+
+const pause = ms => new Promise(ja => {
+  const fertig = () => { clearTimeout(uhr); wecker.delete(fertig); ja(); }, uhr = setTimeout(fertig, eilig ? 0 : ms);
+  wecker.add(fertig);
+});
+const ohneBewegung = () => eilig || performance.now() < eiligBis || ruhig() || document.hidden;
 
 // ---------- Aufbau ----------
 
@@ -161,14 +174,16 @@ async function ziehen(pfade) {
     p.style.opacity = "";
     const dauer = Math.max(60, laenge / TEMPO);
     ton.kratzen(dauer / 1000, 0.6 + schief(laenge, 0.2));
-    await new Promise(fertig => {
-      const beginn = performance.now(), wecker = setTimeout(fertig, dauer + 400);
+    await new Promise(ja => {
+      const fertig = () => { clearTimeout(uhr); wecker.delete(fertig); ja(); };
+      const beginn = performance.now(), uhr = setTimeout(fertig, dauer + 400);
+      wecker.add(fertig);
       const bild = jetzt => {
+        if (!wecker.has(fertig)) return;
         const t = Math.min(1, (jetzt - beginn) / dauer), weit = laenge * (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
         p.style.strokeDashoffset = laenge - weit;
         setzen(ort(lagePunkt(p, weit)));
         if (t < 1) return requestAnimationFrame(bild);
-        clearTimeout(wecker);
         fertig();
       };
       requestAnimationFrame(bild);
@@ -182,7 +197,7 @@ function ablegen() {
   const blatt = $("#zettel"), unten = innerWidth > innerHeight;
   stift.classList.remove("schreibt");
   stift.style.transition = "";
-  setzen(unten ? { x: Math.min(blatt.offsetWidth * 0.46, blatt.offsetWidth - 162), y: blatt.offsetHeight + 15 } : { x: blatt.offsetWidth + 26, y: 18 });
+  setzen(unten ? { x: Math.min(blatt.offsetWidth * 0.46, blatt.offsetWidth - 162), y: blatt.offsetHeight + 15 } : { x: blatt.offsetWidth + 26, y: innerWidth > 600 ? 92 : 24 }); // am iPad stehen darüber „Start“ und „Menü“
 }
 
 // ---------- Abgleichen ----------
@@ -246,7 +261,7 @@ let arbeit = Promise.resolve();
 async function arbeiten() {
   if (arbeitet) return;
   arbeitet = true;
-  try { while (await naechsterSchritt()); } finally { ablegen(); arbeitet = false; }
+  try { while (await naechsterSchritt()); } finally { ablegen(); arbeitet = eilig = false; }
 }
 async function naechsterSchritt() {
   for (let platz = 0; platz < seite.length; platz++) if (await schritt(platz)) return true;
@@ -279,6 +294,6 @@ export function beschriften(platz, { name, dran, punkte, raus = false }) {
   s.name.textContent = name ?? "";
   s.spalte.classList.toggle("dran", Boolean(dran));
   s.spalte.classList.toggle("raus", raus);
-  s.spalte.setAttribute("aria-label", name ? `${name}: ${punkte} Punkte${raus ? ", ausgestiegen" : dran ? ", ist dran" : ""}` : "");
+  s.spalte.setAttribute("aria-label", name ? `${name}: ${punkte} Punkte${raus ? ", hat aufgegeben" : dran ? ", ist dran" : ""}` : "");
   return s.beiwerk;
 }

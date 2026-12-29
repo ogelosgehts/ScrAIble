@@ -7,7 +7,9 @@ const STARTET = "Kamera startet …";
 
 // Legt sich über die Seite. lesen(text) prüft einen gefundenen Code und liefert { wert } oder { fehler: Satz für die Anzeige }.
 // Ergebnis: der wert oder null, wenn jemand abbricht.
-export function scannen(titel, lesen) {
+// wo: Satz unter dem Titel. zurueck: wohin der Knopf oben links führt. abbruch: AbortSignal, schließt die Kamera von außen.
+// link: fragt nach einem Link und liefert den Wert dazu. wieder: ein fertiges Ergebnis ohne Scannen
+export function scannen(titel, lesen, { wo = "", zurueck = "Zurück", link = null, wieder = null, abbruch = null } = {}) {
   return new Promise(fertig => {
     const seite = $("#scanner"), video = $("#scanner-bild"), text = $("#scanner-text"), foto = $("#scanner-foto"), datei = $("#scanner-datei");
     let strom = null, aktiv = true, zuletzt = "";
@@ -32,6 +34,14 @@ export function scannen(titel, lesen) {
       () => { if (aktiv && video.srcObject) text.textContent = "Tippe auf das Bild, um die Kamera zu starten."; });
 
     $("#scanner-abbrechen").onclick = () => ende();
+    $("#scanner-abbrechen").textContent = zurueck;
+    abbruch?.addEventListener("abort", () => ende());
+    $("#scanner-wo").textContent = wo;
+    $("#scanner-wo").hidden = !wo;
+    $("#scanner-link").hidden = !link;
+    $("#scanner-link").onclick = async () => { const wert = await link(); if (wert) ende(wert); };
+    $("#scanner-wieder").hidden = !wieder;
+    $("#scanner-wieder").onclick = () => ende(wieder);
     video.onclick = () => { if (video.srcObject) abspielen(); };
     // Das Foto macht die Kamera-App von iOS. Das geht auch, wenn die Seite selbst nicht an die Kamera darf.
     foto.onclick = () => { datei.value = ""; datei.click(); };

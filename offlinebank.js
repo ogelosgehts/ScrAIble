@@ -4,7 +4,7 @@
 import { BAENKCHEN, steinInfo } from "./regeln.js";
 import { PROTOKOLL } from "./partie.js";
 import { codeAnnehmen, brauchtCode, gelegt, zurueck, tauschNummern } from "./offline.js";
-import { el, lesen, schreiben, fragen, steineText } from "./hilfen.js";
+import { el, lesen, schreiben, fragen, steineText, zumStart } from "./hilfen.js";
 import { bankMit, knopf } from "./baenkchen.js";
 import { scannen } from "./scanner.js";
 import { verstehen } from "./start.js";
@@ -14,7 +14,7 @@ let bank, h = null, wartet = null, tauscht = false, frisch = false, abraeumen = 
 
 export function offlineBankStarten(code) {
   if (location.hash !== "#offline") history.replaceState(null, "", "#offline");
-  bank = bankMit({ klasse: "offline", empfangen, ansicht, tun });
+  bank = bankMit({ klasse: "offline", empfangen, ansicht, tun, verlassen });
   h = partieLesen("offline");
   if (code) return annehmen(code);
   if (!h) { location.hash = "#start"; return; }
@@ -70,7 +70,6 @@ function ansicht({ tisch }) {
   if (code) lage.push(el("p", {}, "Der Beutel ist fast leer. Nach jedem Wort zeigt das iPad einen neuen Code für euch beide."));
   else if (h.leer) lage.push(el("p", {}, "Der Beutel ist leer."));
   if (h.vorher) lage.push(knopf("zurueck", "„Gelegt“ rückgängig machen"));
-  lage.push(el("button", { type: "button", klasse: "leise unten", "data-tun": "verlassen" }, "Partie verlassen"));
   return {
     lage,
     neben: [knopf("mischen", "Mischen"), knopf("tauschen", "Tauschen", { aus: h.beutel.length < BAENKCHEN }), knopf("scannen", "Code scannen")],
@@ -87,7 +86,6 @@ function tun(was) {
   if (was === "zurueck") { merken(zurueck(h)); return true; }
   if (was === "scannen") { codeScannen(); return true; }
   if (was === "tauschen" || was === "tauschen-nein") { tauscht = was === "tauschen"; zeigen(); return true; }
-  if (was === "verlassen") { verlassen(); return true; }
   return false;
 }
 
@@ -103,7 +101,8 @@ async function codeScannen() {
 }
 
 async function verlassen() {
-  if (await fragen("Partie verlassen?", "Dieses Handy vergisst deine Steine. Mit dem Code vom iPad kommst du wieder hinein.", [["ja", "Verlassen", "haupt"], ["nein", "Weiterspielen"]]) !== "ja") return;
-  partieSichern("offline", null);
-  location.hash = "#start";
+  const wahl = h && await fragen("Partie verlassen", "", [["pause", "Pause", "haupt", "Die Partie wartet auf der Startseite."], ["weg", "Nicht mehr mitspielen", "", "Mit dem Code vom iPad kommst du wieder hinein."]]);
+  if (h && !wahl) return;
+  if (wahl === "weg") partieSichern("offline", null);
+  zumStart();
 }

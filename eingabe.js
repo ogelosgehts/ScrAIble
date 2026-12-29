@@ -90,12 +90,11 @@ export function codeZeichnen(s, offen) {
   const los = i => { const x = steinInfo(s.auslosung[i]).buchstabe; return x === "_" ? "den Joker" : x; };
   einsetzen($("#code-text"),
     el("h1", {}, "Scannt beide diesen Code"),
-    el("p", {}, neu ? "Öffnet Wortotter auf euren Handys und tippt auf „QR-Code scannen“." : faellig ? "Tippt auf dem Handy auf „Code scannen“." : "Damit stimmen die Steine auf dem Handy wieder."),
+    el("p", {}, neu ? "Tippt in Wortotter auf euren Handys auf „Einladung annehmen“." : faellig ? "Tippt auf dem Handy auf „Code scannen“." : "Damit stimmen die Steine auf dem Handy wieder."),
     neu && s.auslosung ? el("p", {}, `${a.name} zieht ${los(0)}, ${b.name} zieht ${los(1)}. ${s.spieler[s.amZug].name} fängt an.`) : null,
     el("div", { klasse: "stapel" },
       el("button", { type: "button", klasse: "haupt", "data-tun": "gescannt" }, faellig ? "Beide haben gescannt" : "Fertig"),
-      faellig && s.offen ? el("button", { type: "button", "data-tun": "anzweifeln" }, "Erst den Zug anzweifeln") : null,
-      faellig ? el("button", { type: "button", klasse: "leise", "data-tun": "spaeter" }, "Brett zeigen") : null));
+      faellig && s.offen ? el("button", { type: "button", "data-tun": "anzweifeln" }, "Erst den Zug anzweifeln") : null));
   const text = beutelPacken(s);
   if (text === codeText) return;
   codeText = text;
@@ -109,7 +108,7 @@ export function namenFragen(vorschlag) {
     const felder = [0, 1].map(i => el("input", { klasse: "namensfeld", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, value: vorschlag[i] ?? "", placeholder: i ? "Name der zweiten Person" : "Name der ersten Person", "aria-label": i ? "Name der zweiten Person" : "Name der ersten Person" }));
     const form = el("form", { klasse: "knoepfe" }, ...felder, el("button", { klasse: "haupt" }, "Partie starten"), el("button", { type: "button", onclick: () => d.close() }, "Abbrechen"));
     const d = el("dialog", { klasse: "frage" }, el("h2", {}, "Ohne Internet spielen"),
-      el("p", {}, "Das geht zu zweit. Das iPad ist das Brett, eure Handys halten die Steine. Sie scannen ab und zu einen Code, sonst brauchen sie keine Verbindung."), form);
+      el("p", {}, "Zu zweit. Eure Handys scannen ab und zu einen Code vom iPad, sonst brauchen sie keine Verbindung."), form);
     form.addEventListener("submit", e => { e.preventDefault(); d.close("ja"); });
     d.addEventListener("close", () => { d.remove(); fertig(d.returnValue === "ja" ? felder.map(f => f.value) : null); });
     document.body.append(d);

@@ -11,10 +11,12 @@ import { neueFassungHolen } from "./fassung.js";
 import { handyseite, einladung, zufallsId } from "./verbindung.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
-  steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser
+  steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser,
+  zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter
 } from "./hilfen.js";
 import { schuettbeutel } from "./beutel.js";
 import { zuletztMerken, letztePartie, partieMerken, mitPunkten } from "./wege.js";
+import { ketteBild } from "./brettbild.js";
 import * as ecke from "./ecke.js";
 import * as neigung from "./neigung.js";
 import { steinwelt, neuerStein, antrieb as physikAntrieb } from "./physik.js";
@@ -23,7 +25,7 @@ import * as ton from "./ton.js";
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const SCHUETTELN_AB = 9;    // m/s², das Handy ist in der Hand und immer ein wenig in Bewegung
 const UEBER_DEM_FINGER = 34; // so viele Pixel höher schwebt der Stein über dem Brett, sonst verdeckt ihn der Finger
-const HINWEIS_NACH = 10000;
+const HINWEIS_NACH = 7000;
 
 let antrieb = null;         // null: Das iPad hält die Partie
 let netz, raum, stand = null, verbunden = false, ansicht = "verbinden";
@@ -40,15 +42,16 @@ let geuebt = lesen("geuebt") ?? {}; // welche Handgriffe schon einmal geklappt h
 
 export function bankStarten(ziel) {
   raum = ziel;
-  schreiben("raum", ziel);
+  // Die Einladung bleibt nicht in der Adresse stehen: Sonst wäre ein alter Tab nicht von einem frischen Link zu unterscheiden.
+  history.replaceState(null, "", schreiben("raum", ziel) ? "#ipad" : einladung(ziel));
   zuletztMerken("raum");
-  history.replaceState(null, "", einladung(ziel));
   $("#bank").hidden = false;
   anschliessen();
   verbinden();
 }
 
-// antrieb: { klasse, empfangen(nachricht), ansicht({ auswahl, tisch }) → { lage, neben, haupt }, tun(name) → true, wenn erledigt }
+// antrieb: { klasse, empfangen(nachricht), ansicht({ auswahl, tisch }) → { mitte, lage, neben, haupt }, tun(name) → true, wenn erledigt,
+//   verlassen(): der Knopf oben links, menue(): der Knopf oben rechts, falls es einen gibt }
 // brett: { feldAn, ueberFeld (siehe kleinbrett.js), zielZeigen(feld) → feld, wenn es frei ist, legen(stein, feld, buchstabe) }, wenn Steine vom Bänkchen direkt aufs Brett gezogen werden können
 // Die Antwort zeigt Nachrichten so an, als kämen sie vom iPad.
 export function bankMit(neuer) {
@@ -127,7 +130,7 @@ function empfangen(n) {
     ansicht = "blatt";
     blattOtter = "winkt";
     einsetzen($("#bank-blatt"), el("h1", {}, "Die nächste Partie läuft"),
-      el("p", {}, "Die anderen spielen ohne dich weiter. Willst du wieder mitspielen, tippt nach der Partie auf dem iPad auf „Zur Lobby“."), startKnopf());
+      el("p", {}, "Die anderen spielen ohne dich weiter. Willst du wieder mitspielen, tippt nach der Partie auf dem iPad auf „Zur Lobby“."));
   } else if (n.typ === "werBistDu") {
     stand = null;
     ansicht = "wer";
@@ -143,7 +146,7 @@ function empfangen(n) {
       stand = n;
       ansicht = "spiel";
       ton.toeneSchalten(n.toene);
-      schreiben("bankpartie", { laeuft: n.phase !== "ende", zeit: Date.now() });
+      schreiben("bankpartie", { laeuft: n.phase !== "ende", zeit: Date.now() }); // die Startseite kennt diese Partien von selbst
       return zeichnen();
     }
     const vorher = stand?.verdeckt ? zuletztOffen : stand;
@@ -153,7 +156,9 @@ function empfangen(n) {
     if (n.phase !== "ende") nachleseAufraeumen();
     ton.toeneSchalten(n.toene);
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
-    schreiben("bankpartie", { laeuft: !n.allein && !n.raus && !["lobby", "ende"].includes(n.phase), zeit: Date.now() });
+    const spielt = !["lobby", "ende"].includes(n.phase) && !n.raus;
+    schreiben("bankpartie", { laeuft: !n.allein && spielt, zeit: Date.now(),
+      ...antrieb ? {} : { offen: spielt ? "spiel" : n.phase === "lobby" ? "lobby" : null, leute: n.leute.map((p, i) => ({ name: p.name, ich: i === n.sitz, raus: p.raus })) } }); // für die Startseite
     const gewendet = bankWechseln(vorher);
     plaetzeAbgleichen(vorher, gewendet);
     ueben(vorher);
@@ -214,7 +219,7 @@ function papierZeichnen() {
   if (antrieb) return;
   const { leute } = stand, da = stand.phase === "ende" && (stand.nachzulesen || Boolean(fertig));
   $("#steine").hidden = da;
-  ecke.papierZeigen($("#spiel-papier"), da ? { namen: leute.map(p => p.name), punkte: leute.map(p => p.punkte), raus: leute.map(p => p.raus) } : null, nachlesen);
+  ecke.papierZeigen($("#spiel-papier"), da ? { namen: leute.map(p => p.name), punkte: leute.map(p => p.punkte), raus: leute.map(p => p.raus), aufgegeben: leute.findIndex(p => p.aufgegeben) } : null, nachlesen);
 }
 
 // Merkt sich, was schon einmal geklappt hat. Danach verschwindet die Erklärung dazu.
@@ -256,42 +261,49 @@ function zeichnen() {
   // Allein winkt der Otter, mit anderen hält er sich an der Pfote. Dasselbe zeigt das iPad.
   const otter = sicht === "blatt" ? blattOtter : { verbinden: "tang", name: "winkt", wer: "winkt", warten: da.length ? "paar" : "winkt" }[sicht];
   $("#bank-see").hidden = !otter;
-  $("#bank-see").classList.toggle("spaet", sicht === "verbinden");
+  $("#bank-menue").hidden = sicht !== "spiel" || !antrieb?.menue;
+  if (sicht !== "spiel") $("#bank-mitte").replaceChildren();
   if (otter) imWasser($("#see-otter"), otter);
   if (sicht === "verbinden") {
-    $("#verbinden-titel").textContent = lange ? "Keine Verbindung zum iPad" : "Verbinde mit dem iPad …";
-    $("#verbinden-text").textContent = lange ? rat() : "";
-    $("#verbinden-text").hidden = !lange;
-    $("#verbinden-knoepfe").hidden = !lange;
+    $("#verbinden-titel").textContent = lange ? rat().titel : "Verbinde mit dem iPad …";
+    $("#verbinden-hilfe").hidden = $("#verbinden-knoepfe").hidden = !lange;
+    einsetzen($("#verbinden-hilfe"), ...lange ? hilfe() : []);
     // Ist das iPad schon zu, lässt sich die letzte Partie trotzdem nachlesen.
     const letzte = lange && !antrieb ? letztePartie() : null;
     ecke.papierZeigen($("#verbinden-papier"), letzte, () => ecke.nachleseOeffnen(letzte, { zurueck: "Fertig" }));
   }
   if (sicht === "warten" && stand) {
     $("#warten-titel").textContent = `Hallo ${stand.name}`;
-    $("#warten-text").textContent = [
-      da.length ? `${aufzaehlen(da)} ${da.length > 1 ? "sind" : "ist"} auch da.` : "",
-      fehlen.length ? `Jetzt ${fehlen.length > 1 ? "fehlen" : "fehlt"} noch ${aufzaehlen(fehlen)}.` : da.length ? "Startet die Partie auf dem iPad." : "Jetzt fehlt noch das zweite Handy.",
-      da.length ? "" : "Oder tippe auf dem iPad auf „Allein mit Handy“."
-    ].filter(Boolean).join(" ");
+    einsetzen($("#warten-leute"), ...stand.leute.map((p, i) => el("li", { klasse: i === stand.sitz || p.verbunden ? "" : "frei" }, p.name)), stand.leute.length < 2 ? el("li", { klasse: "frei" }, "frei") : null);
+    $("#warten-text").textContent = fehlen.length ? `${aufzaehlen(fehlen)} ${fehlen.length > 1 ? "fehlen" : "fehlt"} noch.` : da.length ? "Startet die Partie auf dem iPad." : "Es fehlt noch ein Handy.";
   }
   if (sicht === "spiel" && stand) spielZeichnen(lange);
 }
 
-function rat() {
-  if (grund === "vermittler") return "Hat dieses Handy Internet?";
-  if (grund === "brettWeg") return "Ist das iPad entsperrt und Wortotter dort offen? Sonst dort im Menü „Handy verbinden“ antippen und neu scannen.";
-  return "Sind iPad und Handy im selben WLAN? Gastnetze und VPN stören oft. Zur Not hilft ein Hotspot.";
+// Was dazwischen nicht stimmt, soll man sehen und nicht lesen müssen: ein Bild mit der kaputten Stelle, darunter, was zu tun ist.
+const RAT = {
+  vermittler: { titel: "Dieses Handy ist offline", wo: "handy", pruefen: [["WLAN oder mobile Daten", "anschalten"]] },
+  brettWeg: { titel: "Das iPad antwortet nicht", wo: "ipad", pruefen: [["iPad", "entsperren"], ["Wortotter", "dort öffnen"]] },
+  keinWeg: { titel: "Das WLAN trennt euch", wo: "mitte", pruefen: [["Dasselbe WLAN", "auf beiden"], ["Kein Gast-WLAN", ""], ["VPN", "ausschalten"]], sonst: "Sonst hilft ein Hotspot vom Handy." }
+};
+const rat = () => RAT[grund] ?? RAT.keinWeg;
+function hilfe() {
+  const { wo, pruefen, sonst } = rat();
+  return [ketteBild(wo), el("ul", { klasse: "pruefen" }, ...pruefen.map(([was, wie]) => el("li", {}, el("b", {}, was), wie))), sonst ? el("p", { klasse: "hinweis" }, sonst) : null];
 }
 
 export const knopf = (tun, text, { klasse = "", aus = false } = {}) =>
   el("button", { type: "button", "data-tun": tun, klasse, disabled: aus || !verbunden || wartet }, text, tastfeld());
 const luft = () => el("span", {});
-// Diese beiden gehen auch ohne Verbindung.
-const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Üben");
-const startKnopf = () => el("button", { type: "button", "data-tun": "start" }, "Zum Start");
+const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Üben"); // geht auch ohne Verbindung
 
-// Wer gewonnen hat, in wenigen Worten. leute: [{ name, punkte, raus }], ich: die Person an diesem Gerät, sonst null
+// "Jonas hat aufgegeben." oder null, wenn bis zum Schluss gespielt wurde
+export function aufgegebenSatz(leute, ich = null) {
+  const wer = leute.findIndex(p => p.aufgegeben);
+  return wer < 0 ? null : wer === ich ? "Du hast aufgegeben." : `${leute[wer].name} hat aufgegeben.`;
+}
+
+// Wer gewonnen hat, in wenigen Worten. leute: [{ name, punkte, raus, aufgegeben }], ich: die Person an diesem Gerät, sonst null
 export function siegText(leute, { ich = null } = {}) {
   const vorn = sieger(leute), zuZweit = leute.length === 2;
   if (vorn.length > 1) return zuZweit || vorn.length === leute.length ? "Unentschieden" : `Gleichstand: ${aufzaehlen(vorn.map(i => leute[i].name))}`;
@@ -310,7 +322,8 @@ export const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`
 // darunter drei harmlose Knöpfe und ganz unten der eine, der den Zug beendet.
 function spielZeichnen(lange) {
   if (antrieb) {
-    const { lage, neben = [], haupt = null } = antrieb.ansicht({ auswahl, tisch: tischSteine() });
+    const { mitte = [], lage, neben = [], haupt = null } = antrieb.ansicht({ auswahl, tisch: tischSteine() });
+    einsetzen($("#bank-mitte"), ...mitte);
     einsetzen($("#spiel-lage"), ...lage);
     einsetzen($("#spiel-neben"), ...neben);
     einsetzen($("#spiel-haupt"), haupt);
@@ -325,15 +338,13 @@ function spielZeichnen(lange) {
   let neben = [knopf("mischen", "Mischen"), luft(), luft()], haupt = null;
 
   if (!verbunden && !(s.phase === "ende" && fertig)) {
-    if (lange) lage.push(otterBild("tang", "doest"));
-    titel("Verbinde neu …");
-    if (lange) satz(rat());
-    if (lange) neben = [uebenKnopf(), startKnopf()];
+    titel(lange ? rat().titel : "Verbinde neu …");
+    if (lange) lage.push(el("div", { klasse: "netzhilfe" }, ...hilfe().filter(Boolean)));
     if (lange) haupt = el("button", { type: "button", klasse: "haupt", "data-tun": "neuScannen" }, "Neu scannen");
   } else if (s.raus && s.phase !== "ende") {
-    titel("Du bist ausgestiegen");
-    satz("Die anderen spielen ohne dich weiter. Deine Punkte bleiben auf dem Zettel.");
-    neben = [uebenKnopf(), startKnopf()];
+    titel("Du hast aufgegeben");
+    satz("Die anderen spielen weiter.");
+    neben = [uebenKnopf()];
   } else if (auswahl) {
     const n = auswahl.size;
     titel("Welche Steine tauschen?");
@@ -373,8 +384,8 @@ function spielZeichnen(lange) {
     lage.push(otterBild(geteilt && gewonnen ? "paar" : s.allein || gewonnen ? "jubelt" : "klatscht", "feiert"));
     titel(siegText(s.leute, { ich: s.allein ? null : s.sitz }));
     if (s.anzweifelbar) { letzterZug(); haupt = knopf("anzweifeln", "Zug anzweifeln"); } // unten ist er auch auf kleinen Handys zu sehen
-    else satz(s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad.");
-    neben = [uebenKnopf(), startKnopf()];
+    else satz(aufgegebenSatz(s.leute, s.allein ? null : s.sitz) ?? (s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad."));
+    neben = [uebenKnopf()];
   }
 
   function gilt() { return z.woerter.length === 1 ? `${z.woerter[0].wort} gilt` : "Alle Wörter gelten"; }
@@ -537,8 +548,21 @@ function nachziehen(gezogen, z, gewendet) {
   ziehenAb = setTimeout(aufdecken, gewendet ? 400 : getauscht ? 620 : 240);
 }
 
-// Die Steine purzeln verdeckt aus dem Beutel und drehen sich einer nach dem anderen um. Der letzte zögert
-// einen Augenblick. Wer nicht warten mag, tippt einen Stein an und dreht ihn selbst um.
+// Wer nicht warten mag, tippt irgendwohin, dann liegt alles offen da.
+let uebersprungen = false; // Der laufende Tipp hat aufgedeckt. Dann wählt er nicht auch noch den Stein darunter.
+function sofortAufdecken() {
+  uebersprungen = Boolean(unterwegs.size || verdeckt.size);
+  if (!uebersprungen) return;
+  clearTimeout(ziehenAb);
+  ziehenLauf++;
+  unterwegs.clear();
+  beutelWeg();
+  for (const nr of [...verdeckt]) umdrehen(nr);
+  for (const m of mulden) for (const a of m.firstElementChild?.getAnimations() ?? []) if (!(a instanceof CSSTransition)) a.finish();
+  zeichnen();
+}
+
+// Die Steine purzeln verdeckt aus dem Beutel und drehen sich einer nach dem anderen um. Der letzte zögert einen Augenblick.
 async function aufdecken() {
   if (!unterwegs.size) return beutelWeg();
   const lauf = ++ziehenLauf, steine = [...unterwegs];
@@ -736,7 +760,7 @@ function schuetteln(staerke) {
 function steinTippen(nr) {
   const stein = stand?.steine.find(s => s.stein === nr);
   if (!stein || !verbunden) return;
-  if (verdeckt.has(nr)) { ton.klack(0.4, { wann: 0.24 }); return umdrehen(nr); }
+  if (uebersprungen) return ton.klack(0.4, { wann: 0.24 });
   if (stand.tippSchiebt) return hochschieben(nr);
   if (auswahl) {
     if (!auswahl.delete(nr)) auswahl.add(nr);
@@ -889,8 +913,23 @@ function reiheAnschliessen() {
 
 // ---------- Bedienung ----------
 
+// Neben dem iPad. Partien ohne iPad bringen ihre eigene Frage mit.
+async function verlassen() {
+  if (antrieb) return antrieb.verlassen();
+  const mitten = () => verbunden && ansicht === "spiel" && !stand.raus && !stand.allein && ["legen", "nachschlagen"].includes(stand.phase);
+  if (!mitten()) return zumStart();
+  const folge = aufgebenFolge(stand.leute.filter((p, i) => i !== stand.sitz && !p.raus).map(p => p.name));
+  const wahl = await verlassenFragen({ aufgeben: stand.aufgebbar ? folge : null });
+  if (wahl === "pause") zumStart();
+  if (wahl === "aufgeben" && await aufgebenSicher(folge) && mitten()) senden("aufgeben");
+}
+
 function anschliessen() {
   reiheAnschliessen();
+  beiTippWeiter(sofortAufdecken);
+  $("#bank-zurueck").onclick = verlassen;
+  $("#bank-menue").onclick = () => antrieb.menue();
+  $("#warten-ueben").onclick = () => { location.hash = "#ueben"; };
   neigung.lauschen({ ab: SCHUETTELN_AB, ziehen: rutschenLassen, stoss: schuetteln });
   // Wer die Bewegung früher erlaubt hat, dessen Handy verbindet sich von allein und kommt nie an „Mitspielen“ vorbei.
   $("#bank-spiel").addEventListener("click", () => { if (stand?.locker) neigung.wiederErlauben(); });
@@ -900,8 +939,8 @@ function anschliessen() {
 
   for (const zone of ["#spiel-lage", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
     if (antrieb?.tun(tun)) return;
-    if (tun === "neuScannen") { location.hash = "#scannen"; return; }
-    if (tun === "start") { location.hash = "#start"; return; }
+    if (tun === "neuScannen") { location.hash = "#einladung"; return; }
+    if (tun === "start") return zumStart();
     if (tun === "ueben") { location.hash = "#ueben"; return; }
     if (tun === "mischen") return durchmischen();
     if (tun === "tauschen") {
@@ -965,7 +1004,5 @@ function anschliessen() {
   });
   $("#verbinden-nochmal").onclick = () => { getrenntSeit = Date.now(); netz.sofort(); };
   $("#ersetzt-hier").onclick = () => { ansicht = "verbinden"; getrenntSeit = Date.now(); verbinden(); };
-  $("#verbinden-scannen").onclick = () => { location.hash = "#scannen"; };
-  for (const k of document.querySelectorAll("#bank [data-ueben]")) k.onclick = () => { location.hash = "#ueben"; };
-  for (const k of document.querySelectorAll("#bank [data-start]")) k.onclick = () => { location.hash = "#start"; };
+  $("#verbinden-scannen").onclick = () => { location.hash = "#einladung"; };
 }

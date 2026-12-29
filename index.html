@@ -21,70 +21,63 @@
 </head>
 <body>
 
-<!-- ==================== Start ==================== -->
-<main id="start" class="blatt" hidden>
-  <header id="start-kopf">
-    <h1 class="schriftzug"></h1>
-    <p>Ein Wortlegespiel. Allein knobeln oder bis zu viert spielen, ohne Anmeldung.</p>
-  </header>
-  <div id="start-wege">
-    <div id="start-weiter" class="stapel" hidden></div>
-    <section id="start-nachlese" class="stapel" hidden></section>
-    <section class="stapel">
-      <h2>Allein</h2>
-      <button id="start-raetsel" class="weg"><b>Rätsel des Tages</b><small>Findest du den besten Zug?</small></button>
-      <button id="start-ueben" class="weg"><b>Mehr Rätsel und Übungen</b><small>Auch für kurze Wörter wie QI und ÄS</small></button>
-    </section>
-    <!-- Was auf großen Bildschirmen anders heißt, setzt start.js. -->
-    <section class="stapel">
-      <h2>Zu zweit, zu dritt oder zu viert</h2>
-      <button id="start-netz" class="weg"><b>Jeder am eigenen Handy</b><small>Übers Internet, egal wo ihr seid</small></button>
-      <button id="start-reihum" class="weg"><b>Ein Handy herumreichen</b><small>Zusammen am Tisch, auch ohne Internet</small></button>
-      <!-- Seltener gebraucht. Auf großen Bildschirmen holt start.js das Brett heraus. -->
-      <details id="start-mehr">
-        <summary>Weitere Möglichkeiten</summary>
-        <div class="stapel">
-          <button id="start-code" class="weg"><b>Zwei Handys ohne Internet</b><small>Nach jedem Zug scannt ihr einen Code</small></button>
-          <button id="start-brett" class="weg"><b>Dieses Handy als Brett</b><small>Eure anderen Handys halten die Steine</small></button>
-        </div>
-      </details>
-    </section>
-    <section class="stapel">
-      <h2>Hat dich jemand zu einer Partie eingeladen?</h2>
-      <button id="start-scannen" class="weg"><b>QR-Code scannen</b><small>Vom iPad oder von einem anderen Handy</small></button>
-      <button id="start-link" class="weg"><b>Link einfügen</b><small>Kopiere ihn vorher aus der Nachricht</small></button>
-    </section>
-    <section id="start-installieren" class="hinweis" hidden>
-      <h2>Als App nutzen</h2>
-      <p>In Safari <b>Teilen</b> antippen, dann <b>Zum Home-Bildschirm</b>. Läuft gerade eine Partie, scanne den Code dort noch einmal.</p>
-    </section>
-    <button id="start-hilfe" class="leise">So geht’s</button>
-    <p class="unterwegs hinweis" role="status"></p>
-  </div>
+<!-- ==================== Start, gefüllt von start.js ==================== -->
+<main id="start" hidden>
+  <section id="start-haupt">
+    <h1 id="start-schriftzug" class="schriftzug"></h1>
+    <div id="start-inhalt">
+      <div id="start-weiter" hidden></div>
+      <nav class="karten" aria-label="Was möchtest du tun?">
+        <button id="start-raetsel" class="karte raetsel"><span class="bild"></span><b>Rätsel des Tages</b></button>
+        <button id="start-zusammen" class="karte zusammen"><span class="bild"></span><b>Zusammen spielen</b></button>
+        <button id="start-einladung" class="karte einladung"><span class="bild"></span><b>Einladung annehmen</b></button>
+        <button id="start-ueben" class="karte ueben"><span class="bild"></span><b>Üben</b></button>
+      </nav>
+      <div id="start-nachlese" hidden></div>
+      <footer id="start-fuss">
+        <button id="start-hilfe" class="leise">So geht’s</button>
+        <button id="start-installieren" class="leise" hidden>Als App nutzen</button>
+        <p class="unterwegs hinweis" role="status"></p>
+      </footer>
+    </div>
+  </section>
+  <section id="start-wie" hidden>
+    <div class="leiste"><button class="zurueck" data-zurueck aria-label="Zurück: Start">Start</button></div>
+    <h1>Wie spielt ihr?</h1>
+    <div id="wie-karten" class="karten"></div>
+    <button id="wie-brett" class="leise">Dieses Handy als Brett nehmen</button>
+  </section>
 </main>
 
-<main id="scanner" class="blatt mittig" hidden>
-  <h1 id="scanner-titel"></h1>
-  <video id="scanner-bild" autoplay playsinline muted></video>
-  <p id="scanner-text" class="hinweis"></p>
-  <div class="stapel">
-    <button id="scanner-foto">Code fotografieren</button>
-    <button id="scanner-abbrechen">Abbrechen</button>
+<main id="scanner" hidden>
+  <div class="leiste"><button id="scanner-abbrechen" class="zurueck">Start</button></div>
+  <div class="blatt mittig">
+    <h1 id="scanner-titel"></h1>
+    <p id="scanner-wo"></p>
+    <div id="scanner-sucher"><video id="scanner-bild" autoplay playsinline muted></video></div>
+    <p id="scanner-text" class="hinweis" role="status"></p>
+    <div id="scanner-knoepfe">
+      <button id="scanner-link" hidden>Link einfügen</button>
+      <button id="scanner-foto">Foto machen</button>
+      <button id="scanner-wieder" hidden>Wieder zum iPad von neulich</button>
+    </div>
   </div>
   <input id="scanner-datei" type="file" accept="image/*" capture="environment" hidden>
 </main>
 
 <!-- ==================== Handy ==================== -->
 <main id="bank" hidden>
+  <!-- Bleibt überall stehen. In der Mitte stehen bei Partien ohne iPad Namen und Punkte. -->
+  <header id="bank-leiste" class="leiste"><button id="bank-zurueck" class="zurueck" aria-label="Zurück: Start">Start</button><div id="bank-mitte"></div><button id="bank-menue" class="menueknopf" hidden>Menü</button></header>
+
   <section id="bank-verbinden" class="blatt mittig">
     <h1 id="verbinden-titel">Verbinde mit dem iPad …</h1>
-    <p id="verbinden-text"></p>
-    <div id="verbinden-knoepfe" class="stapel" hidden>
+    <div id="verbinden-hilfe" hidden></div>
+    <div id="verbinden-knoepfe" hidden>
       <button id="verbinden-nochmal" class="haupt">Erneut versuchen</button>
       <button id="verbinden-scannen">Neu scannen</button>
     </div>
     <div id="verbinden-papier" class="nachlesezettel" hidden></div>
-    <div class="nebenbei"><button class="leise" data-ueben>Üben</button><button class="leise" data-start>Zum Start</button></div>
   </section>
 
   <form id="bank-name" class="blatt mittig" hidden>
@@ -92,7 +85,6 @@
     <p id="name-text"></p>
     <input id="name-feld" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" aria-label="Dein Name" placeholder="Dein Name" required>
     <button id="name-knopf" class="haupt">Mitspielen</button>
-    <div class="nebenbei"><button type="button" class="leise" data-ueben>Üben</button><button type="button" class="leise" data-start>Zum Start</button></div>
   </form>
 
   <section id="bank-wer" class="blatt mittig" hidden>
@@ -103,8 +95,9 @@
 
   <section id="bank-warten" class="blatt mittig" hidden>
     <h1 id="warten-titel"></h1>
+    <ul id="warten-leute" class="dabei"></ul>
     <p id="warten-text"></p>
-    <div class="nebenbei"><button class="leise" data-ueben>Üben</button><button class="leise" data-start>Zum Start</button></div>
+    <button id="warten-ueben" class="leise">Solange üben</button>
   </section>
 
   <section id="bank-ersetzt" class="blatt mittig" hidden>
@@ -143,6 +136,7 @@
 <!-- ==================== Brett ==================== -->
 <main id="brettseite" hidden>
   <div id="brett-rahmen"><div id="brett" aria-label="Spielbrett"></div></div>
+  <nav id="brett-leiste" class="leiste"><button id="brett-zurueck" class="zurueck" aria-label="Zurück: Start">Start</button><button id="brett-menue" class="menueknopf">Menü</button></nav>
   <div id="hinterm-zettel" aria-hidden="true"></div>
   <section id="zettel" aria-label="Punktezettel"></section>
   <section id="ablage">
@@ -154,6 +148,7 @@
 
 <!-- Ohne Verbindung: Beide Handys scannen hier ihre Steine, gefüllt von eingabe.js -->
 <section id="codeseite" class="decke" hidden>
+  <button class="zurueck" data-tun="spaeter" aria-label="Zurück: Brett">Brett</button>
   <div class="lobby-innen">
     <div id="code-bild" role="img" aria-label="QR-Code mit den Steinen"></div>
     <div id="code-text" class="lobby-text"></div>
@@ -162,15 +157,14 @@
 
 <!-- Der QR-Code in der Mitte, links und rechts bis zu vier Plätze, unten das Wasser. Was hier steht, macht lobbyZeichnen(). -->
 <section id="lobby" class="decke" hidden>
-  <header id="lobby-kopf">
-    <button id="lobby-start" class="leise">Zum Start</button>
-    <div id="lobby-schriftzug" class="schriftzug gerade" role="img"></div>
-    <h1 id="lobby-titel">Handy verbinden</h1>
-    <button id="lobby-menue" class="leise">Menü</button>
+  <header id="lobby-kopf" class="leiste">
+    <button id="lobby-start" class="zurueck" aria-label="Zurück: Start">Start</button>
+    <h1 id="lobby-titel"></h1>
+    <button id="lobby-menue" class="menueknopf">Menü</button>
   </header>
   <div id="lobby-innen">
     <div id="lobby-mitte">
-      <div id="qr" role="img" aria-label="QR-Code zum Beitreten"></div>
+      <figure id="lobby-code"><div id="qr" role="img" aria-label="QR-Code zum Beitreten"></div><figcaption id="lobby-wie">Mit dem Handy scannen</figcaption></figure>
       <ol id="lobby-plaetze"></ol>
     </div>
     <p id="lobby-hinweis" role="status"></p>
@@ -182,29 +176,28 @@
 </section>
 
 <dialog id="menue" aria-labelledby="menue-titel">
-  <div class="menue-kopf"><h2 id="menue-titel">Menü</h2><button id="menue-zu">Schließen</button></div>
-  <h3>Partie</h3>
+  <div class="menue-kopf"><h2 id="menue-titel">Menü</h2><button id="menue-zu" class="zu" aria-label="Schließen">✕</button></div>
   <div id="menue-partie">
     <button id="m-qr">Handy verbinden</button>
     <button id="m-neu">Neue Partie</button>
-    <button id="m-beenden">Partie beenden</button>
-    <button id="m-aussteigen">Jemand hört auf</button>
-    <button id="m-sichern">Partie sichern</button>
-    <button id="m-laden">Partie laden</button>
     <button id="m-nachlese">Letzte Partie nachlesen</button>
     <button id="m-ueben">Üben</button>
-    <button id="m-link">Link für die Handys teilen</button>
     <button id="m-hilfe">So geht’s</button>
-    <button id="m-start">Zum Start</button>
   </div>
-  <h3>Einstellungen</h3>
-  <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>
-  <label class="schalter"><input type="checkbox" data-einstellung="locker"><span>Steine liegen locker und verrutschen</span></label>
-  <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsches Anzweifeln kostet 5 Punkte</span></label>
-  <label class="schalter" id="m-seiten"><input type="checkbox" data-einstellung="seitenTauschen"><span>Namen links und rechts tauschen</span></label>
-  <label class="schalter" id="m-drehen"><input type="checkbox" data-einstellung="drehen"><span>Brett dreht sich im Querformat zur Person am Zug</span></label>
+  <div id="menue-schalter">
+    <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>
+    <label class="schalter"><input type="checkbox" data-einstellung="locker"><span>Steine verrutschen beim Kippen</span></label>
+    <label class="schalter" id="m-drehen"><input type="checkbox" data-einstellung="drehen"><span>Brett dreht sich mit</span></label>
+    <label class="schalter" id="m-strafe"><input type="checkbox" data-einstellung="strafeAnzweifeln"><span>Falsch gezweifelt: 5 Punkte Abzug</span></label>
+    <label class="schalter" id="m-seiten"><input type="checkbox" data-einstellung="seitenTauschen"><span>Namen links und rechts tauschen</span></label>
+  </div>
   <details id="m-technik">
-    <summary>Technik</summary>
+    <summary>Mehr</summary>
+    <div id="menue-mehr">
+      <button id="m-sichern">Partie sichern</button>
+      <button id="m-laden">Partie laden</button>
+      <button id="m-link">Link für die Handys teilen</button>
+    </div>
     <form id="m-vermittler">
       <label for="vermittler-feld">Eigener Server. Leer lassen für den Standard. Danach müssen alle Handys neu scannen.</label>
       <input id="vermittler-feld" type="url" placeholder="https://peer.example.org/">

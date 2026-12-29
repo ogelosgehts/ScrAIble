@@ -60,6 +60,17 @@ async function auffuehren(ablauf, amEnde) {
 // Blendet alles aus, zum Beispiel weil schon weitergespielt wird.
 export const abbrechen = () => lauf?.abbrechen();
 
+// Ein Tipp irgendwohin überspringt, was gerade läuft. Liegt eine Tafel über dem Brett, schließt erst der Klick darauf sie,
+// damit derselbe Tipp nichts darunter trifft. Liefert true, wenn es etwas zu überspringen gab.
+export function ueberspringen(e) {
+  const fliegt = [...document.querySelectorAll(".fliegt")];
+  for (const bild of fliegt) for (const a of bild.getAnimations()) a.finish();
+  if (!lauf || lauf.flaeche.firstChild?.contains(e.target)) return fliegt.length > 0;
+  abbrechen();
+  return true;
+}
+const tafelBauen = (l, ...inhalt) => el("div", { klasse: "schleier", onclick: () => l.abbrechen() }, ...inhalt, el("small", { klasse: "weitertippen" }, "Antippen: weiter"));
+
 // ---------- Zählen ----------
 
 // Ein Finger tippt den Stein an, er gibt kurz nach.
@@ -194,7 +205,7 @@ export function auslosungZeigen(lose, satz, danach) {
     const karten = lose.map(({ name, buchstabe, punkte, nr }) => el("div", { klasse: "los" },
       el("div", { klasse: "wendestein" }, el("span", { klasse: "stein rueckseite", style: `--m:${nr}` }), steinBild(buchstabe, punkte, nr)), el("span", {}, name)));
     const text = el("p", {}, satz);
-    const tafel = el("div", { klasse: "schleier" }, el("div", { klasse: "lose" }, ...karten), text);
+    const tafel = tafelBauen(l, el("div", { klasse: "lose" }, ...karten), text);
     l.flaeche.append(tafel);
     if (!ruhig()) tafel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
     await l.warten(700);
@@ -218,7 +229,7 @@ export function siegZeigen(name, satz) {
       return z === " " ? el("span", { klasse: "luft" }) : s;
     });
     const zug = el("div", { klasse: "namenszug", style: `--anzahl:${zeichen.length}` }, ...zeichen);
-    const tafel = el("div", { klasse: "schleier" }, zug, el("p", { klasse: "da" }, satz));
+    const tafel = tafelBauen(l, zug, el("p", { klasse: "da" }, satz));
     l.flaeche.append(tafel);
     if (!ruhig()) tafel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
     await l.warten(260);

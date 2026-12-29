@@ -479,7 +479,7 @@ test("Geheimhaltung", "Kein Smartphone erhält Steine der anderen Person oder au
       const sicht = p.fuerSmartphone(s, ich);
       const eigene = [...s.spieler[ich].steine, ...(s.amZug === ich ? s.entwurf.map(e => e.stein) : [])];
       gleich([...sicht.steine.map(x => x.stein), ...sicht.imEntwurf].every(n => eigene.includes(n)), true);
-      for (const x of sicht.leute) gleich(Object.keys(x).sort(), ["anzahlSteine", "name", "punkte", "raus", "verbunden"]);
+      for (const x of sicht.leute) gleich(Object.keys(x).sort(), ["anzahlSteine", "aufgegeben", "name", "punkte", "raus", "verbunden"]);
       if (s.amZug !== ich) gleich([sicht.entwurf, sicht.imEntwurf], [null, []], "Entwurf:");
       const text = JSON.stringify(sicht);
       for (const geheim of ["raum", "vermittlerToken", "token", "verlauf", "bank", "gelegt", "offen", "gezogen"]) gleich(text.includes(`"${geheim}":`), false, geheim);
@@ -799,6 +799,16 @@ test("Codes", "Zug von Handy zu Handy: 40 Partien, beide haben immer denselben S
   }
   ja(laengster <= 366, `längster Code: ${laengster} Zeichen, Version 11 mit Fehlerstufe M fasst 366`);
 });
+test("Codes", "Aufgeben reist im Code mit, die Punkte bleiben", () => {
+  for (const wer of [0, 1]) {
+    let s = tu(p.neuerStand({ raum: "ohne", vermittlerToken: "ohne" }), "mitNamenStarten", "ipad", { namen: ["Anna", "Ben"] });
+    s.spieler[wer].punkte = 40;
+    s = tu(s, "aufgeben", wer);
+    const e = packen.zugAuspacken(packen.zugPacken({ kennung: KENNUNG, nr: 2, von: wer, stand: s }));
+    gleich([e.stand.phase, e.stand.abrechnung, e.stand.passenInFolge, e.stand.spieler.map(x => [x.punkte, Boolean(x.aufgegeben)])], ["ende", [0, 0], 0, [0, 1].map(i => [i === wer ? 40 : 0, i === wer])]);
+    gleich([p.pruefeStand(e.stand), r.sieger(e.stand.spieler)], [null, [1 - wer]]);
+  }
+});
 test("Codes", "Fremdes, Abgeschnittenes und Verändertes wird abgelehnt", () => {
   const s = tu(p.neuerStand({ raum: "ohne", vermittlerToken: "ohne" }), "mitNamenStarten", "ipad", { namen: ["Anna", "Ben"] });
   const text = packen.zugPacken({ kennung: KENNUNG, nr: 1, von: 0, stand: s }), beutel = packen.beutelPacken(offlinePartie());
@@ -1069,6 +1079,40 @@ test("Mehr als zwei", "Aussteigen: Steine in den Beutel, Punkte bleiben, die and
   gleich(r.sieger(c.spieler).some(i => i < 2), false, "auch mit den meisten Punkten gewinnt nicht, wer nicht mehr da ist:");
   const neu = tu(c, "neuePartie", "ipad");
   gleich([neu.spieler.map(x => [x.name, Boolean(x.raus)]), neu.spieler.length === neu.auslosung.length], [[["Cem", false], ["Dora", false]], true]);
+});
+test("Spielende", "Aufgeben zu zweit: Die andere Person gewinnt, die Punkte bleiben", () => {
+  for (const wer of [0, 1]) {
+    let s = lege(partie({ steine: ["HAUSENT", "QYXEEEE"] }), "HA", "H8", "w");
+    s.spieler[wer].punkte = 80;
+    const e = tu(s, "aufgeben", wer);
+    gleich([e.phase, e.entwurf, e.abrechnung, e.spieler[wer].punkte, r.sieger(e.spieler)], ["ende", [], [0, 0], 80, [1 - wer]], "auch wer vorn liegt, verliert:");
+    gleich([p.pruefeStand(e), p.bestandStimmt(e), p.fuerSmartphone(e, 0).leute.map(l => l.aufgegeben)], [null, true, [wer === 0, wer === 1]]);
+    for (const typ of ["aufgeben", "anzweifeln", "passen"]) abgelehnt(e, typ, 1 - wer);
+    gleich(p.ausDatei(p.alsDatei(e).text, neu).stand.spieler.map(x => Boolean(x.aufgegeben)), [wer === 0, wer === 1]);
+    gleich(tu(e, "neuePartie", "ipad").spieler.some(x => x.aufgegeben), false, "die Revanche fängt frisch an:");
+  }
+  let s = partie({ steine: ["HAUSENT", null] });
+  s = tu(tu(lege(s, "HAUS", "H8", "w"), "zugLegen", 0), "anzweifeln", 1);
+  const e = tu(s, "aufgeben", 1);
+  gleich([e.phase, e.offen, e.zweifler, p.pruefeStand(e)], ["ende", null, null, null], "auch während ein Wort geprüft wird:");
+  for (const falsch of [x => { x.spieler[0].aufgegeben = true; }, x => { x.phase = "legen"; }, x => { x.spieler[1].aufgegeben = 1; }]) { const x = structuredClone(e); falsch(x); ja(p.pruefeStand(x), String(falsch)); }
+});
+test("Mehr als zwei", "Aufgeben heißt aussteigen, bis nur noch zwei da sind", () => {
+  let s = partie({ personen: 3, amZug: 1 });
+  s = tu(s, "aufgeben", 1);
+  gleich([s.phase, s.amZug, p.dabei(s), s.spieler.some(x => x.aufgegeben)], ["legen", 2, [0, 2], false]);
+  s = tu(s, "aufgeben", 0);
+  gleich([s.phase, r.sieger(s.spieler), s.abrechnung, p.pruefeStand(s)], ["ende", [2], [0, 0, 0], null]);
+});
+test("Übers Internet", "Aufgeben gilt auch, wenn die andere Person inzwischen gezogen hat", () => {
+  let { s, a, b } = zuZweit();
+  const dran = post.aktuell(a).amZug, [ich, du] = dran ? [a, b] : [b, a], wer = 1 - dran;
+  const meins = werfen(ich, aktion(ich, "aufgeben", wer)), seins = werfen(du, aktion(du, "passen", dran));
+  ja(s.ablegen(seins.offen), "passen");
+  const e = post.zugestellt(meins, s.holen());
+  gleich([e.verworfen, post.aktuell(e.fach).phase, r.sieger(post.aktuell(e.fach).spieler)], [false, "ende", [dran]]);
+  ja(s.ablegen(e.fach.offen), "aufgeben");
+  gleich(post.aktuell(post.zugestellt(post.bestaetigt(seins, seins.offen.nr), s.holen()).fach).phase, "ende");
 });
 test("Mehr als zwei", "Steigt aus, wer das offene Wort gelegt hat, gilt es. Steigt jemand anderes aus, bleibt es offen", () => {
   let s; do s = bisZumWort(partie({ personen: 3 })); while (s.phase === "ende");

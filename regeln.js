@@ -229,11 +229,11 @@ export function schlussabrechnung(reste, fertig = null) {
   return werte.map((wert, i) => (i === fertig ? alle : 0) - wert);
 }
 
-// Wer vorn liegt: alle mit der höchsten Punktzahl, als Liste von Plätzen. Wer ausgestiegen ist, zählt nicht mit.
-// leute: [{ punkte, raus }]
+// Wer vorn liegt: alle mit der höchsten Punktzahl, als Liste von Plätzen. Wer ausgestiegen ist oder aufgegeben hat, zählt nicht mit.
+// leute: [{ punkte, raus, aufgegeben }]
 export function sieger(leute) {
-  const hoechste = Math.max(...leute.filter(p => !p.raus).map(p => p.punkte));
-  return leute.flatMap((p, i) => !p.raus && p.punkte === hoechste ? [i] : []);
+  const zaehlt = p => !p.raus && !p.aufgegeben, hoechste = Math.max(...leute.filter(zaehlt).map(p => p.punkte));
+  return leute.flatMap((p, i) => zaehlt(p) && p.punkte === hoechste ? [i] : []);
 }
 
 export const punkteText = n => `${n} ${Math.abs(n) === 1 ? "Punkt" : "Punkte"}`;

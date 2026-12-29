@@ -36,7 +36,8 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     inHand: null,         // nur Markierung, der Stein bleibt auf dem Bänkchen
     inHandBuchstabe: null,
     marke: null,          // { feld: "H10", richtung: "senkrecht" }
-    spieler: [],          // { token, name, steine, punkte } in der Reihenfolge am Tisch, dazu raus: true, wer ausgestiegen ist
+    spieler: [],          // { token, name, steine, punkte } in der Reihenfolge am Tisch, dazu raus: true, wer ausgestiegen ist,
+                          // und aufgegeben: true, wer zu zweit aufgegeben und die Partie damit beendet hat
     auslosung: null,      // je Person der gezogene Stein
     letzterZug: null,
     offen: null,          // zuletzt gelegtes Wort, bis die nächste Person selbst zu legen beginnt
@@ -214,7 +215,7 @@ function starten(s, zufall) {
   s.amZug = raenge.indexOf(bester);
 
   s.beutel = mischen(s.beutel, zufall);
-  s.spieler.forEach((p, i) => { p.punkte = 0; p.steine = []; auffuellen(s, i); });
+  s.spieler.forEach((p, i) => { p.punkte = 0; p.steine = []; delete p.aufgegeben; auffuellen(s, i); });
   s.zugNr = 1;
   s.phase = "legen";
 }
@@ -333,6 +334,22 @@ const AKTIONEN = {
       if (s.offen?.wer === person) s.offen = null; // ein Wort von jemandem, der nicht mehr da ist, nimmt niemand zurück
       s.verlauf.push({ zugNr: s.zugNr, wer: person, art: "ausgestiegen" });
       if (amZug) weitergeben(s);
+    }
+  },
+  // Zu zweit gewinnt damit die andere Person, egal wie es steht. Abgerechnet wird nicht, die Punkte bleiben, wie sie sind.
+  // Sind es mehr, spielen die anderen weiter, siehe aussteigen.
+  aufgeben: {
+    phasen: ["legen", "nachschlagen"], wer: "alle",
+    tun(s, { wer }, zufall) {
+      if (dabei(s).length > 2) {
+        if (s.phase !== "legen") ablehnen("Klärt erst, ob das Wort gilt");
+        return AKTIONEN.aussteigen.tun(s, { person: wer }, zufall);
+      }
+      entwurfZurueck(s);
+      s.offen = s.zweifler = s.stimmen = null;
+      s.spieler[wer].aufgegeben = true;
+      s.abrechnung = s.spieler.map(() => 0);
+      s.phase = "ende";
     }
   },
   // beide: Das neue Handy übernimmt eine allein gespielte Partie ganz.
@@ -586,7 +603,8 @@ export function fuerSmartphone(stand, ich, verbunden = stand.spieler.map(() => t
     allein: spieltAllein(stand),
     name: du.name,
     raus: Boolean(du.raus),
-    leute: stand.spieler.map((p, i) => ({ name: p.name, punkte: p.punkte, anzahlSteine: p.steine.length, verbunden: Boolean(verbunden[i]), raus: Boolean(p.raus) })),
+    leute: stand.spieler.map((p, i) => ({ name: p.name, punkte: p.punkte, anzahlSteine: p.steine.length, verbunden: Boolean(verbunden[i]), raus: Boolean(p.raus), aufgegeben: Boolean(p.aufgegeben) })),
+    aufgebbar: true, // dieses iPad versteht „aufgeben“ vom Handy, ältere Fassungen nicht
     steine: du.steine.map(stein => ({ stein, ...steinInfo(stein) })),
     imEntwurf: dran ? stand.entwurf.map(e => e.stein) : [],
     inHand: dran ? stand.inHand : null,
@@ -667,6 +685,8 @@ export function pruefeStand(s) {
     if (s.spieler.some(p => p.raus && (p.raus !== true || p.steine.length)) || dabei(s).length < 2) return kaputt;
     if (["legen", "nachschlagen"].includes(s.phase) && s.spieler[s.amZug].raus) return kaputt;
   }
+  const aufgegeben = s.spieler.filter(p => p.aufgegeben !== undefined);
+  if (aufgegeben.length && !(s.phase === "ende" && personen === 2 + s.spieler.filter(p => p.raus).length && aufgegeben.length === 1 && aufgegeben[0].aufgegeben === true && !aufgegeben[0].raus)) return kaputt;
   for (const [feld, f] of Object.entries(s.brett)) {
     if (!feldPos(feld) || !istObjekt(f) || !buchstabePasst(f.stein, f.buchstabe)) return kaputt;
   }
@@ -722,7 +742,7 @@ export function ausDatei(text, { raum, vermittlerToken, kennung = neueKennung() 
   for (const name of Object.keys(stand.einstellungen)) {
     if (typeof roh.einstellungen[name] === "boolean") stand.einstellungen[name] = roh.einstellungen[name];
   }
-  stand.spieler = roh.spieler.map(({ token, name, steine, punkte, raus }) => ({ token, name: saubererName(name) || "?", steine, punkte, ...raus ? { raus } : {} }));
+  stand.spieler = roh.spieler.map(({ token, name, steine, punkte, raus, aufgegeben }) => ({ token, name: saubererName(name) || "?", steine, punkte, ...raus ? { raus } : {}, ...aufgegeben ? { aufgegeben } : {} }));
   if (roh.offline) stand.offline = { kennung, nr: 1, faellig: stand.phase !== "ende" };
   if (stand.phase === "ende") {
     stand.abrechnung = stand.spieler.map((_, i) => istZahl(roh.abrechnung?.[i]) ? roh.abrechnung[i] : 0);

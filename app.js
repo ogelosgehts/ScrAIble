@@ -1,19 +1,19 @@
 // Entscheidet, was sich öffnet: Mit Raumnummer in der Adresse ist die Seite ein Bänkchen, mit #brett das Brett.
-// Ohne alles geht es dahin, wo auf diesem Gerät zuletzt gespielt wurde, beim ersten Mal zum Start. Ein iPad, das schon
-// einmal das Brett war, bleibt es. #start zeigt immer den Start, #scannen öffnet dort gleich die Kamera.
-// #ueben und #zug-23 führen zu den Übungen, #netz=… ist eine Einladung zu einer Partie übers Internet.
+// Ohne alles geht es zum Start. Nur wer eben noch mitten in einer Partie war, landet gleich wieder dort.
+// #zusammen und #einladung gehören zum Start, #ueben und #zug-23 führen zu den Übungen, #netz=… ist eine Einladung
+// zu einer Partie übers Internet. #ipad heißt: neben dem iPad, dessen Code hier zuletzt gescannt wurde.
 
-import { $, istKlein, wachHalten } from "./hilfen.js";
+import { $, wachHalten } from "./hilfen.js";
 import { einladungLesen } from "./verbindung.js";
 import { netzEinladungLesen } from "./briefkasten.js";
 import { brettStarten } from "./brett.js";
 import { bankStarten } from "./baenkchen.js";
-import { startseite, hingehen } from "./start.js";
-import { zuletztGespielt, warBrett } from "./wege.js";
+import { startseite, hingehen, istStart } from "./start.js";
+import { zuletztGespielt, istVeraltet, zeitMerken, laufende } from "./wege.js";
 
-// Innerhalb des Übens wechselt ueben.js selbst die Seite.
+// Innerhalb des Übens und auf der Startseite wechseln ueben.js und start.js selbst die Seite.
 const istUeben = adresse => /#(ueben|zug-\d)/.test(adresse);
-window.addEventListener("hashchange", e => { if (!istUeben(e.oldURL) || !istUeben(e.newURL)) location.reload(); });
+window.addEventListener("hashchange", e => { if (![istUeben, istStart].some(ist => ist(e.oldURL) && ist(e.newURL))) location.reload(); });
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 // iOS beachtet maximum-scale nicht, das hier schon.
 document.addEventListener("gesturestart", e => e.preventDefault());
@@ -24,16 +24,31 @@ const unvollstaendig = was => {
   $("#meldung").textContent = `${was} wurde nicht vollständig geladen. Lade die Seite neu.`;
   $("#meldung").hidden = false;
 };
-const { hash } = location, zumStart = ["#start", "#scannen"].includes(hash), einladung = einladungLesen(hash), netz = netzEinladungLesen(hash), weg = /^#(reihum|netz|code|offline)$/.exec(hash)?.[1];
+const weiter = ziel => hingehen(ziel).catch(() => unvollstaendig("Wortotter"));
+
+const { hash } = location, einladung = einladungLesen(hash), netz = netzEinladungLesen(hash);
+// Eine Partie, die nur noch in der Adresse steht, weil der Browser einen alten Tab wieder öffnet, wartet auf der Startseite.
+const weg = istVeraltet() ? null : { "#ipad": "raum" }[hash] ?? /^#(reihum|netz|code|offline|brett)$/.exec(hash)?.[1];
 
 // Üben braucht weder iPad noch PeerJS und wird erst geladen, wenn es jemand öffnet. Dasselbe gilt für Partien nur mit Handys.
 if (istUeben(hash)) import("./ueben.js").then(u => u.uebenStarten()).catch(() => unvollstaendig("Das Üben"));
-else if (netz || weg) hingehen({ weg: weg ?? "netz", inhalt: netz }).catch(() => unvollstaendig("Wortotter"));
+else if (netz) weiter({ weg: "netz", inhalt: netz });
+else if (["reihum", "netz", "code", "offline"].includes(weg)) weiter({ weg });
 else if (!window.Peer) unvollstaendig("Wortotter");
 else if (einladung) bankStarten(einladung);
-else if (hash === "#brett" || (!istKlein && !zumStart && warBrett())) brettStarten();
+else if (weg === "brett") brettStarten();
+else if (weg === "raum") weiter({ weg });
 else {
-  const letzte = !zumStart && zuletztGespielt();
-  if (letzte) hingehen(letzte).catch(() => unvollstaendig("Wortotter"));
-  else startseite({ gleichScannen: hash === "#scannen" });
+  const letzte = hash && !weg && istStart(hash) ? null : zuletztGespielt();
+  if (letzte) weiter(letzte); else startseite();
 }
+
+// Liegt das Gerät länger weg, wartet eine laufende Partie genau so, wie sie war. Alles andere, etwa eine leere Lobby
+// oder das Handy neben einem iPad, das längst zu ist, macht der Startseite Platz.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return zeitMerken();
+  const hier = { "#ipad": "raum" }[location.hash] ?? location.hash.slice(1);
+  const inPartie = ["raum", "brett", "reihum", "netz", "code", "offline"].includes(hier);
+  if (inPartie && istVeraltet() && !document.querySelector("dialog[open], #nachlese") && $("#scanner").hidden && !laufende().some(o => o.weg === hier)) location.hash = "#start";
+});
+window.addEventListener("pagehide", zeitMerken);

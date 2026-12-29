@@ -4,7 +4,7 @@
 .hand #bank-spiel { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 2fr) minmax(0, 1fr); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 .hand #spiel-lage { grid-area: 1 / 1 / 2 / -1; } .hand #spiel-brett { grid-area: 2 / 1 / 3 / -1; } .hand #steine, #spiel-papier { grid-area: 3 / 1 / 4 / -1; }
 .hand #spiel-neben { grid-area: 4 / 1; } .hand #spiel-haupt { grid-area: 4 / 2; }
-.hand #spiel-lage { min-height: 130px; justify-content: flex-start; gap: 4px; padding: 0 10px 6px; }
+.hand #spiel-lage { min-height: 86px; justify-content: flex-start; gap: 4px; padding: 0 10px 6px; }
 .hand #spiel-lage h1 { font-size: 23px; }
 .hand #spiel-lage p { max-width: 44ch; font-size: 16px; line-height: 1.25; }
 .hand #spiel-lage .hinweis { margin: 0; font-size: 15px; }
@@ -14,17 +14,18 @@
 .hand .ohne-brett #spiel-lage { gap: 12px; }
 .hand .ohne-brett #spiel-lage > .stapel { margin-top: 4px; }
 
-.k-kopf { display: flex; align-items: center; gap: 12px; align-self: stretch; min-height: 44px; font-size: 16px; white-space: nowrap; }
-.k-kopf > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.k-kopf .dran b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.k-kopf .im-beutel { flex: none; margin-left: auto; font-size: 14px; color: var(--leise); }
-.k-kopf button { flex: none; min-height: 44px; margin-right: -8px; padding: 8px; font-size: 15px; }
-/* Ab drei Personen stehen die Namen zweizeilig, je zwei nebeneinander. */
-.k-kopf .k-leute { flex: 1; display: grid; grid-template-columns: repeat(2, fit-content(50%)); gap: 0 12px; font-size: 14px; line-height: 1.35; }
-.k-leute > span { display: flex; min-width: 0; white-space: pre; } /* gekürzt wird der Name, nie die Punkte */
-.k-leute b { overflow: hidden; text-overflow: ellipsis; }
+/* In der Leiste oben: wer mitspielt, die Punkte und wie voll der Beutel noch ist. */
+#bank-mitte { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.k-leute { min-width: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 0 16px; font-size: 17px; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
+.k-leute > span { display: grid; min-width: 0; font-weight: 600; } .k-leute b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.k-leute .dran b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.k-leute > span:not(.dran) b { font-weight: 500; }
 .k-leute .raus { opacity: .55; } .k-leute .raus b { text-decoration: line-through; }
-@media (min-width: 700px) and (orientation: portrait) { .k-kopf .k-leute { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 15px; } .k-leute > span { flex: none; max-width: calc(50% - 8px); } }
+/* Ab drei Personen stehen Name und Punkte nebeneinander, je zwei in einer Zeile. Gekürzt wird der Name, nie die Punkte. */
+:is(.zu3, .zu4) { grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 12px; font-size: 14px; }
+:is(.zu3, .zu4) > span { display: flex; justify-content: center; white-space: pre; }
+.im-beutel { flex: none; display: grid; place-items: end center; width: 32px; height: 36px; padding-bottom: 5px; color: #29251F; font-size: 14px; font-weight: 700; line-height: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M10 9C3 15 1 23 2.500 30C4 35 28 35 29.500 30C31 23 29 15 22 9L24.500 3C20 1 12 1 7.500 3Z' fill='%23C9B083' stroke='%2359452C' stroke-width='1.300'/%3E%3Cpath d='M9 9.500H23' stroke='%23F3E8CC' stroke-width='2.400' stroke-linecap='round'/%3E%3C/svg%3E") 50% 50% / contain no-repeat; }
+@media (min-width: 700px) { .k-leute { grid-template-columns: none; grid-auto-flow: column; gap: 0 26px; font-size: 20px; } .k-leute b { font-size: 17px; } }
 .k-zuletzt { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
 
@@ -58,6 +59,8 @@
 @media (max-height: 740px) { #bank:has(#bank-blatt:not([hidden])) #bank-see { display: none; } }
 .feldtext { width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--tisch); color: var(--text); font-size: 20px; }
 
+/* Der nächste freie Platz */
+.nochjemand, .nochjemand:active:not(:disabled) { min-height: 52px; border: 2px dashed var(--linie); background: none; box-shadow: none; color: var(--leise); }
 .feldzeile { display: flex; gap: 8px; } .feldzeile button { flex: none; width: 52px; padding: 0; }
 .anzahl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; border: 0; }
 .anzahl legend { margin-bottom: 8px; text-align: center; }
@@ -66,14 +69,10 @@
 .anzahl span { display: grid; place-items: center; min-height: 52px; border: 1px solid var(--linie); border-radius: 12px; font-size: 20px; }
 .anzahl :checked + span { background: var(--feld); color: var(--stein-text); font-weight: 700; }
 .anzahl :focus-visible + span { outline: 3px solid currentColor; outline-offset: 2px; }
-.dabei { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; list-style: none; padding: 0; }
-.dabei li { padding: 5px 13px; border-radius: 18px; background: var(--feld); color: var(--stein-text); font-weight: 700; }
-.dabei .frei { background: none; color: var(--leise); font-weight: 400; border: 1px dashed currentColor; }
 
 /* Kleine Handys und Safari mit eingeblendeten Leisten */
 @media (orientation: portrait) and (max-height: 620px) {
-  .hand #spiel-lage { min-height: 112px; gap: 2px; }
-  .k-kopf { min-height: 38px; } .k-kopf button { margin-block: -3px; }
+  .hand #spiel-lage { min-height: 74px; gap: 2px; }
   .hand #spiel-lage h1 { font-size: 20px; }
   .hand #spiel-lage p { font-size: 15px; }
   .hand #spiel-lage .hinweis { font-size: 14px; }
@@ -92,5 +91,5 @@
   /* Der Code nimmt die ganze Höhe, der Text steht daneben. */
   .hand #spiel-lage:has(> .k-code) { display: grid; grid-template: auto 1fr auto auto 1fr / auto minmax(0, 1fr); gap: 4px 20px; }
   .hand #spiel-lage > .k-code { grid-area: 1 / 1 / 6 / 2; width: min(100dvh - 82px, 46vw); }
-  .hand #spiel-lage:has(> .k-code) > .k-kopf { grid-area: 1 / 2; } .hand #spiel-lage:has(> .k-code) > h1 { grid-area: 3 / 2; } .hand #spiel-lage:has(> .k-code) > p { grid-area: 4 / 2; justify-self: center; }
+  .hand #spiel-lage:has(> .k-code) > h1 { grid-area: 3 / 2; } .hand #spiel-lage:has(> .k-code) > p { grid-area: 4 / 2; justify-self: center; }
 }

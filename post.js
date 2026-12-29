@@ -42,7 +42,10 @@ export function wortLegen(stand, wer, steine, zufall) {
 export function anwenden(stand, aktion, zufall) {
   const nein = { stand, ok: false, fehler: null };
   if (aktion.typ === "eroeffnen") return stand ? nein : eroeffnen(aktion);
-  if (!stand || aktion.zugNr !== stand.zugNr) return nein;
+  if (!stand) return nein;
+  // Wer aufgibt, meint die Partie und nicht den Zug: Das gilt auch, wenn inzwischen jemand gelegt hat.
+  const seither = stand.zugNr - aktion.zugNr;
+  if (seither && !(aktion.typ === "aufgeben" && seither > 0 && seither < stand.spieler.length)) return nein;
   const { typ, wer } = aktion;
   if (typ === "beitreten") {
     if (stand.phase !== "lobby") return { ...nein, fehler: "Die Partie hat schon angefangen" };
@@ -60,6 +63,7 @@ export function anwenden(stand, aktion, zufall) {
   // Nur wer es anzweifeln darf, kann das letzte Wort auch annehmen.
   if (typ === "annehmen") return stand.offen && stand.offen.wer !== wer ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
   if (typ === "beenden") return ausfuehren(stand, { typ, wer: "ipad" }, zufall);
+  if (typ === "aufgeben") return ausfuehren(stand, { typ, wer }, zufall);
   if (typ === "aussteigen") return ausfuehren(stand, { typ, wer: "ipad", person: aktion.person }, zufall);
   if (["tauschen", "passen", "anzweifeln", "zweifelZurueckziehen", "stimmen"].includes(typ)) return ausfuehren(stand, aktion, zufall);
   return nein;

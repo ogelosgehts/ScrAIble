@@ -51,12 +51,22 @@ export function einladungLesen(text) {
 // ---------- iPad ----------
 
 // aufNachricht(leitung, nachricht), aufGetrennt(leitung), aufVermittler("verbinde" | "verbunden" | "belegt" | "gestoert"),
-// aufRaumVerloren() nach 2 Minuten mit belegter Kennung.
-export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt, aufVermittler, aufRaumVerloren }) {
+// aufRaumVerloren() nach 2 Minuten mit belegter Kennung. aufVergeblich(ja): Ein Handy meldet sich über den Vermittler,
+// aber die Leitung kommt nicht zustande. Meistens ist es in einem anderen WLAN oder im Gast-WLAN.
+export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt, aufVermittler, aufRaumVerloren, aufVergeblich = () => {} }) {
   const leitungen = new Set();
   const id = PRAEFIX + raum;
   let peer = null, beendet = false, versuche = 0, belegtSeit = null;
   let wiederholung = null, waechter = null, letzterPuls = Date.now();
+  let fehlversuche = 0, vergessen = null;
+
+  // Ein einzelner Fehlversuch kommt vor, wenn das iPad gerade aufwacht. Zwei hintereinander nicht.
+  function versuchZaehlen(geklappt) {
+    clearTimeout(vergessen);
+    fehlversuche = geklappt ? 0 : fehlversuche + 1;
+    if (!geklappt) vergessen = setTimeout(() => versuchZaehlen(true), 20000);
+    if (!beendet) aufVergeblich(fehlversuche >= 2);
+  }
 
   function neuerPeer() {
     const p = peer = new window.Peer(id, { ...vermittlerOptionen(vermittler), token });
@@ -128,6 +138,7 @@ export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt,
       if (erledigt) return;
       erledigt = true;
       clearTimeout(frist);
+      if (!leitung.offen) versuchZaehlen(false);
       leitungen.delete(leitung);
       conn.close();
       if (melden) aufGetrennt(leitung);
@@ -135,7 +146,7 @@ export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt,
     leitung.verloren = weg;
     leitungen.add(leitung);
     const frist = setTimeout(() => { if (!conn.open) weg(false); }, 2 * VERSUCH_MS);
-    conn.on("open", () => { leitung.offen = true; leitung.zuletzt = Date.now(); });
+    conn.on("open", () => { leitung.offen = true; leitung.zuletzt = Date.now(); versuchZaehlen(true); });
     conn.on("close", () => weg());
     conn.on("error", () => weg());
     conn.on("data", n => {
@@ -160,6 +171,7 @@ export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt,
   function beenden() {
     beendet = true;
     clearInterval(puls);
+    clearTimeout(vergessen);
     clearTimeout(wiederholung);
     clearInterval(waechter);
     peer?.destroy();

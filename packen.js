@@ -113,6 +113,7 @@ export const beutelAuspacken = text => versuchen(text, BEUTEL, l => {
 
 const ARTEN = [null, "gelegt", "getauscht", "gepasst", "abgelehnt"];
 const URTEILE = [null, "gilt", "giltNicht"];
+const AUFGEGEBEN = 5; // Zu zweit ist nach viermal Passen Schluss. 5 und 6 heißen deshalb: Person 0 oder 1 hat aufgegeben.
 const FELDER = Array.from({ length: 225 }, (_, i) => feldName(i % 15, Math.floor(i / 15)));
 const feldNr = feld => { const { x, y } = feldPos(feld); return y * 15 + x; };
 
@@ -129,7 +130,8 @@ export function zugPacken({ kennung, nr, von, urteil = null, stand }) {
   s.zahl(stand.phase === "ende" ? 1 : 0, 1);
   s.zahl(stand.zugNr, 12);
   s.zahl(stand.amZug, 1);
-  s.zahl(stand.passenInFolge, 3);
+  const aufgegeben = stand.spieler.findIndex(p => p.aufgegeben);
+  s.zahl(aufgegeben < 0 ? stand.passenInFolge : AUFGEGEBEN + aufgegeben, 3);
   s.zahl(stand.einstellungen.strafeAnzweifeln ? 1 : 0, 1);
   s.steine(stand.auslosung ?? [], 2);
   for (const p of stand.spieler) { s.text(p.name); s.ganz(p.punkte, 13); s.steine(p.steine); }
@@ -163,7 +165,9 @@ export const zugAuspacken = text => versuchen(text, ZUG, l => {
   stand.phase = ende ? "ende" : "legen";
   stand.zugNr = l.zahl(12);
   stand.amZug = l.zahl(1);
-  stand.passenInFolge = l.zahl(3);
+  const gepasst = l.zahl(3), aufgegeben = ende && gepasst >= AUFGEGEBEN ? gepasst - AUFGEGEBEN : -1;
+  if (gepasst > AUFGEGEBEN + 1 || (gepasst >= AUFGEGEBEN && !ende)) throw new Error("unbekannt");
+  stand.passenInFolge = aufgegeben < 0 ? gepasst : 0;
   stand.einstellungen.strafeAnzweifeln = Boolean(l.zahl(1));
   const lose = l.steine(2);
   stand.auslosung = lose.length === 2 && lose.every(steinInfo) ? lose : null;
@@ -193,7 +197,10 @@ export const zugAuspacken = text => versuchen(text, ZUG, l => {
     Object.assign(stand.letzterZug, zug, { strafe, felder }, geprueft ? { geprueft: true } : {});
     if (offen) stand.offen = { wer: stand.letzterZug.wer, ...zug, steine };
   }
-  if (ende) {
+  if (aufgegeben >= 0) {
+    stand.spieler[aufgegeben].aufgegeben = true;
+    stand.abrechnung = [0, 0];
+  } else if (ende) {
     const fertig = stand.beutel.length ? -1 : stand.spieler.findIndex(p => !p.steine.length);
     stand.abrechnung = schlussabrechnung(stand.spieler.map(p => p.steine), fertig < 0 ? null : fertig);
   }
