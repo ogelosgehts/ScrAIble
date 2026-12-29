@@ -26,10 +26,10 @@ const ABRECHNUNG = [-9, 9], ENDSTAND = STAND.at(-1).map((p, i) => p + ABRECHNUNG
 // ---------- 1. Ende ----------
 
 function ende() {
-  const blatt = el("section", { id: "zettel", role: "button", tabindex: "0", "aria-label": "Punktezettel. Antippen: Was ging noch?", onclick: () => gehe("kurve") });
+  const blatt = el("section", { id: "zettel", role: "button", tabindex: "0", "aria-label": "Punktezettel. Antippen: Nachlese mit dem Otterbot", onclick: () => gehe("kurve") });
   const lugt = bild("stift", "otter n-lugt");
   seite.replaceChildren(el("div", { klasse: "n-ende" }, el("div", { klasse: "n-stapel" }, lugt, blatt,
-    el("div", { klasse: "n-ohr", "aria-hidden": "true" }, el("span", {}, "Was ging noch?"))),
+    el("div", { klasse: "n-ohr", "aria-hidden": "true" }, el("span", {}, el("b", {}, "Nachlese"), "mit dem Otterbot"))),
     el("div", { klasse: "n-unten" }, el("button", { type: "button" }, "Zur Lobby"), el("button", { type: "button", klasse: "haupt" }, "Revanche"))));
   zettel.aufbauen();
   $(".n-ohr").append(teil("svg", { viewBox: "0 0 46 30" }, teil("path", { d: "M3 8C16 4 30 8 38 22M38 22L29 19M38 22L41 12" })));
@@ -55,7 +55,7 @@ function kurve() {
   const flaeche = el("div", { klasse: "n-diagramm", role: "group", "aria-label": `Wer vorn lag, Runde für Runde. Am Ende ${vornText(vorsprung.at(-1))}.` });
   const glanz = [0, 1].map(wer => ZUEGE.filter(z => z.wer === wer).reduce((a, z) => z.punkte > a.punkte ? z : a));
   const blatt = el("section", { klasse: "n-blatt n-kurve kommt" },
-    rede("stift", null, "Ich hab mitgeschrieben. Sechs Stellen fand ich spannend.", "weit"), flaeche,
+    rede("stift", "Nachlese mit dem Otterbot", "Ich hab mitgeschrieben. Sechs Stellen fand ich spannend.", "weit"), flaeche,
     el("div", { klasse: "n-glanz" }, ...glanz.map(z => el("button", { type: "button", onclick: () => gehe(`zug-${z.nr}`) }, el("small", {}, `${NAMEN[z.wer]}s teuerster Zug`),
       el("span", { klasse: "n-wort", role: "img", "aria-label": `${wortVon(z)}, ${punkteText(z.punkte)}` }, ...[...wortVon(z)].map((b, i) => stein(b, i + z.nr)), el("b", {}, String(z.punkte)))))),
     el("div", { klasse: "n-unten" }, knopf("Zettel", () => gehe("ende")), el("span"), knopf("Zeig mal", () => gehe(`zug-${STATIONEN[0].nr}`), "haupt")));
