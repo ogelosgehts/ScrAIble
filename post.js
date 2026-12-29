@@ -48,6 +48,8 @@ export function anwenden(stand, aktion, zufall) {
   if (typ === "wort") return wortLegen(stand, wer, aktion.steine, zufall);
   // Wer das letzte Wort gelegt hat, wartet: Die andere Person soll es noch sehen und anzweifeln können.
   if (typ === "neuePartie") return stand.phase === "ende" && stand.offen?.wer !== wer ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
+  // Nur wer es anzweifeln darf, kann das letzte Wort auch annehmen.
+  if (typ === "annehmen") return stand.offen && stand.offen.wer !== wer ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
   if (typ === "beenden") return ausfuehren(stand, { typ, wer: "ipad" }, zufall);
   if (["tauschen", "passen", "anzweifeln", "zweifelZurueckziehen", "stimmen"].includes(typ)) return ausfuehren(stand, aktion, zufall);
   return nein;

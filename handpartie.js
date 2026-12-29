@@ -10,11 +10,11 @@ import { $, el, lesen, schreiben, melden, fragen, punkteText, steineText, aufzae
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
-import { zugPacken, zugAuspacken, zugAnnehmen } from "./packen.js";
+import { zugAbschicken, zugAnnehmen } from "./packen.js";
 import { qrBild } from "./qrbild.js";
 import { scannen } from "./scanner.js";
 import { verstehen } from "./start.js";
-import { partieLesen, partieSichern, zuletztMerken } from "./wege.js";
+import { partieLesen, partieSichern, zuletztMerken, aufheben } from "./wege.js";
 import * as post from "./post.js";
 import * as briefkasten from "./briefkasten.js";
 import * as ton from "./ton.js";
@@ -126,6 +126,7 @@ function handeln(aktion) {
   const vorher = stand, e = ausfuehren(stand, aktion);
   if (!e.ok) { if (e.fehler) fehler(e.fehler); else zeigen(); return false; }
   stand = e.stand;
+  aufheben(vorher, stand);
   klingen(vorher, stand);
   if (!LOKAL.includes(aktion.typ)) nachZug(vorher, aktion);
   if (aktion.typ === "steinWaehlen" && stand.marke) brett.mitnehmen(stand.marke.feld);
@@ -301,8 +302,8 @@ function ende() {
 
 function codeMachen() {
   code.nr++;
-  const text = zugPacken({ kennung: code.kennung, nr: code.nr, von: ich, urteil: code.urteil, stand: { ...stand, marke: null } });
-  ({ stand } = zugAuspacken(text)); // ab jetzt genau der Stand, den auch das andere Handy bekommt
+  let text;
+  ({ text, stand } = zugAbschicken({ kennung: code.kennung, nr: code.nr, von: ich, urteil: code.urteil, stand })); // ab jetzt genau der Stand, den auch das andere Handy bekommt
   code = { ...code, zeigen: text, letzter: text, urteil: null, gehoert: null };
   brettStattCode = false;
 }
@@ -344,6 +345,7 @@ async function zugEinlesen(paket) {
   if (e.fehler) melden(e.fehler, 5000);
   if (!e.h) return;
   if (!h || h.kennung !== e.h.kennung) frisch = true;
+  aufheben(stand, e.h.stand);
   ({ ich, stand } = e.h);
   code = { kennung: e.h.kennung, nr: e.h.nr, zeigen: null, letzter: null, urteil: null, gehoert: e.urteil };
   brett.weit();
@@ -401,6 +403,7 @@ function netzPost(p) {
   gesendet = null;
   sichern();
   const jetzt = netz.fach.stand;
+  aufheben(vorher, jetzt);
   if (vorher && jetzt !== vorher && jetzt?.phase === "legen" && jetzt.amZug === ich && jetzt.zugNr !== vorher.zugNr) { ton.klopfen(0.9); ticken(30); }
   netzZeigen();
 }
@@ -477,6 +480,7 @@ function netzAbschicken() {
 function netzEinwerfen(aktion) {
   const e = post.einwerfen(netz.fach, { id: zufallsId(16), zugNr: post.aktuell(netz.fach)?.zugNr ?? 0, ...aktion });
   if (!e.ok) { fehler(e.fehler); return false; }
+  aufheben(post.aktuell(netz.fach), post.aktuell(e.fach));
   netz.fach = e.fach;
   sichern();
   return true;

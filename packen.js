@@ -4,6 +4,7 @@
 
 import { BAENKCHEN, ANZAHL_STEINE, JOKER_BUCHSTABEN, steinInfo, istJoker, feldName, feldPos, werteEntwurf, schlussabrechnung } from "./regeln.js";
 import { KENNUNG, neuerStand, pruefeStand, saubererName } from "./partie.js";
+import { verlaufNachCode } from "./verlauf.js";
 
 const BEUTEL = "WO:B1:", ZUG = "WO:Z1:";
 
@@ -115,7 +116,7 @@ const URTEILE = [null, "gilt", "giltNicht"];
 const FELDER = Array.from({ length: 225 }, (_, i) => feldName(i % 15, Math.floor(i / 15)));
 const feldNr = feld => { const { x, y } = feldPos(feld); return y * 15 + x; };
 
-// Was beim Weitergeben übrig bleibt: kein Entwurf, kein Verlauf, keine Einstellungen außer der Strafe.
+// Was beim Weitergeben übrig bleibt: kein Entwurf, kein Verlauf (den schreibt jedes Handy selbst), keine Einstellungen außer der Strafe.
 // Wer den Code zeigt, spielt selbst mit genau diesem Stand weiter, damit beide Handys dasselbe wissen.
 // paket: { kennung, nr, von: Person, die den Code zeigt, urteil: über das Wort davor, stand }
 export function zugPacken({ kennung, nr, von, urteil = null, stand }) {
@@ -200,11 +201,17 @@ export const zugAuspacken = text => versuchen(text, ZUG, l => {
   return { kennung, nr, von, urteil, stand };
 });
 
+// Packt den eigenen Zug. stand ist genau das, was auch das andere Handy bekommt, nur der eigene Verlauf bleibt dabei.
+export function zugAbschicken(paket) {
+  const text = zugPacken({ ...paket, stand: { ...paket.stand, marke: null } });
+  return { text, stand: { ...zugAuspacken(text).stand, verlauf: paket.stand.verlauf } };
+}
 
 // Nimmt das Handy den Zug an? h: { kennung, nr, ich, stand } oder null. Liefert { h, urteil }, { fehler } oder { frage: true },
 // wenn dafür eine laufende Partie verschwinden müsste. sicher: Die Frage ist schon beantwortet.
 export function zugAnnehmen(h, paket, sicher = false) {
-  const neu = { kennung: paket.kennung, nr: paket.nr, ich: 1 - paket.von, stand: paket.stand };
+  const verlauf = verlaufNachCode(h?.kennung === paket.kennung ? h.stand : null, paket);
+  const neu = { kennung: paket.kennung, nr: paket.nr, ich: 1 - paket.von, stand: { ...paket.stand, verlauf } };
   if (!h) return { h: neu, urteil: paket.urteil };
   if (h.kennung === paket.kennung) {
     if (paket.von === h.ich) return { fehler: "Das ist ein Code von dir selbst. Scanne den vom anderen Handy." };

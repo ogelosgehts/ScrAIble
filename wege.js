@@ -2,12 +2,21 @@
 
 import { lesen, schreiben } from "./hilfen.js";
 import { aktuell } from "./post.js";
+import { aufzuheben, partieLesen as zuegeLesen } from "./verlauf.js";
 
 const PLATZ = { reihum: "hand.reihum", netz: "hand.netz", code: "hand.code", offline: "offline" };
 
 export const partieLesen = weg => lesen(PLATZ[weg]);
 export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
 export const zuletztMerken = weg => schreiben("zuletzt", weg);
+
+// Die letzte beendete Partie, zum Nachlesen: { namen, verlauf, abrechnung }. Sie überlebt die Revanche, die nächste beendete ersetzt sie.
+export const letztePartie = () => { const partie = lesen("letztePartie"); return zuegeLesen(partie) ? partie : null; };
+export const partieMerken = partie => { if (zuegeLesen(partie)) schreiben("letztePartie", partie); };
+export function aufheben(vorher, jetzt) {
+  const partie = jetzt && aufzuheben(vorher, jetzt);
+  if (partie) partieMerken(partie);
+}
 
 const gegen = (stand, ich) => ich === 0 || ich === 1 ? stand.spieler[1 - ich]?.name : stand.spieler.map(p => p.name).join(" und ");
 

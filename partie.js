@@ -6,6 +6,7 @@ import {
   alleSteine, steinInfo, istJoker, feldPos, mischen, zufallszahl, losRang,
   naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung, ziehen
 } from "./regeln.js";
+import { bankText, gelegtText, eintragPasst } from "./verlauf.js";
 
 export const VERSION = 1;    // Aufbau des gespeicherten Spielstands
 export const PROTOKOLL = 2;  // Aufbau der Nachrichten an die Smartphones
@@ -43,7 +44,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     stimmen: null,        // je Person true, false oder null, wenn jede am eigenen Handy übers Wort entscheidet
     offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
-    verlauf: []           // nur zur Fehlersuche
+    verlauf: []           // jeder Zug, für den Punktezettel und die Nachlese, siehe verlauf.js
   };
 }
 
@@ -104,10 +105,12 @@ function auffuellen(s, person) {
   s.beutel = rest;
 }
 
-function festhalten(s, zug) {
+// bank und gelegt kommen nur in den Verlauf. Sie verraten Steine und dürfen deshalb auf kein Handy, solange gespielt wird.
+function festhalten(s, zug, bank, gelegt = []) {
   s.letzterZug = { wer: s.amZug, ...zug };
-  s.verlauf.push({ zugNr: s.zugNr, ...s.letzterZug });
+  s.verlauf.push({ zugNr: s.zugNr, ...s.letzterZug, bank, gelegt });
 }
+const bankVor = s => bankText([...s.spieler[s.amZug].steine, ...s.entwurf.map(e => e.stein)]);
 
 function weitergeben(s) {
   s.inHand = s.inHandBuchstabe = s.marke = null;
@@ -133,7 +136,7 @@ const nurWorte = woerter => woerter.map(({ wort, punkte, felder }) =>
 function werten(s, { punkte, woerter, extra }) {
   const wer = s.amZug, person = s.spieler[wer];
   const zug = { punkte, woerter: nurWorte(woerter), extra };
-  festhalten(s, { art: "gelegt", ...zug, strafe: 0, felder: s.entwurf.map(e => e.feld) });
+  festhalten(s, { art: "gelegt", ...zug, strafe: 0, felder: s.entwurf.map(e => e.feld) }, bankVor(s), gelegtText(s.entwurf));
   for (const { feld, stein, buchstabe } of s.entwurf) s.brett[feld] = { stein, buchstabe };
   const gelegt = s.entwurf;
   s.entwurf = [];
@@ -364,13 +367,14 @@ const AKTIONEN = {
       const person = s.spieler[s.amZug];
       const weg = Array.isArray(steine) ? [...new Set(steine)] : [];
       if (!weg.length || !weg.every(nr => person.steine.includes(nr))) ablehnen("Wähle erst Steine aus");
+      const bank = bankVor(s);
       // Erst ziehen, dann zurücklegen, damit die eigenen Steine nicht sofort wiederkommen.
       const neu = s.beutel.splice(-weg.length);
       person.steine = [...person.steine.filter(nr => !weg.includes(nr)), ...neu];
       s.beutel = mischen([...s.beutel, ...weg], zufall);
       s.passenInFolge = 0;
       s.offen = null;
-      festhalten(s, { art: "getauscht", anzahl: weg.length, punkte: 0 });
+      festhalten(s, { art: "getauscht", anzahl: weg.length, punkte: 0 }, bank);
       weitergeben(s);
     }
   },
@@ -378,7 +382,7 @@ const AKTIONEN = {
     phasen: ["legen"], wer: "amZug",
     tun(s) {
       entwurfZurueck(s);
-      festhalten(s, { art: "gepasst", punkte: 0 });
+      festhalten(s, { art: "gepasst", punkte: 0 }, bankVor(s));
       s.passenInFolge++;
       s.offen = null;
       if (s.passenInFolge >= PASSEN_BIS_ENDE) beenden(s); else weitergeben(s);
@@ -387,6 +391,11 @@ const AKTIONEN = {
   beenden: {
     phasen: ["legen"], wer: "ipad",
     tun(s) { s.offen = null; beenden(s); }
+  },
+  // Das letzte Wort gilt. Bis dahin bleibt die Nachlese zu, sonst verrät sie, ob es gilt.
+  annehmen: {
+    phasen: ["ende"], wer: "ipad",
+    tun(s) { if (!s.offen) ablehnen(); s.offen = null; }
   },
   // Geht auch noch, wenn das letzte Wort die Partie beendet hat.
   anzweifeln: {
@@ -577,6 +586,7 @@ export function pruefeStand(s) {
   if (!PHASEN.includes(s.phase) || !istZahl(s.zugNr) || !istZahl(s.passenInFolge)) return kaputt;
   if (!Array.isArray(s.beutel) || !istObjekt(s.brett) || !Array.isArray(s.entwurf)) return kaputt;
   if (!istObjekt(s.einstellungen) || !Array.isArray(s.spieler) || !Array.isArray(s.verlauf)) return kaputt;
+  if (!s.verlauf.every(eintragPasst)) return kaputt;
   if (s.spieler.length > 2 || (s.phase !== "lobby" && s.spieler.length !== 2)) return kaputt;
   if (s.amZug !== 0 && s.amZug !== 1) return kaputt;
   for (const p of s.spieler) {

@@ -15,6 +15,7 @@ import * as zettel from "./zettel.js";
 import * as eingabe from "./eingabe.js";
 import { qrBild } from "./qrbild.js";
 import { toeneSchalten } from "./ton.js";
+import { aufheben } from "./wege.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
 const SERVER = { verbinde: "verbindet", verbunden: "verbunden", belegt: "alte Anmeldung läuft noch aus", gestoert: "nicht erreichbar" };
@@ -162,6 +163,7 @@ function uebernehmen(neu, danach) {
   const plaetze = s => JSON.stringify([s.phase === "lobby", s.spieler.map(p => p.token)]);
   const andereLeute = plaetze(neu) !== plaetze(stand);
   if (neu.phase !== stand.phase) urteilAb = Date.now() + URTEIL_SPERRE_MS;
+  aufheben(stand, neu);
   const offlineGewechselt = Boolean(neu.offline) !== Boolean(stand.offline);
   if (neu.offline?.nr !== stand.offline?.nr || neu.phase !== stand.phase) codeSpaeter = codeOffen = false;
   stand = neu;

@@ -15,6 +15,7 @@ import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "
 import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as post from "./post.js";
+import * as v from "./verlauf.js";
 
 const faelle = [];
 const test = (gruppe, name, tun) => faelle.push({ gruppe, name, tun });
@@ -474,7 +475,7 @@ test("Geheimhaltung", "Kein Smartphone erhält Steine der anderen Person oder au
       gleich(Object.keys(sicht.andere).sort(), ["anzahlSteine", "name", "verbunden"]);
       if (s.amZug !== ich) gleich([sicht.entwurf, sicht.imEntwurf], [null, []], "Entwurf:");
       const text = JSON.stringify(sicht);
-      for (const geheim of ["raum", "vermittlerToken", "token", "verlauf", "offen", "gezogen"]) gleich(text.includes(`"${geheim}"`), false, geheim);
+      for (const geheim of ["raum", "vermittlerToken", "token", "verlauf", "bank", "gelegt", "offen", "gezogen"]) gleich(text.includes(`"${geheim}":`), false, geheim);
     }
   }
 });
@@ -858,6 +859,7 @@ test("Übers Internet", "Die Revanche startet nicht, wer das letzte Wort gelegt 
   const gelegt = stand.offen.wer, ende = { ...tu(stand, "beenden", "ipad"), offen: stand.offen }; // wie nach dem letzten Stein
   gleich(ende.phase, "ende");
   gleich([gelegt, 1 - gelegt].map(wer => post.anwenden(ende, { typ: "neuePartie", wer, zugNr: ende.zugNr }).ok), [false, true]);
+  gleich([gelegt, 1 - gelegt].map(wer => post.anwenden(ende, { typ: "annehmen", wer, zugNr: ende.zugNr }).ok), [false, true], "annehmen:");
 });
 test("Übers Internet", "Geht die Bestätigung verloren, wird der Zug nicht doppelt gelegt", () => {
   let { s, a, b } = zuZweit();
@@ -912,6 +914,194 @@ test("Übers Internet", "Briefe werden geprüft, jüngere Fassungen erkannt", ()
   gleich(post.briefLesen({ ...brief, v: post.FASSUNG + 1 }).fehler, "neuer");
   const mit = mehr => ({ ...brief, stand: { ...a.stand, ...mehr } });
   for (const kaputt of [null, {}, { ...brief, ids: "x" }, { ...brief, stand: null }, mit({ beutel: [] }), mit({ letzterZug: { art: "gelegt", wer: 0, punkte: 1 } }), mit({ letzterZug: 5 }), mit({ spieler: [] }), mit({ auslosung: [999, 999] }), mit({ abrechnung: [{}, {}] }), mit({ passenInFolge: -3 })]) gleich(post.briefLesen(kaputt).fehler, "kaputt", JSON.stringify(kaputt)?.slice(0, 40));
+});
+
+// ---------- Verlauf für die Nachlese ----------
+
+const brettText = brett => v.brettDanach(v.LEER, Object.entries(brett).map(([feld, f]) => feld + (r.istJoker(f.stein) ? f.buchstabe.toLowerCase() : f.buchstabe)));
+
+// Schreibt neben der Partie her, was die Nachlese später aus dem Verlauf lesen soll.
+function mitschreiber() {
+  const zuege = [];
+  return {
+    zuege,
+    vorher(s, zug) {
+      const art = { wort: "gelegt", tauschen: "getauscht", passen: "gepasst" }[zug.typ];
+      zuege.push({ nr: zuege.length, wer: s.amZug, art, bank: sortiert(s.spieler[s.amZug].steine), brett: brettText(s.brett), beutel: s.beutel.length,
+        gelegt: (zug.steine ?? []).filter(() => art === "gelegt").map(e => e.feld + (r.istJoker(e.stein) ? e.buchstabe.toLowerCase() : e.buchstabe)) });
+    },
+    nachher(s) { Object.assign(zuege.at(-1), { stand: s.spieler.map((p, i) => p.punkte - (s.abrechnung?.[i] ?? 0)) }); },
+    abgelehnt() { zuege.at(-1).art = "abgelehnt"; },
+    vergleichen(s) {
+      const ist = v.zuegeAus(s.verlauf);
+      ja(ist, "Der Verlauf hat Lücken");
+      gleich(ist.map(({ nr, wer, art, bank, brett, beutel, gelegt, stand }) => ({ nr, wer, art, bank: [...bank].sort().join(""), brett, beutel, gelegt, stand })), zuege);
+      const partie = v.partieAus(s);
+      gleich(Boolean(partie), zuege.some(z => z.art === "gelegt"), "aufgehoben:");
+      if (partie) gleich(v.endstandVon(v.partieLesen(JSON.parse(JSON.stringify(partie))), partie.abrechnung), s.spieler.map(p => p.punkte));
+      return zuege;
+    }
+  };
+}
+// Wie oft kam was vor? Sonst prüft ein Test womöglich gar nichts.
+const zaehlen = () => { const n = {}; return { dazu(zuege) { for (const z of zuege) { n[z.art] = (n[z.art] ?? 0) + 1; if (z.gelegt.some(g => g.at(-1) !== g.at(-1).toUpperCase())) n.joker = (n.joker ?? 0) + 1; } }, alles() { for (const art of ["gelegt", "getauscht", "gepasst", "abgelehnt", "joker"]) ja(n[art] > 0, `${art} kam nicht vor`); } }; };
+
+const irgendeinZug = s => r.zufallszahl(12) ? irgendwas(s) : { typ: "passen" }; // auch mal passen, obwohl etwas ginge
+
+// Eine ganze Partie auf einem Gerät: iPad mit Handys, iPad ohne Internet, ein Handy reihum
+function ganzePartie(s, unterwegs = x => x) {
+  const m = mitschreiber(), w = r.zufallszahl;
+  for (;;) {
+    while (s.offen && !w(5)) { // auch das letzte Wort, auch zweimal hintereinander
+      s = tu(s, "anzweifeln", 1 - s.offen.wer);
+      if (!w(3)) { s = tu(s, "zweifelZurueckziehen", 1 - s.offen.wer); continue; }
+      const gueltig = Boolean(w(2));
+      s = tu(s, "urteil", "ipad", { gueltig });
+      if (!gueltig) m.abgelehnt();
+      m.nachher(s);
+    }
+    if (s.phase === "ende") return { s, zuege: m.vergleichen(s) };
+    s = unterwegs(s);
+    const zug = irgendeinZug(s);
+    m.vorher(s, zug);
+    s = zug.typ === "wort" ? post.wortLegen(s, s.amZug, zug.steine).stand : tu(s, zug.typ, s.amZug, zug.typ === "tauschen" ? { steine: zug.steine } : {});
+    m.nachher(s);
+  }
+}
+
+// Bis jemand mit dem letzten Stein fertig wird. null, wenn die Partie anders endet.
+function ganzePartieBisZuletzt() {
+  let s = partie();
+  while (s.phase !== "ende") { const zug = irgendwas(s); s = zug.typ === "wort" ? post.wortLegen(s, s.amZug, zug.steine).stand : tu(s, zug.typ, s.amZug, zug.typ === "tauschen" ? { steine: zug.steine } : {}); }
+  return s.offen ? s : null;
+}
+
+test("Verlauf", "Jedes Brett und jedes Bänkchen lässt sich nachbauen: iPad, iPad ohne Internet, ein Handy reihum", () => {
+  const wege = [() => partie(), () => offlinePartie(), () => tu(p.neuerStand({ raum: "ohne", vermittlerToken: "ohne" }), "zuZweitStarten", "ipad", { namen: ["Anna", "Ben"] })];
+  for (const weg of wege) {
+    const n = zaehlen();
+    for (let i = 0; i < 25; i++) n.dazu(ganzePartie(weg()).zuege);
+    n.alles();
+  }
+});
+test("Verlauf", "Auch nach Sichern und Laden mitten in der Partie", () => {
+  for (let i = 0; i < 10; i++) ganzePartie(partie(), s => r.zufallszahl(4) ? s : p.ausDatei(p.alsDatei(s).text, neu).stand);
+});
+test("Verlauf", "Zwei Handys mit QR-Codes: Jedes schreibt selbst mit, beide wissen dasselbe", () => {
+  const n = zaehlen(), w = r.zufallszahl;
+  for (let i = 0; i < 40; i++) {
+    const m = mitschreiber(), start = tu(p.neuerStand({ raum: "ohne", vermittlerToken: "ohne" }), "zuZweitStarten", "ipad", { namen: ["Anna", "Ben"] });
+    const handys = [{ kennung: KENNUNG, nr: 0, ich: 0, stand: start }, null];
+    let spaeter = !w(3); // die erste Person legt schon, bevor jemand ihren ersten Code gescannt hat
+    const zeigen = (wer, urteil = null) => {
+      const h = handys[wer], e = packen.zugAbschicken({ kennung: KENNUNG, nr: ++h.nr, von: wer, urteil, stand: h.stand });
+      h.stand = e.stand;
+      if (spaeter && h.nr === 1 && h.stand.amZug === wer) return;
+      const da = packen.zugAnnehmen(handys[1 - wer], packen.zugAuspacken(e.text));
+      ja(da.h, da.fehler);
+      handys[1 - wer] = da.h;
+    };
+    zeigen(0);
+    let getauschtVorher = false;
+    for (;;) {
+      const vorn = handys.find(h => h && (h.stand.phase === "ende" ? h.stand.offen && h.stand.offen.wer !== h.ich : h.stand.amZug === h.ich));
+      if (!vorn) break;
+      const { ich } = vorn;
+      let s = vorn.stand, urteil = null;
+      if (s.offen && s.offen.wer !== ich && !w(5)) {
+        const gueltig = Boolean(w(2));
+        s = tu(tu(s, "anzweifeln", ich), "urteil", "ipad", { gueltig });
+        urteil = gueltig ? "gilt" : "giltNicht";
+        if (!gueltig) m.abgelehnt();
+        m.nachher(s);
+      } else if (s.phase === "ende") break;
+      if (s.phase !== "ende") {
+        const zug = irgendeinZug(s);
+        if (!handys[1]) getauschtVorher = zug.typ === "tauschen";
+        m.vorher(s, zug);
+        s = zug.typ === "wort" ? post.wortLegen(s, ich, zug.steine).stand : tu(s, zug.typ, ich, zug.typ === "tauschen" ? { steine: zug.steine } : {});
+        m.nachher(s);
+      }
+      vorn.stand = s;
+      zeigen(ich, urteil);
+    }
+    n.dazu(m.vergleichen(handys[0].stand));
+    // Wer erst nach einem Tausch dazukam, weiß nicht, was weg ist. Dann keine Nachlese statt einer halben.
+    if (getauschtVorher) gleich(v.partieAus(handys[1].stand), null);
+    else m.vergleichen(handys[1].stand);
+  }
+  n.alles();
+});
+test("Verlauf", "Übers Internet reist er mit", () => {
+  const n = zaehlen(), w = r.zufallszahl;
+  for (let i = 0; i < 15; i++) {
+    let { s: post_, a, b } = zuZweit();
+    const faecher = [a, b], m = mitschreiber();
+    const los = (wer, typ, mehr) => {
+      faecher[wer] = werfen(faecher[wer], aktion(faecher[wer], typ, wer, mehr));
+      ja(post_.ablegen(faecher[wer].offen), typ);
+      faecher[wer] = post.bestaetigt(faecher[wer], faecher[wer].offen.nr);
+      faecher[1 - wer] = post.zugestellt(faecher[1 - wer], post_.holen()).fach;
+    };
+    for (;;) {
+      const s = faecher[0].stand;
+      if (s.offen && !w(5)) {
+        const gueltig = Boolean(w(2)), wer = 1 - s.offen.wer;
+        los(wer, "anzweifeln");
+        los(0, "stimmen", { gueltig }); los(1, "stimmen", { gueltig });
+        if (!gueltig) m.abgelehnt();
+        m.nachher(faecher[0].stand);
+        continue;
+      }
+      if (s.phase === "ende") break;
+      const zug = irgendeinZug(s);
+      m.vorher(s, zug);
+      los(s.amZug, zug.typ, { steine: zug.steine });
+      m.nachher(faecher[0].stand);
+    }
+    for (const f of faecher) n.dazu(m.vergleichen(f.stand));
+  }
+  n.alles();
+});
+test("Verlauf", "Kaputte Bänkchen und Steine werden abgelehnt, alte Stände ohne sie laden weiter", () => {
+  const s = tu(lege(partie({ steine: ["HAUSENT", null] }), "HAUS", "H8", "w"), "zugLegen", 0), brief = z => ({ v: post.FASSUNG, ids: [], stand: { ...s, verlauf: [{ ...s.verlauf[0], ...z }] } });
+  gleich(s.verlauf[0].gelegt, ["H8H", "I8A", "J8U", "K8S"]);
+  gleich(post.briefLesen(brief({})).fehler, undefined);
+  const falsch = [{ bank: 5 }, { bank: "" }, { bank: "HAUSENTE" }, { bank: "<b>" }, { bank: "HAU" }, { bank: undefined }, { gelegt: undefined }, { gelegt: "H8H" }, { gelegt: [] }, { gelegt: ["Z9H"] }, { gelegt: ["H8H", "H8A"] }, { gelegt: ["H8h"] }, { gelegt: [null] }, { gelegt: ["H8Q"] }, { art: "gepasst" }];
+  for (const f of falsch) {
+    gleich(post.briefLesen(brief(f)).fehler, "kaputt", JSON.stringify(f));
+    ja(p.ausDatei(umpacken(p.alsDatei(s).text, o => { Object.assign(o.verlauf[0], f); for (const k in f) if (f[k] === undefined) delete o.verlauf[0][k]; }), neu).fehler, JSON.stringify(f));
+  }
+  const alt = brief({ bank: undefined, gelegt: undefined });
+  gleich(post.briefLesen(alt).fehler, undefined);
+  gleich(v.partieAus(tu(alt.stand, "beenden", "ipad")), null, "ohne Bänkchen keine Nachlese:");
+});
+test("Verlauf", "Fehlt ein Zug, gibt es keine Nachlese", () => {
+  let s;
+  do ({ s } = ganzePartie(partie())); while (s.verlauf.at(-1).art !== "gelegt" || !v.partieAus(s));
+  const { verlauf } = s, erster = verlauf.findIndex(z => z.art === "gelegt");
+  for (const luecke of [verlauf.slice(1), verlauf.slice(0, -1), verlauf.toSpliced(erster, 1), verlauf.toSpliced(erster, 2), []]) gleich(v.partieAus({ ...s, verlauf: luecke }), null);
+  gleich(v.partieAus({ ...s, spieler: s.spieler.map(x => ({ ...x, punkte: x.punkte + 1 })) }), null, "anderer Punktestand");
+  for (const kaputt of [null, {}, 5, { namen: ["A", "B"], abrechnung: [0, 0], verlauf: [null] }, { ...v.partieAus(s), namen: ["A"] }, { ...v.partieAus(s), abrechnung: ["1", 2] }]) gleich(v.partieLesen(kaputt), null);
+});
+test("Verlauf", "Aufgehoben wird eine Partie erst, wenn das letzte Wort angenommen ist, spätestens durch die Revanche", () => {
+  let offen;
+  do offen = ganzePartieBisZuletzt(); while (!offen);
+  const angenommen = tu(offen, "annehmen", "ipad"), partie = v.partieAus(offen);
+  gleich([offen.phase, v.aufzuheben(null, offen)], ["ende", null]);
+  gleich(v.aufzuheben(offen, angenommen), partie);
+  gleich({ ...angenommen, offen: offen.offen }, offen, "sonst ändert sich nichts:");
+  gleich(abgelehnt(angenommen, "annehmen", "ipad"), null);
+  abgelehnt(angenommen, "anzweifeln", 1 - offen.offen.wer);
+  gleich(v.aufzuheben(offen, tu(offen, "neuePartie", "ipad")), partie);
+  gleich(v.aufzuheben(offen, p.neuerStand({ raum: "test", vermittlerToken: "test" })), partie);
+  gleich(v.aufzuheben(offen, tu(offen, "anzweifeln", 1 - offen.offen.wer)), null);
+  gleich(v.aufzuheben(angenommen, tu(angenommen, "neuePartie", "ipad")), null, "schon aufgehoben:");
+});
+test("Verlauf", "Bleibt klein genug für den Briefkasten", () => {
+  let groesster = 0;
+  for (let i = 0; i < 10; i++) groesster = Math.max(groesster, JSON.stringify(ganzePartie(partie()).s).length);
+  ja(groesster < 40000, `${groesster} Zeichen, der Briefkasten nimmt 64 KB und verschlüsselt braucht mehr`);
 });
 
 // ---------- Physik ----------
