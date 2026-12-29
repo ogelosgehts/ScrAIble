@@ -28,9 +28,9 @@ export function kurve({ buch, gehe, schliessen }) {
     const fertig = Boolean(buch.stellen), anzahl = buch.stellen?.length ?? 0;
     los.disabled = !fertig && !buch.fehler;
     los.textContent = anzahl || !fertig && !buch.fehler ? "Zeig mal" : "Alle Züge";
-    kopf.replaceChildren(rede(fertig ? "stift" : "heft", "Nachlese mit dem Otterbot",
-      buch.fehler ? "Ich find mein Heft nicht. Eure Züge zeig ich euch trotzdem." : !fertig ? "Moment, ich blättere."
-      : anzahl ? `Ich hab mitgeschrieben. ${ZAHLWORT[anzahl]} fand ich spannend.` : "Ich hab mitgeschrieben. Tippt auf die Kurve, dann seht ihr jeden Zug.", "weit"));
+    const { haltung, satz } = fertig ? buch.spruch("gruss", anzahl ? "gruss" : "grussOhne", { n: ZAHLWORT[anzahl] })
+      : { haltung: "heft", satz: buch.fehler ? "Ich find mein Heft nicht. Eure Züge zeig ich euch trotzdem." : "Moment, ich blättere." };
+    kopf.replaceChildren(rede(haltung, "Nachlese mit dem Otterbot", satz, "weit"));
   }
 
   function zeichnen() {

@@ -38,7 +38,7 @@
 .n-rede { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 14px; }
 .n-rede .otter { height: 118px; width: auto; }
 .n-rede.weit .otter { height: 84px; }
-.n-spricht { align-self: center; min-width: 0; overflow-wrap: anywhere; font: 700 26px/1.08 var(--hand); text-wrap: pretty; }
+.n-spricht { align-self: center; min-width: 0; font: 700 26px/1.08 var(--hand); text-wrap: pretty; }
 .n-spricht small { display: block; margin-bottom: 3px; font: 600 14px/1.2 var(--rund); opacity: .72; }
 .n-diagramm { position: relative; min-height: 0; touch-action: pan-y; cursor: pointer; }
 .n-diagramm > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -131,7 +131,13 @@
 .n-notiz::before { content: ""; position: absolute; left: 50%; top: -13px; width: 104px; height: 26px; margin-left: -52px; background: url(bilder/nachlese/klebeband.webp) 50% / 100% 100%; opacity: .92; rotate: -2deg; }
 .n-notiz b { font: 700 30px/1 var(--hand); margin-right: 8px; }
 .n-notiz a { padding: 12px 6px; margin: 0 -6px; white-space: nowrap; color: inherit; font-weight: 600; text-underline-offset: 3px; }
-.n-zug .n-notiz { position: absolute; z-index: 6; grid-area: bank; left: 4px; right: 4px; bottom: -4px; } /* über dem Bänkchen, damit die Zeile lesbar bleibt */
+/* Wo der Merkzettel klebt, sucht merkenZeigen() in nachlesezug.js aus: Er verdeckt weder das Wort noch seine Zeile. */
+.n-zug .n-notiz { position: absolute; z-index: 6; grid-area: bank; left: 4px; right: 4px; bottom: -4px; animation: n-kleben .18s ease-out; }
+.n-zug .n-notiz[data-platz="oben"], .n-zug .n-notiz[data-platz="links"], .n-zug .n-notiz[data-platz="rechts"] { grid-area: brett; top: 16px; bottom: auto; }
+.n-zug .n-notiz[data-platz="unten"] { grid-area: zeilen; bottom: 0; }
+.n-zug .n-notiz[data-platz="links"] { right: 56%; } .n-zug .n-notiz[data-platz="rechts"] { left: 56%; }
+.n-spricht small:has(.n-merken) { margin-bottom: 7px !important; } /* die Wellenlinie braucht Luft */
+@keyframes n-kleben { from { opacity: 0; scale: 1.06; } }
 #nachlese .n-merken { display: inline; min-height: 0; margin: -12px 0 -12px 8px; padding: 12px 4px; font: inherit; text-decoration: underline wavy 1.5px; text-underline-offset: 4px; }
 
 /* ---------- Zum Mitnehmen ---------- */
@@ -140,7 +146,7 @@
 .n-ernte .n-notizen { display: grid; align-content: center; justify-items: center; gap: 26px; overflow: auto; padding: 18px 6px 10px; }
 .n-ernte .n-notiz { width: min(100%, 330px); }
 .n-ernte .n-notiz:nth-child(odd) { rotate: -1.1deg; } .n-ernte .n-notiz:nth-child(even) { rotate: .9deg; }
-.n-ernte .n-unten { grid-template-columns: 1fr 1fr; }
+.n-ernte .n-unten { grid-template-columns: auto 1fr; } .n-ernte .n-unten:has(:nth-child(3)) { grid-template-columns: auto 1fr 1fr; }
 .n-ernte .spaene { position: absolute; right: -34px; bottom: 76px; width: 128px; pointer-events: none; }
 
 /* Quer: aufgeschlagenes Heft, links das Brett, rechts der Otter */
@@ -157,7 +163,6 @@
   .n-zeilen { align-content: start; gap: 6px; }
   .n-zeilen { --hoch: 60px; }
   #nachlese .n-zeile { --gr: 40px; --wort: calc(38vw - 230px); --kasten: 17px; } .n-zeile .punkte { font-size: 40px; } .n-zeile small { font-size: 16px; }
-  .n-zug .n-notiz { grid-area: auto; left: auto; width: 36%; right: 34px; bottom: 100px; }
   .n-kurve { padding: 30px 44px; } .n-rede.weit .otter { height: 170px; } .n-kurve .n-spricht { font-size: 38px; }
   .n-kurve .n-unten, .n-ernte .n-unten { max-width: 520px; justify-self: end; width: 100%; }
   .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 34px; } .n-marke { --mass: 38px; width: 56px; height: 56px; margin: -28px 0 0 -28px; }
@@ -177,7 +182,7 @@
   .n-zeilen { --hoch: 52px; } #nachlese .n-zeile { --gr: 36px; --kasten: 18px; } .n-zeile .punkte { font-size: 36px; } .n-zeile small { font-size: 16px; }
   .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 32px; } .n-wort { --steinmass: 34px; }
   .n-zug .n-kopf { height: 150px; } .n-zug .n-rede { grid-template-columns: 160px minmax(0, 1fr); } .n-zug .n-rede .otter { width: 160px; }
-  .n-ernte .n-notiz { width: 460px; font-size: 19px; }
+  .n-ernte .n-notiz { width: 560px; font-size: 22px; } .n-ernte .n-notizen { gap: 34px; }
 }
 /* Kleine Handys: Der Otter rückt zusammen, das Brett bekommt den Platz. */
 @media (orientation: portrait) and (max-height: 700px) {
@@ -199,5 +204,7 @@
   .n-kurve { grid-template: "r r" auto "d d" minmax(0, 1fr) "g u" auto / 1fr auto; gap: 4px 16px; padding: 8px 16px; }
   .n-kurve .n-kopf { grid-area: r; } .n-diagramm { grid-area: d; } .n-kurve .n-unten { align-self: end; } .n-rede.weit .otter { height: 54px; } .n-kurve .n-spricht { font-size: 22px; }
   .n-glanz { justify-content: flex-start; gap: 4px 24px; } .n-wort { --steinmass: 22px; --zahlen: none; }
+  .n-ernte { grid-template: "rede notizen" minmax(0, 1fr) "unten notizen" auto / minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 20px; padding: 10px 16px; } .n-ernte .n-rede { grid-area: rede; align-self: center; } .n-ernte .n-notizen { grid-area: notizen; gap: 20px; } .n-ernte .n-unten { grid-area: unten; } .n-ernte .spaene { display: none; }
+  .n-notiz { padding: 14px 14px 8px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { #nachlese *, #nachlese *::before { animation: none !important; transition: none !important; } }

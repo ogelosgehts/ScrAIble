@@ -34,6 +34,14 @@ export function rede(haltung, klein, text, klasse = "") {
   return kopf;
 }
 
+// Macht die Schrift so weit kleiner, dass der Satz in den Kopf passt und kein Wort bricht. platz: Element mit fester Höhe
+export function satzEinpassen(platz) {
+  const spricht = platz.querySelector(".n-spricht");
+  spricht.style.fontSize = "";
+  const voll = parseFloat(getComputedStyle(spricht).fontSize);
+  for (let anteil = .95; anteil > .5 && (spricht.offsetHeight > platz.clientHeight || spricht.scrollWidth > spricht.clientWidth); anteil -= .05) spricht.style.fontSize = `${voll * anteil}px`;
+}
+
 // Meldet jede neue Größe, die erste nicht. Liefert die Funktion zum Aufhören.
 export function beiGroesse(ziel, tun) {
   let erste = true;

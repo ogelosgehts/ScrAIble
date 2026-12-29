@@ -3,10 +3,11 @@
 
 import { BRETT, STEINE, feldName, feldPos } from "./regeln.js";
 import { el, $, ruhig, punkteText, steineText, steinBild } from "./hilfen.js";
-import { teil, muster, bild, knopf, stein, rede, beiGroesse } from "./nachleseteile.js";
+import { teil, muster, bild, knopf, stein, rede, satzEinpassen, beiGroesse } from "./nachleseteile.js";
 import { striche } from "./buchstaben.js";
 import { hauptwort } from "./verlauf.js";
-import { satzVon } from "./otterbot.js";
+import { momentVon } from "./otterbot.js";
+import { notiz } from "./nachleseschluss.js";
 import * as ton from "./ton.js";
 
 const ARTEN = { rot: "Mehr Punkte", blau: "Mehr übrig", gruen: "Anderer Platz", muschel: "Otters Liebling" };
@@ -45,6 +46,7 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
   function einpassen() {
     const k = Math.floor(Math.min(platz.clientWidth - 12, platz.clientHeight - 12) / 15);
     if (k < 1) return;
+    satzEinpassen(kopf);
     brett.classList.toggle("klein", k < 34);
     brett.style.left = `${Math.round((platz.clientWidth - 15 * k) / 2)}px`;
     brett.style.top = `${Math.round((platz.clientHeight - 15 * k) / 2)}px`;
@@ -82,7 +84,7 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
     const vor = stellen[stelle - 1], nach = stellen[stelle + 1];
     unten.append(knopf("‹", () => gehe(vor ? { nr: vor.nr } : { kurve: true }), "", { "aria-label": vor ? "Vorige Stelle" : "Zur Kurve" }),
       el("div", { klasse: "n-spur", role: "img", "aria-label": `Stelle ${stelle + 1} von ${stellen.length}` }, ...stellen.map((_, i) => el("i", { klasse: i <= stelle ? "da" : "" }))),
-      knopf(nach ? "Weiter" : "Zur Kurve", () => gehe(nach ? { nr: nach.nr } : { kurve: true }), "haupt"));
+      knopf(nach ? "Weiter" : "Zum Schluss", () => gehe(nach ? { nr: nach.nr } : { schluss: true }), "haupt"));
   } else {
     unten.classList.add("frei");
     unten.append(knopf("‹", () => gehe({ nr: nr - 1, frei: true }), "", { "aria-label": "Voriger Zug", disabled: nr === 0 }), el("span", {}, `Zug ${nr + 1} von ${zuege.length}`),
@@ -97,8 +99,12 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
     const e = buch.fertig[nr], a = andere().find(x => x.art === art), meiner = ++lauf;
     gewaehlt = art;
     const ort = `Zug ${nr + 1}, ${namen[z.wer]}`;
-    if (e) kopf.replaceChildren(rede(...mitOrt(satzVon(z, e, art), ort)));
-    else kopf.replaceChildren(rede("heft", ort, buch.fehler ? "Ich find mein Heft nicht. Hier liegt, was ihr gelegt habt." : "Moment, ich blättere."));
+    merkzettel?.remove();
+    if (e) {
+      const { haltung, satz } = buch.spruch(schluessel(art), ...momentVon(z, e, art, stellen[stelle]?.art === "muschel")), merken = (a ?? e).merken[0];
+      kopf.replaceChildren(rede(haltung, merken ? [ort, " ", el("button", { type: "button", klasse: "n-merken", "aria-expanded": "false", onclick: k => merkenZeigen(k.currentTarget, merken, art) }, `Was heißt ${merken}?`)] : ort, satz));
+    } else kopf.replaceChildren(rede("heft", ort, buch.fehler ? "Ich find mein Heft nicht. Hier liegt, was ihr gelegt habt." : "Moment, ich blättere."));
+    if (blatt.isConnected) satzEinpassen(kopf);
     if (a && !buch.aufgedeckt.has(schluessel(art))) {
       buch.aufgedeckt.add(schluessel(art));
       const alt = $(`[data-art="${art}"]`, zeilen), neu = andereZeile(a);
@@ -115,7 +121,27 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
     for (const f of felder.values()) f.classList.remove("ueberdeckt");
     if (a) malen(a, () => meiner === lauf && blatt.isConnected);
   }
-  const mitOrt = ([haltung, satz], ort) => [haltung, ort, satz];
+
+  // Klebt den Merkzettel aufs Blatt oder nimmt ihn wieder weg. Das neue Wort und seine Zeile bleiben frei:
+  // Er versucht es der Reihe nach über dem Bänkchen, oben auf dem Brett und an den Seiten. Quer ist oft unter den Zeilen Platz.
+  let merkzettel = null;
+  function merkenZeigen(schalter, wort, art) {
+    const war = merkzettel?.isConnected;
+    merkzettel?.remove();
+    schalter.setAttribute("aria-expanded", String(!war));
+    if (war) return;
+    buch.angesehen.add(wort);
+    merkzettel = notiz(wort);
+    blatt.append(merkzettel);
+    const wichtig = [...brett.querySelectorAll(art === "eigen" ? ".deins" : ".n-buntfeld"), $(`[data-art="${art}"]`, zeilen), kopf];
+    const trifft = platz => {
+      merkzettel.dataset.platz = platz;
+      const m = merkzettel.getBoundingClientRect();
+      return [...wichtig, ...platz === "unten" ? zeilen.children : []].map(f => f.getBoundingClientRect()).filter(r => r.right > m.left && r.left < m.right && r.bottom > m.top - 8 && r.top < m.bottom).length;
+    };
+    const plaetze = [...innerWidth > innerHeight ? ["unten"] : [], "bank", "oben", "links", "rechts"], treffer = plaetze.map(trifft);
+    merkzettel.dataset.platz = plaetze[treffer.indexOf(Math.min(...treffer))];
+  }
 
   // Der Buntstift schreibt Buchstabe für Buchstabe in die Kästchen. Um einen Joker kommt ein Kringel.
   async function malen(a, nochDa) {

@@ -2,12 +2,14 @@
 // Hier ist die Klammer darum: Auf- und Zumachen, Rechnen nebenan, von Seite zu Seite. Die Seiten stehen in eigenen Dateien.
 // Was gezeigt wird, kommt aus verlauf.js und rechnen.js. Geladen wird das alles erst, wenn jemand die Ecke antippt.
 
-import { el } from "./hilfen.js";
+import { el, lesen, schreiben } from "./hilfen.js";
 import { zuegeAus, endstandVon } from "./verlauf.js";
 import { vorwissen, stationen } from "./rechnen.js";
 import { nachlesen } from "./woerterbuch.js";
 import { kurve } from "./nachlesekurve.js";
 import { zug } from "./nachlesezug.js";
+import { schluss } from "./nachleseschluss.js";
+import { sagen } from "./otterbot.js";
 
 let aussehen = null, offen = null;
 const aussehenLaden = () => aussehen ??= new Promise((ja, nein) => {
@@ -28,7 +30,23 @@ function buchVon(partie) {
     fertig: [],          // je Zug, was auch ging, siehe blickwinkel() in rechnen.js. Wächst von vorn
     stellen: null,       // die Züge, die der Otter von sich aus zeigt, sobald alles gerechnet ist
     fehler: false, rechnet: false,
-    aufgedeckt: new Set() // "7-rot": Dieses Wort hat der Stift schon hingeschrieben
+    aufgedeckt: new Set(), // "7-rot": Dieses Wort hat der Stift schon hingeschrieben
+    angesehen: new Set(),  // Wörter, deren Merkzettel jemand aufgeklappt hat
+    spruch: gemerkt()
+  };
+}
+
+// Merkt sich, was der Otter wozu gesagt hat, damit beim Zurückblättern dasselbe dasteht. Über die Partien hinweg merkt es sich
+// das Gerät, damit an drei Abenden hintereinander nicht dreimal derselbe Satz kommt. wozu: "7-rot"
+function gemerkt() {
+  const schon = new Map();
+  return (wozu, moment, werte) => {
+    if (!schon.has(wozu)) {
+      const gesagt = lesen("otterbot") ?? [], satz = sagen(moment, werte, gesagt);
+      schon.set(wozu, satz);
+      schreiben("otterbot", [...gesagt.filter(k => k !== satz.kennung), satz.kennung]);
+    }
+    return schon.get(wozu);
   };
 }
 
@@ -74,11 +92,11 @@ export async function oeffnen(partie, { revanche = null, zu = () => {} } = {}) {
   // „Zurück“ am Handy schließt die Nachlese und nicht die App. Die Adresse bleibt gleich, sonst lädt app.js die Seite neu.
   const vonZurueck = () => weg(false);
 
-  // ziel: { kurve: true } oder { nr, frei }. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
+  // ziel: { kurve: true }, { schluss: true } oder { nr, frei }. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
   const gehe = ziel => {
     seite?.abbauen?.();
     const mittel = { buch: b, gehe, schliessen: meine.schliessen, revanche: revanche && (() => { meine.schliessen(); revanche(); }) };
-    seite = ziel.nr === undefined ? kurve(mittel) : zug(mittel, ziel);
+    seite = ziel.kurve ? kurve(mittel) : ziel.schluss ? schluss(mittel) : zug(mittel, ziel);
     haupt.replaceChildren(seite.blatt);
     seite.eingehaengt?.();
     haupt.focus({ preventScroll: true });

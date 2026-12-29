@@ -83,6 +83,8 @@ Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahint
 - **Kurve:** Wer lag wann vorn? Die Holzsteine führen zu bis zu sechs Zügen, die der Otter spannend fand, für beide höchstens drei. Ein Tipp auf die Kurve öffnet jeden anderen Zug.
 - **Ein Zug:** Das Brett von damals auf Karopapier. Neben den Buntstiften stehen erst nur leere Kästchen, zum Raten. Antippen, und der Stift schreibt das Wort hin. Rot bringt mehr Punkte, Blau lässt bessere Steine übrig, Grün ist dasselbe Wort an anderer Stelle, und die Muschel ist ein Wort, das dem Otter gefällt. Um einen Joker kommt ein Kringel.
 - **Nur Wörter, die man kennt:** Der Otter schlägt nichts vor, was kaum jemand kennt. Was ihr abgelehnt habt, schlägt er auch nicht vor.
+- **Merkzettel:** Bei ungewohnten Zweiern steht „Was heißt SÄ?“ neben der Zugnummer. Am Ende kleben zwei oder drei Zettel zum Mitnehmen.
+- **Der Otterbot** benotet niemanden. Er nimmt immer den Satz, der am längsten nicht dran war, auch über mehrere Abende.
 - **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt.
 
 Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassung angefangen haben, haben keine Nachlese.
@@ -135,8 +137,8 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
 | `ecke.js` | Der Weg in die Nachlese: Eselsohr am Punktezettel, kleiner Zettel fürs Handy, Frage nach dem letzten Wort |
 | `nachlese.js`, `nachlese.css` | Nachlese: auf- und zumachen, nebenan rechnen, von Seite zu Seite. Lädt erst beim Antippen |
-| `nachlesekurve.js`, `nachlesezug.js`, `nachleseteile.js` | Ihre Seiten: die Kurve und ein einzelner Zug, dazu gemeinsame Teile |
-| `otterbot.js`, `buchstaben.js` | Was der Otter sagt (reine Funktionen), seine Handschrift als Striche |
+| `nachlesekurve.js`, `nachlesezug.js`, `nachleseschluss.js`, `nachleseteile.js` | Ihre Seiten: die Kurve, ein einzelner Zug, die Merkzettel zum Mitnehmen. Dazu gemeinsame Teile |
+| `otterbot.js`, `buchstaben.js` | Was der Otter sagt (reine Funktionen, neue Sätze einfach dazuschreiben), seine Handschrift als Striche |
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, und welche Züge zeigt der Otter? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
 | `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
