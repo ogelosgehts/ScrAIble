@@ -19,6 +19,21 @@ const zeichenVon = ({ stein, buchstabe }) => istJoker(stein) ? buchstabe.toLower
 export const bankText = steine => steine.map(nr => steinInfo(nr).buchstabe).join("");
 export const gelegtText = entwurf => entwurf.map(e => e.feld + zeichenVon(e));
 
+// Das Wort, um das es bei einem Zug ging, samt dem, was schon lag: "LöWE", ein Kleinbuchstabe ist ein Joker.
+// Ein einzelner Stein gehört oft zu zwei Wörtern, dann zählt wie in zugliste() das längere.
+export function hauptwort({ brett, gelegt }) {
+  if (!gelegt.length) return "";
+  const danach = brettDanach(brett, gelegt), orte = gelegt.map(g => feldPos(g.slice(0, -1))), da = (x, y) => (danach[y]?.[x] ?? ".") !== ".";
+  const lesen = (dx, dy) => {
+    let { x, y } = orte[0], wort = "";
+    while (da(x - dx, y - dy)) { x -= dx; y -= dy; }
+    for (; da(x, y); x += dx, y += dy) wort += danach[y][x];
+    return wort;
+  };
+  const quer = lesen(1, 0), hoch = lesen(0, 1);
+  return (orte.length === 1 ? quer.length >= hoch.length : orte.every(o => o.y === orte[0].y)) ? quer : hoch;
+}
+
 const istZahl = Number.isInteger, istPerson = wer => wer === 0 || wer === 1;
 const ZUEGE = ["gelegt", "getauscht", "gepasst"];
 
@@ -120,6 +135,25 @@ export function partieLesen(partie) {
   if (!Array.isArray(abrechnung) || abrechnung.length !== 2 || !abrechnung.every(istZahl)) return null;
   const zuege = zuegeAus(verlauf);
   return zuege?.some(z => z.art === "gelegt") ? zuege : null;
+}
+
+// Der Vorsprung nach jeder Runde: [0, 5, -8, …], der letzte Wert nach der Abrechnung. Über null liegt Person 0 vorn.
+// Nach jedem einzelnen Zug gemessen, zackt er nur hin und her. Strafen und Abzüge sind drin, am Ende kommt der Zettel heraus.
+export function vorsprung(zuege, abrechnung) {
+  const vorn = ([a, b]) => a - b, runden = zuege.filter((_, i) => i % 2 || i === zuege.length - 1);
+  return [0, ...runden.map(z => vorn(z.stand)), vorn(endstandVon(zuege, abrechnung))];
+}
+
+// Dieselbe Kurve in einem Satz, zum Vorlesen
+export function vorsprungSatz(namen, werte) {
+  const ende = werte.at(-1), punkte = n => `${n} ${n === 1 ? "Punkt" : "Punkten"}`, seite = d => d > 0 ? 0 : 1;
+  const vorn = werte.map((d, runde) => ({ wer: seite(d), runde, d })).filter(v => v.d), wechsel = vorn.filter((v, i) => i && v.wer !== vorn[i - 1].wer).length;
+  const schluss = ende ? `${namen[seite(ende)]} mit ${punkte(Math.abs(ende))}` : "gleich viele Punkte";
+  if (!vorn.length) return "Ihr wart die ganze Partie gleichauf.";
+  if (ende && !wechsel) return `${namen[seite(ende)]} lag die ganze Partie vorn, am Ende mit ${punkte(Math.abs(ende))}.`;
+  if (wechsel > 1) return `Die Führung hat ${wechsel}-mal gewechselt, am Ende ${ende ? `liegt ${schluss} vorn` : schluss}.`;
+  const letzte = (ende ? vorn.filter(v => v.wer !== seite(ende)) : vorn).at(-1), abrechnung = letzte.runde === werte.length - 2;
+  return `${namen[letzte.wer]} lag ${abrechnung ? "bis zur Abrechnung" : `bis Runde ${letzte.runde}`} vorn, am Ende ${schluss}.`;
 }
 
 // ---------- Partien mit QR-Codes ----------

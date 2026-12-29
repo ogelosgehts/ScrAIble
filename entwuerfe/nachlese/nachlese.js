@@ -7,13 +7,13 @@ import { BEDEUTUNGEN } from "../../daten/bedeutungen.js";
 import { rest } from "../../aufgabe.js";
 import { el, $, steinBild, schief, ruhig, punkteText, dudenAdresse } from "../../hilfen.js";
 import * as zettel from "../../zettel.js";
-import { striche } from "./buchstaben.js";
+import { striche } from "../../buchstaben.js";
 import { LEER, brettDanach } from "../../verlauf.js";
 import { NAMEN, ZUEGE, STATIONEN } from "./beispiel.js";
 
-const SVG = "http://www.w3.org/2000/svg", BILDER = "entwuerfe/nachlese/bilder/", seite = $("#nachlese");
+const SVG = "http://www.w3.org/2000/svg", BILDER = "bilder/nachlese/", OTTER = ["stift", "gruebelt", "zeigt", "kopfstand", "muschel", "staunt", "heft"], seite = $("#nachlese");
 const teil = (art, eigenschaften, ...kinder) => { const t = document.createElementNS(SVG, art); for (const [n, w] of Object.entries(eigenschaften)) t.setAttribute(n, w); t.append(...kinder); return t; };
-const bild = (name, klasse = "otter") => el("img", { klasse, src: `${BILDER}${name}.webp`, alt: "", draggable: "false" });
+const bild = (name, klasse = "otter") => el("img", { klasse, src: `${OTTER.includes(name) ? "bilder/otter/" : BILDER}${name}.webp`, alt: "", draggable: "false" });
 const knopf = (text, tun, klasse = "") => el("button", { type: "button", klasse: `n-knopf ${klasse}`, onclick: tun }, text);
 const gehe = ziel => { location.hash = ziel; };
 const rede = (otter, klein, text, klasse = "") => el("header", { klasse: `n-rede ${klasse}` }, bild(otter), el("p", { klasse: "n-spricht", "aria-live": "polite" }, klein ? el("small", {}, klein) : null, text));

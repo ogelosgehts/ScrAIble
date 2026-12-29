@@ -1,6 +1,6 @@
 # Erzeugt die Bilder der Nachlese mit Nano Banana Pro über OpenRouter und stellt sie frei. Braucht numpy, scipy, Pillow.
 #   OPENROUTER_API_KEY=… python3 bilder.py malen /tmp/roh heft staunt     kostet etwa 0,14 $ je Bild
-#   python3 bilder.py freistellen /tmp/roh heft staunt                    schreibt bilder/heft.webp und so weiter
+#   python3 bilder.py freistellen /tmp/roh heft staunt                    schreibt bilder/otter/heft.webp und so weiter
 # Für eine neue Haltung reicht eine Zeile in OTTER. Nur nötig, wenn Bilder dazukommen oder anders aussehen sollen.
 import base64, concurrent.futures, io, json, os, sys, urllib.request
 
@@ -24,7 +24,7 @@ DINGE = {  # Name: (Format, Auftrag, Vorlagen)
     "stifte": ("4:3", FLACH + "Five short, stubby, very thick jumbo pencils, worn down to stubs, chunky proportions (each about five times as long as thick), lying exactly horizontally, parallel, one below the other with wide equal gaps, sharpened tips pointing to the right, aligned. From top to bottom: 1. graphite pencil with mustard yellow lacquer and dark grey tip, 2. colouring pencil with tomato red lacquer and thick red tip, 3. colouring pencil with deep blue lacquer and thick blue tip, 4. colouring pencil with leaf green lacquer and thick green tip, 5. colouring pencil with dark violet lacquer and thick violet tip. Hexagonal, natural light cedar wood at the sharpened part, matte lacquer with a few tiny scratches, no erasers, no printing.", [VORLAGE]),
     "spaene": ("4:3", FLACH + "A small loose heap of pencil shavings: three curled light cedar wood pencil shavings with thin mustard yellow lacquer edges, a few tiny dark graphite crumbs around them.", [VORLAGE]),
     "klebeband": ("16:9", FLACH + "One short strip of beige paper masking tape, lying exactly horizontally, about four times as long as high, both short ends torn by hand, slightly wrinkled, matte, opaque.", [VORLAGE]),
-    "muschel-klein": ("1:1", FLACH + "One single small half-open mussel shell made of needle-felted wool, dark blue outside, light grey blue inside with a small cream felt pearl, cute, chunky, same handcraft style as the mussel in the last reference photo.", [VORLAGE, f"{ORT}/bilder/muschel.webp"]),
+    "muschel-klein": ("1:1", FLACH + "One single small half-open mussel shell made of needle-felted wool, dark blue outside, light grey blue inside with a small cream felt pearl, cute, chunky, same handcraft style as the mussel in the last reference photo.", [VORLAGE, f"{ORT}/../../bilder/otter/muschel.webp"]),
     "pfote": ("1:1", "A single wet otter paw print, as a soft watercolour stamp: five separate round toe pads with thin webbing hinted between them and one rounded triangular main pad. Pure black and grey ink on a pure white background, slightly uneven like a damp print on paper, centred, wide margin, no text.", []),
     "schraffur": ("1:1", "Dense even hatching drawn with a soft black colouring pencil on white paper with fine paper grain: parallel diagonal strokes from lower left to upper right, slightly irregular, filling the entire image edge to edge with uniform density, some white paper grain shining through. No border, no objects, no text, high contrast scan.", []),
 }
@@ -84,7 +84,7 @@ def ablegen(im, name, breite=None, hoehe=None, guete=82, schneiden=True):
     if schneiden:
         im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox())
     f = breite / im.width if breite else hoehe / im.height
-    ziel = f"{ORT}/bilder/{name}.webp"
+    ziel = f"{ORT}/../../bilder/{'otter' if name in OTTER else 'nachlese'}/{name}.webp"
     im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS).save(ziel, "WEBP", quality=guete, method=6, alpha_quality=min(90, guete + 8))
     return f"{name}: {os.path.getsize(ziel) // 1024} KB"
 

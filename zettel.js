@@ -72,7 +72,7 @@ export function aufbauen() {
   stift.append(stiftBild());
   blatt.append(stift);
   ablegen();
-  new ResizeObserver(() => { if (!arbeitet) ablegen(); }).observe(blatt);
+  new ResizeObserver(() => { seite.forEach(randSetzen); if (!arbeitet) ablegen(); }).observe(blatt);
 }
 
 function stiftBild() {
@@ -89,7 +89,7 @@ function stiftBild() {
 // ---------- Schreiben ----------
 
 // Setzt Ziffern nebeneinander. Jede fällt ein wenig anders aus, aber bei jedem Zeichnen gleich.
-function handschrift(text, saat, zusatz = []) {
+export function handschrift(text, saat, zusatz = []) {
   let breite = 4;
   const gruppen = [];
   for (const [i, z] of [...text].entries()) {

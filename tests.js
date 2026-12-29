@@ -1193,6 +1193,32 @@ test("Wortschatz", "gehört zu genau diesem Wortgraphen", () => {
   gleich([...wortschatzPacken(GRAPH, w => WORTSCHATZ.has(w))], [...BEKANNT]);
 });
 
+// ---------- Nachlese: Kurve ----------
+
+test("Kurve", "endet genau beim Zettel, auch mit Strafen, Abgelehntem und Abrechnung", () => {
+  for (let i = 0; i < 40; i++) {
+    const { s, zuege } = ganzePartie(partie()), werte = v.vorsprung(zuege, s.abrechnung);
+    gleich(werte.at(-1), s.spieler[0].punkte - s.spieler[1].punkte);
+    gleich(werte.length, 2 + Math.ceil(zuege.length / 2), "ein Punkt je Runde, dazu Anfang und Abrechnung");
+  }
+});
+test("Kurve", "in einem Satz", () => {
+  const satz = (...werte) => v.vorsprungSatz(["Ada", "Ben"], werte);
+  gleich(satz(0, 5, 20, 3, -4, -25), "Ada lag bis Runde 3 vorn, am Ende Ben mit 25 Punkten.");
+  gleich(satz(0, 5, 20, -1), "Ada lag bis zur Abrechnung vorn, am Ende Ben mit 1 Punkt.");
+  gleich(satz(0, -5, -20, -30), "Ben lag die ganze Partie vorn, am Ende mit 30 Punkten.");
+  gleich(satz(0, -5, 5, -5, 9), "Die Führung hat 3-mal gewechselt, am Ende liegt Ada mit 9 Punkten vorn.");
+  gleich(satz(0, 5, 3, 0), "Ada lag bis zur Abrechnung vorn, am Ende gleich viele Punkte.");
+  gleich(satz(0, 0, 0), "Ihr wart die ganze Partie gleichauf.");
+});
+test("Kurve", "Hauptwort: samt dem, was schon lag, Joker klein, bei einem Stein das längere", () => {
+  const auf = (liegt, gelegt) => v.hauptwort({ brett: v.brettDanach(v.LEER, liegt), gelegt });
+  gleich(auf([], ["H8L", "I8ö", "J8W", "K8E"]), "LöWE");
+  gleich(auf(["H8L", "I8Ö", "J8W", "K8E"], ["L8N"]), "LÖWEN");
+  gleich(auf(["H8E", "H9I", "G10D"], ["H10A"]), "EIA");
+  gleich(auf([], []), "");
+});
+
 // ---------- Nachlese: Was ging noch? ----------
 
 // Die erfundene Partie aus dem Entwurf, so wie zuegeAus() sie liefert

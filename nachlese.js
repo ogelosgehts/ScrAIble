@@ -1,0 +1,95 @@
+// Die Nachlese mit dem Otterbot: Nach der Partie blättert ihr durch die Züge und seht, was auch gegangen wäre.
+// Hier ist die Klammer darum: Auf- und Zumachen, Rechnen nebenan, von Seite zu Seite. Die Seiten stehen in eigenen Dateien.
+// Was gezeigt wird, kommt aus verlauf.js und rechnen.js. Geladen wird das alles erst, wenn jemand die Ecke antippt.
+
+import { el } from "./hilfen.js";
+import { zuegeAus, endstandVon } from "./verlauf.js";
+import { vorwissen, stationen } from "./rechnen.js";
+import { nachlesen } from "./woerterbuch.js";
+import { kurve } from "./nachlesekurve.js";
+import { zug } from "./nachlesezug.js";
+
+let aussehen = null, offen = null;
+const aussehenLaden = () => aussehen ??= new Promise((ja, nein) => {
+  const blatt = el("link", { rel: "stylesheet", href: "nachlese.css", onload: ja, onerror: () => { blatt.remove(); aussehen = null; nein(new Error("nachlese.css fehlt")); } });
+  document.head.append(blatt);
+});
+
+// ---------- Rechnen ----------
+
+// Alles zu einer Partie. Bleibt liegen, solange es dieselbe ist: Beim zweiten Öffnen ist alles schon ausgerechnet und aufgedeckt.
+let buch = null;
+function buchVon(partie) {
+  const kennung = JSON.stringify([partie.namen, partie.verlauf, partie.abrechnung]);
+  if (buch?.kennung === kennung) return buch;
+  const zuege = zuegeAus(partie.verlauf);
+  return buch = {
+    kennung, namen: partie.namen, abrechnung: partie.abrechnung, zuege, ende: endstandVon(zuege, partie.abrechnung),
+    fertig: [],          // je Zug, was auch ging, siehe blickwinkel() in rechnen.js. Wächst von vorn
+    stellen: null,       // die Züge, die der Otter von sich aus zeigt, sobald alles gerechnet ist
+    fehler: false, rechnet: false,
+    aufgedeckt: new Set() // "7-rot": Dieses Wort hat der Stift schon hingeschrieben
+  };
+}
+
+// Einen Zug nach dem anderen, damit die Kurve gleich da ist und nichts ruckelt. Hört auf, wenn niemand mehr zusieht.
+async function rechnen(b, neues) {
+  if (b.rechnet || b.stellen) return;
+  b.rechnet = true;
+  b.fehler = false;
+  try {
+    const { verworfen } = vorwissen(b.zuege, []);
+    while (b.fertig.length < b.zuege.length && offen?.buch === b) {
+      b.fertig.push(await nachlesen(b.zuege[b.fertig.length], { verworfen, gehabt: vorwissen([], b.fertig).gehabt }));
+      neues();
+    }
+    if (b.fertig.length === b.zuege.length) b.stellen = stationen(b.fertig);
+  } catch (e) { console.error(e); b.fehler = true; }
+  b.rechnet = false;
+  neues();
+}
+
+// ---------- Auf und zu ----------
+
+// revanche: startet die nächste Partie, null, wenn das hier niemand darf. zu: Die Nachlese ist geschlossen.
+// Liefert { schliessen }.
+export async function oeffnen(partie, { revanche = null, zu = () => {} } = {}) {
+  await aussehenLaden();
+  offen?.schliessen();
+  const b = buchVon(partie), haupt = el("main", { id: "nachlese", tabindex: "-1", "aria-label": "Nachlese mit dem Otterbot" });
+  const dahinter = [...document.body.children].filter(e => ["MAIN", "SECTION"].includes(e.tagName) && !e.inert);
+  let seite = null;
+
+  const meine = offen = { buch: b, schliessen: () => weg(true) };
+  function weg(zurueck) {
+    if (offen !== meine) return;
+    offen = null;
+    removeEventListener("popstate", vonZurueck);
+    seite?.abbauen?.();
+    haupt.remove();
+    for (const e of dahinter) e.inert = false;
+    if (zurueck && history.state?.nachlese) history.back(); // der eigene Eintrag für „Zurück“ verschwindet wieder
+    zu();
+  }
+  // „Zurück“ am Handy schließt die Nachlese und nicht die App. Die Adresse bleibt gleich, sonst lädt app.js die Seite neu.
+  const vonZurueck = () => weg(false);
+
+  // ziel: { kurve: true } oder { nr, frei }. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
+  const gehe = ziel => {
+    seite?.abbauen?.();
+    const mittel = { buch: b, gehe, schliessen: meine.schliessen, revanche: revanche && (() => { meine.schliessen(); revanche(); }) };
+    seite = ziel.nr === undefined ? kurve(mittel) : zug(mittel, ziel);
+    haupt.replaceChildren(seite.blatt);
+    seite.eingehaengt?.();
+    haupt.focus({ preventScroll: true });
+  };
+
+  // Alles andere bleibt im Dokument liegen, denn zettel.js schreibt vielleicht noch. Antippen und vorlesen lässt es sich so lange nicht.
+  for (const e of dahinter) e.inert = true;
+  document.body.append(haupt);
+  history.pushState({ nachlese: true }, "");
+  addEventListener("popstate", vonZurueck);
+  gehe({ kurve: true });
+  rechnen(b, () => { if (offen === meine) seite?.neues?.(); });
+  return meine;
+}

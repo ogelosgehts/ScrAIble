@@ -5,15 +5,13 @@
 import { pruefen, rest, restwert, schluessel } from "./aufgabe.js";
 import { UNGEWOHNT } from "./daten/zweier.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
+import { hauptwort } from "./verlauf.js";
 
 const MEHR_AB = 5;        // so viel muss ein Zug samt Rest bringen, damit Blau etwas zu sagen hat. Eine Faustregel.
 const HOECHSTENS = 3;     // so viele andere Züge stehen neben dem eigenen
 const STATIONEN = 6;      // so viele Züge zeigt der Otter, für beide gleich viele
 
 const woerterVon = (brett, gelegt) => pruefen({ brett }, gelegt).woerter.map(w => w.wort);
-
-// Das Wort, um das es ging. Ein einzelner Stein gehört oft zu zwei Wörtern, dann zählt wie in zugliste() das längere.
-const hauptwort = (woerter, gelegt) => gelegt.length > 1 ? woerter[0] : woerter.reduce((a, w) => w.length > a.length ? w : a);
 
 // liste: aus zugliste(), der teuerste zuerst. gilt(wort): Steht es im Wortgraphen? bekannt(wort): Kennt man es?
 // gehabt und verworfen: siehe vorwissen().
@@ -22,7 +20,7 @@ const hauptwort = (woerter, gelegt) => gelegt.length > 1 ? woerter[0] : woerter.
 // merken: Wörter mit Merkzettel. fremd: eigene Wörter, die nicht im Wortgraphen stehen.
 export function blickwinkel(zug, liste, { gilt, bekannt, gehabt = [], verworfen = [] }) {
   const { nr, wer, art, brett, bank, gelegt, punkte, beutel } = zug, liegt = art === "gelegt";
-  const eigene = gelegt.length ? woerterVon(brett, gelegt) : [], wort = eigene.length ? hauptwort(eigene, gelegt) : null;
+  const eigene = gelegt.length ? woerterVon(brett, gelegt) : [], wort = hauptwort(zug).toUpperCase() || null;
   const eigener = schluessel(gelegt), merken = woerter => woerter.filter(w => UNGEWOHNT.includes(w));
   const kennt = w => bekannt(w) || LIEBLINGE.has(w); // TÜMPEL ist selten, aber jeder kennt ihn
   const gelaeufig = liste.filter(z => woerterVon(brett, z.gelegt).every(w => kennt(w) && !verworfen.includes(w)));

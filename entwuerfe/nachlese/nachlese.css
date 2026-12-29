@@ -88,7 +88,7 @@
 .n-brett .rahmen path { fill: none; stroke: url(#graphit) var(--graphit); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .n-feld { position: relative; display: grid; place-items: center; padding: 1px 0 0 1px; }
 /* Prämienfelder: mit Buntstift schraffiert. Die Schraffur ist eine Maske, die Farbe kommt von hier. */
-.n-feld[data-bonus]::before, .n-buntfeld::before { content: ""; position: absolute; inset: 1px 0 0 1px; background: var(--farbe); opacity: .62; -webkit-mask: url(bilder/schraffur.webp) var(--mx, 0) var(--my, 0) / 150px; mask: url(bilder/schraffur.webp) var(--mx, 0) var(--my, 0) / 150px; }
+.n-feld[data-bonus]::before, .n-buntfeld::before { content: ""; position: absolute; inset: 1px 0 0 1px; background: var(--farbe); opacity: .62; -webkit-mask: url(../../bilder/nachlese/schraffur.webp) var(--mx, 0) var(--my, 0) / 150px; mask: url(../../bilder/nachlese/schraffur.webp) var(--mx, 0) var(--my, 0) / 150px; }
 .n-feld[data-bonus="d"] { --farbe: #6FB4CF; } .n-feld[data-bonus="t"] { --farbe: var(--blau); } .n-feld[data-bonus="D"] { --farbe: #DE8AA3; } .n-feld[data-bonus="T"] { --farbe: var(--rot); }
 .n-feld .stern { width: 70%; fill: none; stroke: var(--graphit); stroke-width: 7; stroke-linejoin: round; opacity: .7; }
 .n-feld .stein { position: relative; transition: opacity .3s, translate .3s, scale .3s; }
@@ -127,13 +127,13 @@
 .n-unten .n-knopf:first-child { padding-inline: 14px; }
 /* Der Otter war gerade im Wasser: Jede Station hinterlässt eine nasse Pfote. */
 .n-spur { display: flex; justify-content: center; gap: clamp(4px, 1.6vw, 14px); }
-.n-spur i { width: 21px; height: 24px; background: #7C95A6; opacity: .28; rotate: 78deg; translate: 0 5px; -webkit-mask: url(bilder/pfote.webp) 50% / contain no-repeat; mask: url(bilder/pfote.webp) 50% / contain no-repeat; }
+.n-spur i { width: 21px; height: 24px; background: #7C95A6; opacity: .28; rotate: 78deg; translate: 0 5px; -webkit-mask: url(../../bilder/nachlese/pfote.webp) 50% / contain no-repeat; mask: url(../../bilder/nachlese/pfote.webp) 50% / contain no-repeat; }
 .n-spur i:nth-child(odd) { translate: 0 -5px; rotate: 102deg; }
 .n-spur i.da { opacity: 1; background: #3F6E8E; }
 
 /* Zum Merken: angeklebter Zettel mit der Bedeutung */
 .n-notiz { position: relative; padding: 20px 16px 14px; background: url(../../bilder/papier.webp), #FFFBEC; box-shadow: 0 3px 9px rgb(40 26 8 / .3); font-size: 16px; line-height: 1.3; }
-.n-notiz::before { content: ""; position: absolute; left: 50%; top: -13px; width: 104px; height: 26px; margin-left: -52px; background: url(bilder/klebeband.webp) 50% / 100% 100%; opacity: .92; rotate: -2deg; }
+.n-notiz::before { content: ""; position: absolute; left: 50%; top: -13px; width: 104px; height: 26px; margin-left: -52px; background: url(../../bilder/nachlese/klebeband.webp) 50% / 100% 100%; opacity: .92; rotate: -2deg; }
 .n-notiz b { font: 700 30px/1 var(--hand); margin-right: 8px; }
 .n-notiz a { padding: 12px 6px; margin: 0 -6px; white-space: nowrap; color: inherit; font-weight: 600; text-underline-offset: 3px; }
 .n-zug .n-notiz { position: absolute; z-index: 6; grid-area: bank; left: 4px; right: 4px; bottom: -4px; } /* über dem Bänkchen, damit die Zeile lesbar bleibt */

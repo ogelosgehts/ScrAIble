@@ -15,6 +15,7 @@ import { qrBild } from "./qrbild.js";
 import { scannen } from "./scanner.js";
 import { verstehen } from "./start.js";
 import { partieLesen, partieSichern, zuletztMerken, aufheben } from "./wege.js";
+import * as ecke from "./ecke.js";
 import * as post from "./post.js";
 import * as briefkasten from "./briefkasten.js";
 import * as ton from "./ton.js";
@@ -48,6 +49,7 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false } =
   bank = bankMit({ klasse: "hand", empfangen, ansicht, tun });
   brett = kleinesBrett({ tippen: feldTippen, aufZoom: nah => { $("#ganzes-brett").hidden = !nah; } });
   $("#spiel-brett").replaceChildren(brett.bild, el("button", { id: "ganzes-brett", type: "button", hidden: true, "aria-label": "Ganzes Brett zeigen", onclick: brett.weit }, "–"));
+  $("#steine").before(el("div", { id: "spiel-papier", klasse: "nachlesezettel", hidden: true }));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && weg === "reihum" && stand && stand.phase === "legen" && !zu) { zu = true; gerade = false; zeigen(); }
   });
@@ -150,7 +152,7 @@ function nachZug(vorher, aktion) {
     if (vorher.phase === "nachschlagen" && aktion.typ === "urteil") code.urteil = aktion.gueltig ? "gilt" : "giltNicht";
     if (neu) code = { ...code, kennung: neueKennung(), nr: 0, urteil: null };
     // Weitergegeben wird erst, wenn die andere Person etwas tun kann oder die Partie zu Ende ist.
-    if ((stand.phase === "ende" && aktion.typ !== "zweifelZurueckziehen") || neu || (stand.phase === "legen" && stand.amZug !== ich)) codeMachen();
+    if ((stand.phase === "ende" && !["zweifelZurueckziehen", "annehmen"].includes(aktion.typ)) || neu || (stand.phase === "legen" && stand.amZug !== ich)) codeMachen();
   }
 }
 
@@ -171,6 +173,7 @@ function feldTippen(feld, { nah, heran }) {
 
 // Das Bänkchen bekommt dieselbe Sicht wie vom iPad. Liegt etwas verdeckt, sind die Steine gar nicht erst dabei.
 function zeigen() {
+  nachleseAufraeumen();
   if (!stand) return;
   const sitz = wer(), verdeckt = zu || codeOffen() || (weg !== "netz" && stand.phase === "nachschlagen");
   const sicht = fuerSmartphone(stand, sitz);
@@ -217,7 +220,9 @@ function ansicht({ auswahl }) {
   const seite = ansichtWaehlen(auswahl);
   $("#spiel-brett").hidden = Boolean(seite.ohneBrett);
   $("#bank-spiel").classList.toggle("ohne-brett", Boolean(seite.ohneBrett));
-  $("#steine").hidden = Boolean(seite.ohneBrett); // neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles
+  // Neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles. Am Ende liegt dort der Zettel mit dem Ergebnis.
+  $("#steine").hidden = Boolean(seite.ohneBrett || seite.papier);
+  ecke.papierZeigen($("#spiel-papier"), seite.papier ?? null, nachlesen);
   return { ...seite, lage: [kopf(), ...seite.lage] };
 }
 
@@ -291,11 +296,40 @@ function ende() {
   // Das eigene letzte Wort muss die andere Person erst sehen und anzweifeln können. Deshalb startet sie die Revanche.
   const wartet = weg !== "reihum" && stand.offen?.wer === ich;
   return {
+    papier: ecke.nachzulesen(stand),
     lage: [titel(gleich ? "Unentschieden" : ich === null ? `${name(vorn)} gewinnt` : vorn === ich ? "Gewonnen" : "Gut gespielt"),
       el("div", { klasse: "k-zuletzt" }, satz(netzSatz() ?? `${vorigesUrteil() + letzterSatz().replace(/[^.]$/, "$&.")} Übrige Steine: ${a.name} ${vorzeichen(x)}, ${b.name} ${vorzeichen(y)}.${wartet ? ` Die Revanche startet ${name(1 - ich)}.` : ""}`), zweifel ? knopf("anzweifeln", "Anzweifeln") : null)],
     neben: [knopf("start", "Zum Start"), ...weg === "code" && !wartet ? [knopf("scannen", "Code scannen")] : []],
     haupt: !wartet ? knopf("revanche", "Revanche", { klasse: "haupt" }) : weg === "code" ? knopf("scannen", "Code scannen", { klasse: "haupt" }) : null
   };
+}
+
+// ---------- Nachlese ----------
+
+let nachlese = null, wortfrage = null; // offene Nachlese, offene Frage nach dem letzten Wort
+
+async function nachlesen() {
+  if (nachlese || wortfrage) return;
+  const { zugNr } = stand, nochDa = () => stand?.phase === "ende" && stand.zugNr === zugNr;
+  if (stand.offen) {
+    wortfrage = new AbortController();
+    const ja = await ecke.wortAnnehmen(stand, { ich, fern: weg === "netz", abbruch: wortfrage.signal });
+    wortfrage = null;
+    if (!ja || !nochDa()) return;
+    if (stand.offen && !handeln({ typ: "annehmen", wer: weg === "netz" ? ich : "ipad" })) return;
+  }
+  const partie = ecke.nachzulesen(stand);
+  if (!partie) return;
+  nachlese = await ecke.nachleseOeffnen(partie, { revanche, zu() { nachlese = null; } }) ?? null;
+  if (!nochDa()) nachlese?.schliessen();
+}
+const revanche = () => handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" });
+
+// Geht die Partie weiter oder fängt eine neue an, bleibt von der alten nichts stehen.
+function nachleseAufraeumen() {
+  if (stand?.phase === "ende") return;
+  wortfrage?.abort();
+  nachlese?.schliessen();
 }
 
 // ---------- Mit Codes ----------
@@ -539,7 +573,7 @@ function tun(was) {
     aufdecken() { zu = gerade = false; zeigen(); },
     gilt: () => urteilen(true),
     giltNicht: () => urteilen(false),
-    revanche() { handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" }); },
+    revanche,
     scannen: codeScannen,
     brettStattCode() { brettStattCode = !brettStattCode; zeigen(); },
     codeFertig() { code.zeigen = null; sichern(); zeigen(); },

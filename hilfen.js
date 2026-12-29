@@ -141,6 +141,9 @@ export const dudenAdresse = wort => `https://www.duden.de/suchen/dudenonline/${e
 export const aufzaehlen = woerter => woerter.length < 2 ? woerter.join("")
   : `${woerter.slice(0, -1).join(", ")} und ${woerter.at(-1)}`;
 
+// "Adas", "Jonas’", "Fritz’"
+export const wessen = name => /[sßxz]$/i.test(name) ? `${name}’` : `${name}s`;
+
 // Fester Zufall zu einer Zahl, von -weit bis weit. So liegt derselbe Stein nach dem Neuzeichnen noch genauso schief.
 export function schief(zahl, weit = 1, salz = 0) {
   const x = Math.sin(zahl * 127.1 + salz * 311.7 + 5.3) * 43758.5453;

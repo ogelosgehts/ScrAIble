@@ -16,6 +16,7 @@ import * as eingabe from "./eingabe.js";
 import { qrBild } from "./qrbild.js";
 import { toeneSchalten } from "./ton.js";
 import { aufheben } from "./wege.js";
+import * as ecke from "./ecke.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
 const SERVER = { verbinde: "verbindet", verbunden: "verbunden", belegt: "alte Anmeldung läuft noch aus", gestoert: "nicht erreichbar" };
@@ -155,6 +156,8 @@ function sichern() {
 // Einziger Weg, auf dem sich der Spielstand ändert. Liefert { ok, fehler }.
 function handeln(aktion) {
   const ergebnis = ausfuehren(stand, aktion);
+  // Erst kommt die Siegfeier, dann knickt am Zettel die Ecke um. Ein zurückgezogener Zweifel wird nicht noch einmal gefeiert.
+  if (ergebnis.ok && ergebnis.stand.phase === "ende" && stand.phase !== "ende") feiert = aktion.typ === "zweifelZurueckziehen" ? null : {};
   if (ergebnis.ok) uebernehmen(ergebnis.stand, inszenieren(aktion, stand, ergebnis.stand));
   return ergebnis;
 }
@@ -166,6 +169,7 @@ function uebernehmen(neu, danach) {
   aufheben(stand, neu);
   const offlineGewechselt = Boolean(neu.offline) !== Boolean(stand.offline);
   if (neu.offline?.nr !== stand.offline?.nr || neu.phase !== stand.phase) codeSpaeter = codeOffen = false;
+  if (neu.phase !== "ende") { wortfrage?.abort(); nachlese?.schliessen(); }
   stand = neu;
   sichern();
   if (offlineGewechselt) verbindungStarten();
@@ -176,6 +180,7 @@ function uebernehmen(neu, danach) {
 
 // ---------- Bewegung ----------
 
+let feiert = null;        // solange der Sieg noch gefeiert wird, bleibt der Zettel, wie er ist
 let auftritt = null;      // solange ein Zug vorgezählt wird, wartet der Zettel darauf
 
 // Bereitet zu einer Aktion die passende Bewegung vor. Läuft vor dem Neuzeichnen,
@@ -240,14 +245,53 @@ function auslosen({ auslosung, spieler, amZug, offline }) {
 
 // Erst werden auf dem Zettel die übrigen Steine abgerechnet, dann kommt der Name.
 async function siegFeiern() {
-  const { zugNr } = stand;
+  const { zugNr } = stand, meine = feiert;
   await zettel.fertig();
   await new Promise(ja => setTimeout(ja, ruhig() ? 0 : 900));
   if (stand.phase !== "ende" || stand.zugNr !== zugNr || auftritt) return;
   const [a, b] = stand.spieler;
-  if (a.punkte === b.punkte) buehne.siegZeigen("Remis", "Gleich viele Punkte");
-  else buehne.siegZeigen((a.punkte > b.punkte ? a : b).name, "gewinnt");
+  if (a.punkte === b.punkte) await buehne.siegZeigen("Remis", "Gleich viele Punkte");
+  else await buehne.siegZeigen((a.punkte > b.punkte ? a : b).name, "gewinnt");
+  if (feiert !== meine) return;
+  feiert = null;
+  zeichnen();
 }
+
+// ---------- Nachlese ----------
+
+let nachlese = null, wortfrage = null; // offene Nachlese, offene Frage nach dem letzten Wort
+
+function eckeZeichnen() {
+  const partie = stand.phase === "ende" && !auftritt && !feiert && ecke.nachzulesen(stand), blatt = $("#zettel"), da = Boolean(partie);
+  if ($("#brettseite").classList.contains("nachlesen") !== da) {
+    $("#brettseite").classList.toggle("nachlesen", da);
+    $("#hinterm-zettel").replaceChildren(...da ? [ecke.lugt()] : []);
+    $(".eselsohr", blatt)?.remove();
+    if (da) blatt.append(ecke.eselsohr());
+  }
+  for (const [name, wert] of Object.entries({ role: "button", tabindex: "0" })) if (da) blatt.setAttribute(name, wert); else blatt.removeAttribute(name);
+  const reihenfolge = platzfolge();
+  blatt.setAttribute("aria-label", da ? ecke.vorlesen(reihenfolge.map(i => partie.namen[i]), reihenfolge.map(i => partie.punkte[i])) : "Punktezettel");
+}
+
+async function nachlesen() {
+  if (!$("#brettseite").classList.contains("nachlesen") || nachlese || wortfrage) return;
+  if (stand.offen) {
+    const { zugNr } = stand;
+    wortfrage = new AbortController();
+    const ja = await ecke.wortAnnehmen(stand, { abbruch: wortfrage.signal });
+    wortfrage = null;
+    if (!ja || stand.phase !== "ende" || stand.zugNr !== zugNr || (stand.offen && !vomIpad("annehmen"))) return;
+  }
+  const partie = ecke.nachzulesen(stand);
+  if (!partie) return;
+  nachlese = await ecke.nachleseOeffnen(partie, {
+    revanche: spieltAllein(stand) ? null : revanche,
+    zu() { nachlese = null; }
+  }) ?? null;
+  if (stand.phase !== "ende") nachlese?.schliessen();
+}
+const revanche = () => { kippenErlauben(); neuePartie(); };
 
 // ---------- Kippen und Stoßen ----------
 
@@ -592,6 +636,7 @@ function zeichnen() {
   spalteZeichnen(0, pruefung);
   spalteZeichnen(1, pruefung);
   ablageZeichnen();
+  eckeZeichnen();
   lobbyZeichnen();
   eingabe.zeichnen(stand, pruefung, $("#brett-rahmen").classList.contains("gedreht"));
   eingabe.codeZeichnen(stand, Boolean(stand.offline) && !auftritt && (codeOffen || (stand.offline.faellig && !codeSpaeter && stand.phase === "legen")));
@@ -609,10 +654,13 @@ function bedienungAnschliessen() {
   beiTun($("#ablage"), tun => {
     if (tun === "menue") menueOeffnen();
     if (tun === "lobby") zurLobby({ mitgehen: true });
-    if (tun === "revanche") { kippenErlauben(); neuePartie(); }
+    if (tun === "revanche") revanche();
     if (["tauschen", "passen", "anzweifeln", "zurueckziehen"].includes(tun)) amIpad(tun);
     if ((tun === "gilt" || tun === "giltNicht") && Date.now() >= urteilAb) vomIpad("urteil", { gueltig: tun === "gilt" });
   });
+
+  $("#zettel").addEventListener("click", nachlesen);
+  $("#zettel").addEventListener("keydown", e => { if (["Enter", " "].includes(e.key)) { e.preventDefault(); nachlesen(); } });
 
   $("#brett").addEventListener("click", e => {
     const feld = e.target.closest("[data-feld]")?.dataset.feld;
@@ -770,7 +818,7 @@ async function dateiLaden(datei) {
     if (wahl !== "ja") return;
   }
   buehne.abbrechen();
-  auftritt = null;
+  auftritt = feiert = null;
   beutel.loslassen(neu.beutel.length);
   stand = neu;
   codeOffen = codeSpaeter = false;

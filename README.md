@@ -76,6 +76,17 @@ Dieser Weg erscheint erst auf der Startseite, wenn der [Briefkasten eingerichtet
 
 Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das andere Handy scannt ihn. Eine Person startet mit „Zwei Handys ohne Internet“, die andere tippt auf „QR-Code scannen“. Alte Codes und Codes aus einer anderen Partie weist die App zurück. Ist der Code schon weg, steht er im Menü unter „Letzten Code zeigen“.
 
+## Nachlese
+
+Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahinter hervor. Antippen öffnet die Nachlese mit dem Otterbot. Ohne iPad liegt dafür am Ende ein kleiner Zettel mit beiden Endständen auf dem Handy. Wer nicht will, startet wie immer die Revanche.
+
+- **Kurve:** Wer lag wann vorn? Die Holzsteine führen zu bis zu sechs Zügen, die der Otter spannend fand, für beide höchstens drei. Ein Tipp auf die Kurve öffnet jeden anderen Zug.
+- **Ein Zug:** Das Brett von damals auf Karopapier. Neben den Buntstiften stehen erst nur leere Kästchen, zum Raten. Antippen, und der Stift schreibt das Wort hin. Rot bringt mehr Punkte, Blau lässt bessere Steine übrig, Grün ist dasselbe Wort an anderer Stelle, und die Muschel ist ein Wort, das dem Otter gefällt. Um einen Joker kommt ein Kringel.
+- **Nur Wörter, die man kennt:** Der Otter schlägt nichts vor, was kaum jemand kennt. Was ihr abgelehnt habt, schlägt er auch nicht vor.
+- **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt.
+
+Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassung angefangen haben, haben keine Nachlese.
+
 ## Üben
 
 „Üben“ braucht nur ein Gerät und keine Verbindung. Auf dem iPad steht es in der Lobby und nach dem Ende der Partie im Menü. Auf dem Handy steht es auf der Startseite, beim Verbinden, beim Warten und nach dem Ende der Partie.
@@ -122,15 +133,20 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, Rückmeldung und Denkanstöße, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
+| `ecke.js` | Der Weg in die Nachlese: Eselsohr am Punktezettel, kleiner Zettel fürs Handy, Frage nach dem letzten Wort |
+| `nachlese.js`, `nachlese.css` | Nachlese: auf- und zumachen, nebenan rechnen, von Seite zu Seite. Lädt erst beim Antippen |
+| `nachlesekurve.js`, `nachlesezug.js`, `nachleseteile.js` | Ihre Seiten: die Kurve und ein einzelner Zug, dazu gemeinsame Teile |
+| `otterbot.js`, `buchstaben.js` | Was der Otter sagt (reine Funktionen), seine Handschrift als Striche |
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, und welche Züge zeigt der Otter? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
 | `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
-| `entwuerfe/nachlese/` | Entwurf der Nachlese mit fertigen Bildern und Rechenvorlage, getrennt vom Spiel. Was wohin gehört, steht dort in `LIESMICH.md` |
+| `entwuerfe/nachlese/` | Entwurf der Nachlese, getrennt vom Spiel. Was wo eingebaut ist, steht dort in `LIESMICH.md` |
 | `bilder/` | Papier, Pappe und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py`. Die Hölzer sind mit einem Bildmodell erzeugt und nahtlos gemacht: `tisch` Eiche, `birke` heller Tisch, `nuss` Rahmen und Bänkchen, `stein` Ahorn |
 | `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt. Der gekritzelte Otter steht als Striche in `zettel.js` |
+| `bilder/nachlese/` | Stifte, Schraffur, Pfoten und Klebeband für die Nachlese, erzeugt mit `entwuerfe/nachlese/bilder.py` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
 
 Es gibt keinen Build-Schritt. Lokal starten: `python3 -m http.server`, dann `http://localhost:8000` öffnen.
