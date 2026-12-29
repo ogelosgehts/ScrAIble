@@ -4,9 +4,9 @@
 //   netz:   zwei Handys übers Internet, siehe post.js und briefkasten.js
 // Bänkchen, Ziehen und Tauschen kommen aus baenkchen.js. Regeln und Ablauf bleiben in partie.js.
 
-import { steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
+import { JOKER_BUCHSTABEN, steinInfo, pruefeEntwurf, istJoker } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName } from "./partie.js";
-import { $, el, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken } from "./hilfen.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -19,6 +19,7 @@ import * as ecke from "./ecke.js";
 import * as post from "./post.js";
 import * as briefkasten from "./briefkasten.js";
 import * as ton from "./ton.js";
+import { hilfeZeigen } from "./spielhilfe.js";
 
 let weg, bank, brett;
 let stand = null;         // was dieses Handy gerade zeigt, samt eigenem Entwurf
@@ -46,9 +47,10 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false } =
   weg = derWeg;
   if (location.hash !== `#${weg}`) history.replaceState(null, "", `#${weg}`); // der Schlüssel aus der Einladung bleibt nicht in der Adresse stehen
   if (!$("link[href='hand.css']")) document.head.append(el("link", { rel: "stylesheet", href: "hand.css" }));
-  bank = bankMit({ klasse: "hand", empfangen, ansicht, tun });
   brett = kleinesBrett({ tippen: feldTippen, aufZoom: nah => { $("#ganzes-brett").hidden = !nah; } });
-  $("#spiel-brett").replaceChildren(brett.bild, el("button", { id: "ganzes-brett", type: "button", hidden: true, "aria-label": "Ganzes Brett zeigen", onclick: brett.weit }, "–"));
+  bank = bankMit({ klasse: "hand", empfangen, ansicht, tun, brett: { feldAn: brett.feldAn, ueberFeld: brett.ueberFeld, zielZeigen, legen: steinLegen } });
+  $("#spiel-brett").replaceChildren(brett.bild, el("button", { id: "ganzes-brett", type: "button", hidden: true, onclick: brett.weit }, "Ganzes Brett"));
+  window.addEventListener("keydown", tasteDruecken);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && weg === "reihum" && stand && stand.phase === "legen" && !zu) { zu = true; gerade = false; zeigen(); }
   });
@@ -74,8 +76,8 @@ function sichern() {
 const zumStart = () => { location.hash = "#start"; };
 
 function namenFragen() {
-  const eins = el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, "aria-label": weg === "code" ? "Dein Name" : "Name der ersten Person", placeholder: weg === "code" ? "Du" : "Erste Person", value: lesen("name") ?? "" });
-  const zwei = el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, "aria-label": weg === "code" ? "Name der anderen Person" : "Name der zweiten Person", placeholder: weg === "code" ? "Die andere Person" : "Zweite Person", value: lesen("mitspieler") ?? "" });
+  const eins = el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, "aria-label": weg === "code" ? "Dein Name" : "Name der ersten Person", placeholder: weg === "code" ? "Dein Name" : "Name der ersten Person", value: lesen("name") ?? "" });
+  const zwei = el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", required: true, "aria-label": weg === "code" ? "Name der anderen Person" : "Name der zweiten Person", placeholder: weg === "code" ? "Name der anderen Person" : "Name der zweiten Person", value: lesen("mitspieler") ?? "" });
   const strafe = strafeSchalter();
   const form = el("form", { klasse: "stapel" }, eins, zwei, strafe, el("button", { klasse: "haupt" }, "Partie starten"));
   form.addEventListener("submit", e => {
@@ -89,9 +91,10 @@ function namenFragen() {
     beginnen(start.stand);
   });
   bank.zeigen({ typ: "blatt", otter: weg === "code" ? "paar" : "reicht", inhalt: [
-    el("h1", {}, weg === "code" ? "Zwei Handys ohne Internet" : "Ein Handy herumreichen"),
+    el("h1", {}, weg === "code" ? "Zwei Handys ohne Internet" : istKlein ? "Ein Handy herumreichen" : "Zusammen an diesem Gerät"),
     el("p", {}, weg === "code" ? "Nach jedem Zug zeigt dein Handy einen QR-Code. Das andere scannt ihn und ist dran. Starte die Partie nur auf einem der beiden Handys."
-      : "Brett und Bänkchen sind auf diesem Handy. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person tippt."),
+      : `Brett und Steine sind auf diesem ${GERAET}. Nach jedem Zug sind die Steine verdeckt, bis die nächste Person tippt.`),
+    el("p", {}, "Ob ein Wort gilt, entscheidet ihr. Wer es nicht glaubt, zweifelt es an."),
     form, el("button", { type: "button", klasse: "leise", "data-tun": "start" }, "Zurück")
   ] });
 }
@@ -168,6 +171,49 @@ function feldTippen(feld, { nah, heran }) {
   if (stand.marke || stand.entwurf.length) heran(); else brett.weit();
 }
 
+// Mit Tastatur: Feld anklicken, Wort schreiben. Die Eingabetaste legt, die Rücktaste nimmt den letzten Stein zurück.
+function tasteDruecken(e) {
+  if (!stand || !binDran() || bank.waehltAus() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open], #nachlese") || e.target.closest?.("input")) return;
+  const zeichen = e.key.length === 1 ? e.key.toUpperCase() : e.key, richtung = { ArrowRight: "waagerecht", ArrowDown: "senkrecht" }[zeichen];
+  const { marke, entwurf } = stand, setzen = neu => { stand = { ...stand, inHand: null, inHandBuchstabe: null, marke: neu }; };
+  if (zeichen === "Enter") {
+    if (e.target !== document.body && !$("#spiel-brett").contains(e.target)) return; // ein Knopf oder Stein
+    e.preventDefault();
+    if (pruefeEntwurf(stand.brett, entwurf).gueltig) handeln({ typ: "zugLegen", wer: wer() });
+  } else if (zeichen === "Backspace") {
+    if (!entwurf.length) return;
+    e.preventDefault();
+    const { feld } = entwurf.at(-1);
+    setzen({ feld, richtung: marke?.richtung ?? "waagerecht" });
+    handeln({ typ: "feldTippen", wer: "ipad", feld });
+  } else if (richtung) {
+    if (!marke) return;
+    e.preventDefault();
+    setzen({ ...marke, richtung });
+    zeigen();
+  } else if (JOKER_BUCHSTABEN.includes(zeichen)) {
+    e.preventDefault();
+    if (!marke) return fehler("Klicke zuerst auf das Feld, auf dem dein Wort anfängt.");
+    const { steine } = stand.spieler[wer()], stein = steine.find(nr => steinInfo(nr).buchstabe === zeichen) ?? steine.find(istJoker);
+    if (stein === undefined) return fehler(`${zeichen} liegt nicht auf deinem Bänkchen.`);
+    handeln({ typ: "steinWaehlen", wer: wer(), stein, buchstabe: zeichen });
+  }
+}
+
+// Ein Stein, der vom Bänkchen aufs Brett gezogen wird. Liefert das Feld, wenn er dort liegen darf.
+function zielZeigen(feld) {
+  const frei = feld && binDran() && !stand.brett[feld] && !stand.entwurf.some(e => e.feld === feld) ? feld : null;
+  brett.zielZeigen(frei);
+  return frei;
+}
+function steinLegen(stein, feld, buchstabe) {
+  if (!zielZeigen(feld)) return;
+  brett.zielZeigen(null);
+  if (stand.marke) stand = { ...stand, marke: null }; // sonst landet er dort, wo der Pfeil steht
+  if (!handeln({ typ: "steinWaehlen", wer: wer(), stein, buchstabe })) return;
+  if (handeln({ typ: "feldTippen", wer: "ipad", feld })) letzteAblage = { feld, zeit: Date.now() };
+}
+
 // ---------- Zeigen ----------
 
 // Das Bänkchen bekommt dieselbe Sicht wie vom iPad. Liegt etwas verdeckt, sind die Steine gar nicht erst dabei.
@@ -234,7 +280,7 @@ function ansichtWaehlen(auswahl) {
   const dran = name(stand.amZug), meldung = netzSatz();
 
   if (zu) return {
-    lage: [titel(gerade ? `Gib das Handy an ${dran}` : `${dran} ist dran`), satz(stand.zugNr === 1 ? auslosungsSatz() : letzterSatz())],
+    lage: [titel(gerade && istKlein ? `Gib das Handy an ${dran}` : `${dran} ist dran`), satz(stand.zugNr === 1 ? auslosungsSatz() : letzterSatz())],
     haupt: knopf("aufdecken", `Ich bin ${dran}`, { klasse: "haupt" })
   };
   if (stand.amZug !== wer()) return {
@@ -252,13 +298,13 @@ function ansichtWaehlen(auswahl) {
 
   const liegt = stand.entwurf.length > 0, pruefung = pruefeEntwurf(stand.brett, stand.entwurf), lage = [];
   const zweifel = stand.offen && stand.offen.wer !== wer();
+  lage.push(titel(stand.zugNr === 1 ? (ich === null ? `${dran} fängt an` : "Du fängst an") : ich === null ? `${dran} ist dran` : "Du bist dran"));
   if (liegt) lage.push(satz(pruefung.gueltig ? woerterText(pruefung) : pruefung.grund, pruefung.gueltig ? "vorschau" : "grund"));
   else {
-    lage.push(titel(stand.zugNr === 1 ? (ich === null ? `${dran} fängt an` : "Du fängst an") : ich === null ? `${dran} ist dran` : "Du bist dran"));
     if (meldung) lage.push(satz(meldung));
     else if (stand.zugNr > 1) lage.push(el("div", { klasse: "k-zuletzt" }, satz(vorigesUrteil() + letzterSatz()), zweifel ? knopf("anzweifeln", "Anzweifeln") : null));
-    if (!stand.inHand && !zweifel && stand.zugNr < 4) lage.push(satz(stand.marke ? "Noch ein Tipp aufs Feld dreht den Pfeil." : "Tippe auf ein Feld, dann auf deine Steine.", "hinweis"));
-    if (stand.inHand) lage.push(satz(brett.istNah() ? "Jetzt das Feld antippen." : "Tippe dorthin, wo der Stein liegen soll.", "hinweis"));
+    if (!stand.inHand && !zweifel && stand.zugNr < 4) lage.push(satz(stand.marke ? PFEIL_DREHEN : mitMaus ? "Zieh Steine aufs Brett. Oder klicke auf ein Feld und schreib dein Wort." : "Zieh Steine aufs Brett. Oder tippe auf ein Feld, dann auf die Steine.", "hinweis"));
+    if (stand.inHand) lage.push(satz(brett.istNah() ? "Jetzt das Feld antippen." : `${TIPPE} dorthin, wo der Stein liegen soll.`, "hinweis"));
   }
   return {
     lage,
@@ -394,7 +440,7 @@ function netzStarten(einladung, neu) {
   if (einladung && alt?.raum !== einladung.raum) {
     // Eine andere laufende Partie wird nicht still ersetzt.
     if (alt?.ich !== undefined && alt.ich !== null && post.aktuell(alt.fach)?.phase !== "ende") {
-      return fragen("Einladung annehmen?", "Deine laufende Partie übers Internet geht auf diesem Handy verloren.", [["ja", "Annehmen", "haupt"], ["nein", "Bei der alten bleiben"]])
+      return fragen("Einladung annehmen?", `Deine laufende Partie übers Internet geht auf diesem ${GERAET} verloren.`, [["ja", "Annehmen", "haupt"], ["nein", "Bei der alten bleiben"]])
         .then(wahl => netzOeffnen(wahl === "ja" ? { ...einladung, ich: null, fach: post.neuesFach() } : alt));
     }
     return netzOeffnen({ ...einladung, ich: null, fach: post.neuesFach() });
@@ -596,7 +642,7 @@ function urteilen(gueltig) {
 async function einladungTeilen() {
   const url = briefkasten.netzEinladung(netz);
   try {
-    if (navigator.share) await navigator.share({ title: "Wortotter", text: "Spiel mit mir Wortotter. In der App auf dem Home-Bildschirm: „Einladung einfügen“.", url });
+    if (navigator.share) await navigator.share({ title: "Wortotter", text: "Spiel mit mir Wortotter. In der App auf dem Home-Bildschirm: „Link einfügen“.", url });
     else { await navigator.clipboard.writeText(url); melden("Link kopiert"); }
   } catch (e) { if (e.name !== "AbortError") melden("Teilen hat nicht geklappt"); }
 }
@@ -607,10 +653,12 @@ async function menueZeigen() {
     ["zu", "Weiterspielen", "haupt"],
     ...weg === "code" && code.letzter && !code.zeigen ? [["code", "Letzten Code zeigen"]] : [],
     ...weg === "netz" ? [["einladen", "Einladung noch einmal teilen"]] : [],
+    ["hilfe", "So geht’s"],
     ["toene", toene ? "Töne ausschalten" : "Töne einschalten"],
     ...darfBeenden ? [["beenden", "Partie beenden"]] : [],
     ["start", "Zum Start"]
   ]);
+  if (wahl === "hilfe") hilfeZeigen();
   if (wahl === "code") tun("codeZeigen");
   if (wahl === "einladen") einladungTeilen();
   if (wahl === "toene") { schreiben("toene", !toene); zeigen(); }

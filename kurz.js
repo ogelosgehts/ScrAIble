@@ -4,7 +4,7 @@
 
 import { ZWEIER, UNGEWOHNT, GRUPPEN, FALSCHE, gilt, auskunft } from "./daten/zweier.js";
 import { JOKER_BUCHSTABEN as ABC, mischen } from "./regeln.js";
-import { el } from "./hilfen.js";
+import { el, TIPPE } from "./hilfen.js";
 import { knopf, stein, wort, wortImText, titel } from "./uebteile.js";
 import { stapel, mauerAufgabe, luecke } from "./kurzaufgaben.js";
 
@@ -12,16 +12,16 @@ const ALLE = Object.keys(ZWEIER);
 
 // ---------- Zwei Knöpfe ----------
 
-// aufgabe: { frage, stimmt, satz, ja, nein, bild(aufgeloest), woerter }
+// aufgabe: { frage, dazu: Satz darunter oder nichts, stimmt, satz, ja, nein, bild(aufgeloest), woerter }
 function jaNein(z, { melden, weiter, zahl }, aufgabe) {
-  const { frage, stimmt, satz, ja, nein, bild, woerter } = aufgabe;
+  const { frage, dazu, stimmt, satz, ja, nein, bild, woerter } = aufgabe;
   const waehlen = antwort => {
     const richtig = antwort === stimmt;
     melden(woerter, richtig);
     z.zeigen({ oben: titel(richtig ? "Stimmt" : "Falsch", satz), mitte: [bild(true)], unten: [knopf("Weiter", weiter, { klasse: "haupt" })] });
   };
   z.zeigen({
-    oben: titel(frage, zahl()),
+    oben: titel(frage, [dazu, zahl()].filter(Boolean).join(" ")),
     mitte: [bild(false)],
     unten: [el("div", { klasse: "u-zwei" }, knopf(nein, () => waehlen(false), { klasse: "haupt" }), knopf(ja, () => waehlen(true), { klasse: "haupt" }))]
   });
@@ -42,7 +42,7 @@ const drehbare = stapel(ALLE.filter(w => w[0] !== w[1]));
 export function umgedreht(z, mehr) {
   const w = drehbare(), d = w[1] + w[0];
   jaNein(z, mehr, {
-    frage: `${w} gilt. Umgedreht auch?`, ja: "Geht auch", nein: "Geht nicht",
+    frage: `${w} gibt es. Umgedreht auch?`, ja: "Gibt’s auch", nein: "Gibt’s nicht",
     stimmt: gilt(d), satz: auskunft(d), woerter: [d],
     bild: auf => el("div", { klasse: "u-dreh" }, wort(w), el("span", { "aria-hidden": "true" }, "↻"),
       el("div", { klasse: auf && !gilt(d) ? "u-ungueltig" : "" }, wort(d, "u-gross")))
@@ -55,8 +55,8 @@ export function mauer(z, mehr) {
   const { oben, unten, ab, paare, stimmt, ungueltig } = mauerAufgabe(), breit = Math.max(oben.length, ab + unten.length);
   const reihe = (w, von) => Array.from({ length: breit }, (_, i) => w[i - von] ? stein(w[i - von]) : el("span", { klasse: "u-frei" }));
   jaNein(z, mehr, {
-    frage: "Darf das so liegen?", ja: "Passt", nein: "Passt nicht",
-    stimmt, satz: stimmt ? `${paare.join(", ")}: alles gültig. Tippe eins an, dann steht da, was es heißt.` : auskunft(ungueltig),
+    frage: "Darf das so liegen?", dazu: "Auch von oben nach unten müssen Wörter stehen.", ja: "Passt", nein: "Passt nicht",
+    stimmt, satz: stimmt ? `${paare.join(", ")}: alles gültig. ${TIPPE} auf eins, dann steht da, was es heißt.` : auskunft(ungueltig),
     woerter: stimmt ? paare.filter(p => UNGEWOHNT.includes(p)) : [],
     bild: auf => el("div", { klasse: "u-mauer", style: `--anzahl:${breit}` }, ...reihe(oben, 0), ...reihe(unten, ab),
       ...Array.from({ length: breit }, (_, i) => {
@@ -96,7 +96,7 @@ export function wasGeht(z, { melden, weiter }) {
     });
   };
   z.zeigen({
-    oben: titel(`Was geht mit ${b} ${vorn ? "vorn" : "hinten"}?`, "Tippe alle an, die passen."),
+    oben: titel(`Was geht mit ${b} ${vorn ? "vorn" : "hinten"}?`, `${TIPPE} auf alle, die passen.`),
     mitte: [el("div", { klasse: "wort u-gross", style: "--anzahl:2" }, ...(vorn ? [stein(b), leer] : [leer, stein(b)]))],
     unten: [el("div", { klasse: "u-tasten" }, ...ABC.filter(c => richtig.includes(c) || andere.includes(c)).map(taste)), knopf("Prüfen", pruefen, { klasse: "haupt" })]
   });
@@ -112,7 +112,7 @@ export function wasFehlt(z, { melden, weiter }) {
   const bild = auf => el("div", { klasse: "u-kette" }, ...kette.map(w =>
     w === fehlt && !auf ? el("span", { klasse: "u-luecke" }, "?") : gilt(w) ? wort(w, w === fehlt ? "u-neu" : "") : el("span", { klasse: "u-lang" }, w)));
   z.zeigen({
-    oben: titel(gruppe.name, "Was fehlt?"),
+    oben: titel("Welches Wort fehlt?", gruppe.name),
     mitte: [bild(false)],
     unten: [el("div", { klasse: "u-zwei" }, ...antworten.map(w => knopf(w, () => {
       melden([fehlt], w === fehlt);
@@ -126,7 +126,7 @@ export function wasFehlt(z, { melden, weiter }) {
 }
 
 export const ARTEN = {
-  gibts: ["Gibt’s das?", "Echte Zweier gegen welche, die nur so aussehen", gibts],
+  gibts: ["Gibt’s das?", "Echte Wörter und welche, die nur so aussehen", gibts],
   mauer: ["Darf das so liegen?", "Zwei Wörter untereinander: Gelten alle Paare?", mauer],
   wasgeht: ["Was geht mit …?", "Ein Buchstabe, zwölf Partner", wasGeht],
   umgedreht: ["Umgedreht auch?", "UZ und ZU gelten beide, NU und UN nicht", umgedreht],

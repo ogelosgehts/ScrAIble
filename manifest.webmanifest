@@ -1,7 +1,7 @@
 {
   "name": "Wortotter",
   "short_name": "Wortotter",
-  "description": "Wortlegespiel für zwei, mit oder ohne iPad",
+  "description": "Ein Wortlegespiel: allein knobeln oder zu zweit spielen",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

@@ -1532,7 +1532,7 @@ test("Rückmeldung", "die Lösung ist gefunden, der teuerste Zug nicht das Ende"
 }));
 test("Rückmeldung", "HÖRBAR: Punkte, Platz und Nähe", () => {
   const m = AUFGABEN[33], hoerbar = alleZuege(m).find(z => z.punkte === 36 && pruefen(m, z.gelegt).woerter[0].wort === "HÖRBAR").gelegt;
-  gleich(melde(m, hoerbar, platzUnter(alleZuege(m), 36)), { art: "vielMehr", gut: false, kopf: "Da liegt viel mehr", satz: `HÖRBAR: 36 Punkte, Platz 5. ${STELLE_STIMMT}` });
+  gleich(melde(m, hoerbar, platzUnter(alleZuege(m), 36)), { art: "vielMehr", gut: false, kopf: "Da liegt viel mehr", satz: `HÖRBAR: 36 Punkte. 4 Züge bringen mehr. ${STELLE_STIMMT}` });
 });
 test("Rückmeldung", "sagt, wie nah man ist, und verrät das Lösungswort nie", () => {
   let woerter = 0, stellen = 0;
@@ -1651,9 +1651,9 @@ test("Zug des Tages", "vor einer Woche: über Jahreswechsel, Zeitumstellung und 
 });
 test("Zug des Tages", "der geteilte Text", () => {
   const tag = new Date(2026, 10, 24);
-  gleich(teilText(34, tag, [36, 92]), "Zug 34 vom 24. November: erst 36, dann 92 Punkte");
-  gleich(teilText(34, tag, [92]), "Zug 34 vom 24. November: 92 Punkte");
-  gleich(teilText(12, null, [1]), "Zug 12: 1 Punkt");
+  gleich(teilText(34, tag, [36, 92]), "Rätsel 34 vom 24. November: erst 36, dann 92 Punkte");
+  gleich(teilText(34, tag, [92]), "Rätsel 34 vom 24. November: 92 Punkte");
+  gleich(teilText(12, null, [1]), "Rätsel 12: 1 Punkt");
 });
 
 // ---------- Offline-Start ----------

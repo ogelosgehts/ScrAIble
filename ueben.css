@@ -16,8 +16,8 @@
 .u-begruessung { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: -20px; }
 .u-begruessung h1 { align-self: center; font-size: 34px; }
 .u-begruessung .otter { width: 104px; margin-right: 12px; }
-.u-tuer { min-height: 96px; padding: 16px 20px; border-radius: 16px; text-align: left; }
-.u-tuer b { font-size: 26px; }
+.u-tuer { min-height: 88px; padding: 14px 20px; border-radius: 16px; text-align: left; }
+.u-tuer b { font-size: 24px; }
 .u-tuer small { margin-top: 6px; font-size: 16px; font-weight: 500; }
 
 /* ---------- Kopfzeile und Zonen ---------- */
@@ -28,7 +28,7 @@
 .u-zonen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 8px max(12px, env(safe-area-inset-bottom)); }
 .u-oben { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 80px; padding: 0 8px; text-align: center; }
 .u-oben h1 { font-size: 25px; }
-.u-oben p { max-width: 42ch; font-size: 16px; line-height: 1.3; }
+.u-oben p { max-width: 46ch; font-size: 16px; line-height: 1.3; }
 .u-oben .u-rechnung { font-weight: 700; }
 .u-mitte { container-type: size; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto; text-align: center; }
 .u-unten { position: relative; flex: none; display: grid; align-content: end; gap: 10px; }
@@ -72,6 +72,9 @@
 .u-bank, .u-platz { touch-action: none; }
 .in-bewegung .u-platz:not(.gezogen) { transition: transform .14s ease-out; }
 .u-platz.gezogen { position: relative; z-index: 2; }
+.u-unten:has(.in-bewegung) { z-index: 5; } /* über dem Brett, dorthin lässt er sich ziehen */
+.u-platz.gewaehlt .stein { translate: 0 -8px; --schatten: 0 0 0 3px var(--glut), 0 12px 14px rgb(20 10 2 / .45); }
+.u-platz .stein { transition: translate .14s ease-out; }
 .u-platz.gezogen .stein { scale: 1.07; --schatten: 0 16px 22px rgb(20 10 2 / .5); }
 
 /* Unter der Lösung erst die Frage, nach „Warum?“ die Begründung. Der Platz ist von Anfang an da. */

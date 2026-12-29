@@ -36,7 +36,11 @@ export function schreiben(name, wert) {
 export const istIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
   || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const istApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+export const mitMaus = matchMedia("(hover: hover) and (pointer: fine)").matches; // Computer, meistens mit Tastatur
+export const TIPPE = mitMaus ? "Klicke" : "Tippe"; // am Computer heißt Tippen Schreiben
+export const PFEIL_DREHEN = `${TIPPE} noch mal aufs Feld, dann dreht sich der Pfeil.`;
 export const istKlein = Math.min(screen.width, screen.height) < 600;
+export const GERAET = istKlein ? "Handy" : "Gerät";
 
 const wenigerBewegung = matchMedia("(prefers-reduced-motion: reduce)");
 export const ruhig = () => wenigerBewegung.matches;

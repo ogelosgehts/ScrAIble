@@ -22,6 +22,7 @@ import * as ton from "./ton.js";
 
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const SCHUETTELN_AB = 9;    // m/s², das Handy ist in der Hand und immer ein wenig in Bewegung
+const UEBER_DEM_FINGER = 34; // so viele Pixel höher schwebt der Stein über dem Brett, sonst verdeckt ihn der Finger
 const HINWEIS_NACH = 10000;
 
 let antrieb = null;         // null: Das iPad hält die Partie
@@ -47,6 +48,7 @@ export function bankStarten(ziel) {
 }
 
 // antrieb: { klasse, empfangen(nachricht), ansicht({ auswahl, tisch }) → { lage, neben, haupt }, tun(name) → true, wenn erledigt }
+// brett: { feldAn, ueberFeld (siehe kleinbrett.js), zielZeigen(feld) → feld, wenn es frei ist, legen(stein, feld, buchstabe) }, wenn Steine vom Bänkchen direkt aufs Brett gezogen werden können
 // Die Antwort zeigt Nachrichten so an, als kämen sie vom iPad.
 export function bankMit(neuer) {
   antrieb = neuer;
@@ -55,7 +57,7 @@ export function bankMit(neuer) {
   $("#bank").hidden = false;
   $("#bank").classList.add(antrieb.klasse);
   anschliessen();
-  return { zeigen: empfangen, zeichnen };
+  return { zeigen: empfangen, zeichnen, waehltAus: () => Boolean(auswahl) }; // waehltAus: Gerade werden Steine zum Tauschen angetippt
 }
 
 const geraet = () => {
@@ -258,7 +260,7 @@ function zeichnen() {
     $("#warten-titel").textContent = `Hallo ${stand.name}`;
     $("#warten-text").textContent = stand.andere?.verbunden
       ? `${stand.andere.name} ist auch da. Startet die Partie auf dem iPad.`
-      : `${stand.andere ? `Jetzt fehlt noch ${stand.andere.name}.` : "Jetzt fehlt noch das zweite Handy."} Oder tippe auf dem iPad auf „Allein spielen“.`;
+      : `${stand.andere ? `Jetzt fehlt noch ${stand.andere.name}.` : "Jetzt fehlt noch das zweite Handy."} Oder tippe auf dem iPad auf „Allein mit Handy“.`;
   }
   if (sicht === "spiel" && stand) spielZeichnen(lange);
 }
@@ -735,7 +737,9 @@ function hochschieben(nr) {
 }
 
 let jokerAb = 0;
-function jokerFragen(nr) {
+let jokerZiel = null; // das Feld, wenn der Joker schon dorthin gezogen wurde
+function jokerFragen(nr, ziel = null) {
+  jokerZiel = ziel;
   $("#joker").dataset.stein = nr;
   $("#joker").showModal();
   jokerAb = performance.now() + 300;
@@ -773,7 +777,7 @@ function reiheAnschliessen() {
     const platz = e.target.closest(".platz");
     if (!platz || ziehen || e.button > 0) return;
     const von = mulden.indexOf(platz.parentElement);
-    ziehen = { platz, von, nach: von, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: mulden.map(mitte), laeuft: false, letztesX: e.clientX, ruhe: null };
+    ziehen = { platz, von, nach: von, ziel: null, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: mulden.map(mitte), laeuft: false, letztesX: e.clientX, ruhe: null };
     try { steine.setPointerCapture(e.pointerId); } catch { /* Zeiger schon wieder weg */ }
   });
   steine.addEventListener("pointermove", e => {
@@ -786,6 +790,16 @@ function reiheAnschliessen() {
       ticken();
       steine.classList.add("in-bewegung");
       platz.classList.add("gezogen");
+    }
+    if (antrieb?.brett && stand.phase === "legen" && stand.duBistDran && !auswahl && !verdeckt.has(Number(platz.dataset.stein))) {
+      const hoeher = e.pointerType === "mouse" ? 0 : UEBER_DEM_FINGER, feld = antrieb.brett.feldAn(e.clientX, e.clientY - hoeher);
+      ziehen.ziel = antrieb.brett.zielZeigen(feld);
+      if (feld) {
+        platz.style.transform = antrieb.brett.ueberFeld(ziehen.ziel, { x: e.clientX, y: e.clientY - hoeher }, orte[von], platz.offsetWidth);
+        ziehen.nach = von;
+        for (const m of mulden) { m.classList.remove("ziel"); if (m.firstElementChild && m.firstElementChild !== platz) m.firstElementChild.style.transform = ""; }
+        return;
+      }
     }
     // Quer auf dem Handy ist kein Platz für den Tisch, dann gibt es nur das Bänkchen.
     const unten = orte[0].y, oben = $("#tisch").offsetParent ? orte[BAENKCHEN].y : unten;
@@ -812,13 +826,18 @@ function reiheAnschliessen() {
   });
   const loslassen = e => {
     if (!ziehen || e.pointerId !== ziehen.zeiger) return;
-    const { platz, von, nach, laeuft } = ziehen, nr = Number(platz.dataset.stein), vorher = lagen();
+    const { platz, von, nach, ziel, laeuft } = ziehen, nr = Number(platz.dataset.stein), vorher = lagen();
     clearTimeout(ziehen.ruhe);
     ziehen = null;
     platz.style.removeProperty("--schwung");
     steine.classList.remove("in-bewegung");
     platz.classList.remove("gezogen");
     for (const m of mulden) { m.classList.remove("ziel"); if (m.firstElementChild) m.firstElementChild.style.transform = ""; }
+    antrieb?.brett?.zielZeigen(null);
+    if (laeuft && ziel && e.type === "pointerup" && plaetze[von] === nr) {
+      if (stand.steine.find(s => s.stein === nr)?.buchstabe === "_") jokerFragen(nr, ziel); else antrieb.brett.legen(nr, ziel);
+      return zeichnen();
+    }
     // Zwischenzeitlich kann ein neuer Stand gekommen sein, dann bleibt alles, wie es ist.
     const umgelegt = laeuft && e.type === "pointerup" && nach !== von && plaetze[von] === nr;
     if (umgelegt) neuOrdnen(umlegen(plaetze, von, nach));
@@ -885,7 +904,7 @@ function anschliessen() {
     if (tun === "anzweifeln" && strafe) {
       const woerter = z.woerter.map(w => w.wort), eins = woerter.length === 1;
       const wahl = await fragen(eins ? `${woerter[0]} anzweifeln?` : "Wörter anzweifeln?",
-        eins ? `Gilt es doch, verlierst du ${strafe} Punkte.` : `${aufzaehlen(woerter)}. Gelten alle, verlierst du ${strafe} Punkte.`,
+        eins ? `Dann schlagt ihr zusammen nach. Gilt es doch, verlierst du ${strafe} Punkte.` : `${aufzaehlen(woerter)}. Dann schlagt ihr zusammen nach. Gelten alle, verlierst du ${strafe} Punkte.`,
         [["ja", "Anzweifeln", "haupt"], ["nein", "Abbrechen"]]);
       if (wahl !== "ja" || stand?.zugNr !== zug || !stand.anzweifelbar) return;
     }
@@ -895,7 +914,8 @@ function anschliessen() {
   $("#joker-buchstaben").append(...JOKER_BUCHSTABEN.map(b => el("button", { type: "button", "data-tun": b }, b)));
   beiTun($("#joker-buchstaben"), buchstabe => {
     $("#joker").close();
-    senden("steinWaehlen", { stein: Number($("#joker").dataset.stein), buchstabe });
+    const nr = Number($("#joker").dataset.stein);
+    if (jokerZiel) antrieb.brett.legen(nr, jokerZiel, buchstabe); else senden("steinWaehlen", { stein: nr, buchstabe });
   });
   // Die Auswahl geht beim Loslassen auf. Der Klick desselben Tipps darf nicht schon einen Knopf darin treffen.
   $("#joker").addEventListener("click", e => { if (e.detail && performance.now() < jokerAb) { e.stopPropagation(); e.preventDefault(); } }, true);

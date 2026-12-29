@@ -23,7 +23,7 @@ export function zugVorEinerWoche(datum, staffel = STAFFEL) {
 
 // Verrät keine Wörter. tag: Datum, wenn es der Zug des Tages war, sonst null. punkte: erster und letzter Versuch, oder nur einer
 export const teilText = (nr, tag, punkte) =>
-  `Zug ${nr}${tag ? ` vom ${tag.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}` : ""}: ${punkte.length > 1 ? `erst ${punkte[0]}, dann ` : ""}${punkteText(punkte.at(-1))}`;
+  `Rätsel ${nr}${tag ? ` vom ${tag.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}` : ""}: ${punkte.length > 1 ? `erst ${punkte[0]}, dann ` : ""}${punkteText(punkte.at(-1))}`;
 
 // ---------- Stand als Text ----------
 

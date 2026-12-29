@@ -40,6 +40,9 @@ const SPERRE_MS = 350;
 export function zonenBauen() {
   const oben = el("div", { klasse: "u-oben", "aria-live": "polite" }), mitte = el("div", { klasse: "u-mitte" }), unten = el("div", { klasse: "u-unten" });
   let gewechselt = 0, lauf = 0, zettel = null;
+  // Der Zettel geht auch mit Esc und mit einem Tipp daneben wieder weg.
+  const daneben = e => { if (e.type === "keydown" ? e.key === "Escape" : !zettel.bild.contains(e.target)) zuklappen(); };
+  const lauschen = an => { for (const art of ["pointerdown", "keydown"]) document[an ? "addEventListener" : "removeEventListener"](art, daneben); };
   // Wer zweimal schnell tippt, soll nicht gleich die nächste Aufgabe wegtippen. Steine sind davon ausgenommen.
   unten.addEventListener("click", e => {
     if (e.timeStamp - gewechselt >= SPERRE_MS || e.target.closest(".u-bank")) return;
@@ -53,10 +56,12 @@ export function zonenBauen() {
     const bild = el("div", { klasse: "u-zettel", role: "status" }, ...woerter.map(eintrag), knopf("×", zuklappen, { klasse: "u-zu", "aria-label": "Zettel schließen" }));
     zettel = { bild, danach };
     unten.append(bild);
+    lauschen(true);
   }
   function zuklappen() {
     const alt = zettel;
     zettel = null;
+    lauschen(false);
     alt?.bild.remove();
     alt?.danach();
   }

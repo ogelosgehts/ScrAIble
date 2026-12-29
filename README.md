@@ -1,6 +1,6 @@
 # Wortotter
 
-Wortlegespiel für zwei, notfalls auch für eine Person. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
+Wortlegespiel: allein Rätsel lösen oder zu zweit spielen. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
 
 ## Welcher Weg wann?
 
@@ -10,7 +10,7 @@ Wortlegespiel für zwei, notfalls auch für eine Person. Am schönsten am selben
 | **zusammen, nur Handys** | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [zwei Handys mit Codes](#zwei-handys-ohne-internet) |
 | **getrennt** | [Jeder am eigenen Handy](#jeder-am-eigenen-handy-übers-internet) | geht nicht |
 
-Alle Wege stehen auf der Startseite vom Handy. Ohne Internet am iPad geht es in dessen Lobby los. Die Regeln sind überall gleich, jede Partie merkt sich das Gerät. Auf dem Handy steht sie dann unter „Weiterspielen“.
+Alle Wege stehen auf der Startseite, auch am iPad und am Computer. Dort heißt der erste „Dieser Bildschirm als Brett“, und ohne Internet geht es in der Lobby los. Ganz oben steht das Rätsel des Tages, dafür braucht es niemanden sonst. Die Regeln sind überall gleich, jede Partie merkt sich das Gerät. Auf dem Handy steht sie dann unter „Weiterspielen“.
 
 **Ohne Internet braucht es etwas Vorbereitung:** Öffnet Wortotter vorher auf jedem Gerät einmal mit Internet, und zwar dort, wo ihr später spielt. Die App vom Home-Bildschirm und Safari teilen sich keinen Speicher. Steht unten auf der Startseite „Bereit für unterwegs“ (auf dem iPad im Menü), liegt alles im Gerät. Danach startet Wortotter auch im Flugmodus.
 
@@ -18,7 +18,7 @@ Alle Wege stehen auf der Startseite vom Handy. Ohne Internet am iPad geht es in 
 
 ## iPad und zwei Handys
 
-1. Die Seite auf dem iPad öffnen. Es zeigt einen QR-Code.
+1. Die Seite auf dem iPad öffnen und „Dieser Bildschirm als Brett“ antippen. Es zeigt einen QR-Code. War das iPad schon einmal das Brett, öffnet es sich gleich so.
 2. Beide Handys scannen den Code und geben einen Namen ein. Alle drei Geräte brauchen dasselbe WLAN.
 3. Auf dem iPad „Partie starten“ antippen.
 
@@ -41,7 +41,7 @@ Alle Wege stehen auf der Startseite vom Handy. Ohne Internet am iPad geht es in 
 
 **Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und zu zweit halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
 
-**Allein spielen:** Ist niemand da, reicht ein Handy. Auf dem iPad „Allein spielen“ antippen und das Handy verbinden, in beliebiger Reihenfolge. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die Lobby, und das Handy bleibt verbunden.
+**Allein spielen:** Ist niemand da, reicht ein Handy. Auf dem iPad „Allein mit Handy“ antippen und das Handy verbinden, in beliebiger Reihenfolge. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. „Partie beenden“ führt allein direkt zurück in die Lobby, und das Handy bleibt verbunden.
 
 ## iPad ohne Internet
 
@@ -58,11 +58,11 @@ Das iPad ist das Brett, die Handys halten die Steine. Verbunden sind sie nicht, 
 
 ## Ein Handy herumreichen
 
-Brett und Bänkchen sind auf demselben Handy. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil. Das Brett geht beim Legen näher heran, das runde Minus zeigt wieder alles.
+Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Zusammen an diesem Gerät“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil. Das Brett geht beim Legen näher heran, „Ganzes Brett“ zeigt wieder alles.
 
 ## Jeder am eigenen Handy, übers Internet
 
-Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie und schickt den Link. Die andere kopiert ihn und tippt in der App auf „Einladung einfügen“, oder sie scannt den Code.
+Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie und schickt den Link. Die andere kopiert ihn und tippt in der App auf „Link einfügen“, oder sie scannt den Code.
 
 - **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
 - Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
@@ -93,21 +93,21 @@ Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassu
 
 ## Üben
 
-„Üben“ braucht nur ein Gerät und keine Verbindung. Auf dem iPad steht es in der Lobby und nach dem Ende der Partie im Menü. Auf dem Handy steht es auf der Startseite, beim Verbinden, beim Warten und nach dem Ende der Partie.
+„Üben“ braucht nur ein Gerät und keine Verbindung. Es steht auf der Startseite, auf dem iPad auch in der Lobby und nach dem Ende der Partie im Menü, auf dem Handy auch beim Verbinden, beim Warten und nach dem Ende der Partie.
 
-**Züge:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was legst du?“. Feld antippen (erneut: Pfeil dreht), dann die Steine. Oft ist der teuerste Zug nicht der beste.
+**Rätsel:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was ist der beste Zug?“. Steine aufs Brett ziehen, oder Feld antippen (erneut: Pfeil dreht), dann die Steine. Erst den Stein und dann das Feld geht auch. Am Computer lässt sich das Wort nach einem Klick aufs Feld einfach schreiben. „Hilfe“ erklärt Regeln und bunte Felder. Im Code heißen die Rätsel „Züge“. Oft ist der teuerste Zug nicht der beste.
 
-1. **Legen:** Ist es nicht der beste Zug, stehen erst nur Punkte, Platz und manchmal ein Hinweis da, wie nah er liegt. Die Steine bleiben liegen. „Weiter suchen“ geht, so oft man will, „Auflösen“ steht immer daneben. Fast genauso gut gilt auch als gelöst.
-2. **Tipps:** erst die Punkte, dann ein Denkanstoß, dann die Gegend, dann „Auflösen“.
+1. **Prüfen:** Ist es nicht der beste Zug, stehen erst nur Punkte, Platz und manchmal ein Hinweis da, wie nah er liegt. Die Steine bleiben liegen. „Weiter suchen“ geht, so oft man will, „Lösung zeigen“ steht immer daneben. Fast genauso gut gilt auch als gelöst.
+2. **Tipps:** erst die Punkte, dann ein Denkanstoß, dann die Gegend, dann „Lösung zeigen“.
 3. **Auflösung:** Der eigene Zug, die Lösung und oft auch der teuerste Zug stehen nebeneinander, dazu eine Frage. „Warum?“ zeigt Thema und Begründung. Wer die Lösung gesehen hat und denselben Zug gleich noch einmal legt, löst ihn damit nicht mehr.
 
-Der „Zug des Tages“ ist für alle derselbe und lässt sich teilen, ohne die Lösung zu verraten. Danach gibt es den „Zug von vor einer Woche“, auch der ist für alle gleich.
+Das „Rätsel des Tages“ ist für alle dasselbe und lässt sich teilen, ohne die Lösung zu verraten. Danach gibt es das „Rätsel von vor einer Woche“, auch das ist für alle gleich.
 
 **Kurze Wörter:** Alle 78 gültigen Wörter aus zwei Buchstaben, in fünf Übungen und als Tafel. Was zuletzt falsch war, kommt zuerst wieder dran.
 
 **Nachschlagen:** Beim Üben auf ein liegendes Wort tippen, dann steht auf einem Zettel, was es heißt, mit einem Link in den Duden. Unterstrichene Wörter im Text gehen genauso. Die Bedeutungen liegen im Gerät, nur der Duden braucht Internet.
 
-**Stand mitnehmen:** Der Fortschritt liegt nur auf dem Gerät. Als kurzer Text lässt er sich auf ein anderes übertragen, auch von Safari in die App auf dem Home-Bildschirm.
+**Fortschritt übertragen:** Der Fortschritt liegt nur auf dem Gerät. Als kurzer Text lässt er sich auf ein anderes übertragen, auch von Safari in die App auf dem Home-Bildschirm.
 
 Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbst. Läuft auf dem Handy gerade eine Partie, fragt die App vor dem Üben nach.
 
@@ -130,7 +130,9 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
-| `baenkchen.js`, `start.js` | Handy: Bänkchen, Startseite |
+| `baenkchen.js` | Handy: Bänkchen |
+| `start.js` | Startseite, für alle Geräte |
+| `spielhilfe.js` | „So geht’s“: Steine legen, Regeln, bunte Felder |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`), Tafel, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `uebteile.js` | Oberfläche für einen Turnierzug und für die fünf Übungen, gemeinsame Teile |

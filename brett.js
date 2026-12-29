@@ -15,9 +15,10 @@ import * as zettel from "./zettel.js";
 import * as eingabe from "./eingabe.js";
 import { qrBild } from "./qrbild.js";
 import { toeneSchalten } from "./ton.js";
-import { aufheben, letztePartie } from "./wege.js";
+import { aufheben, letztePartie, zuletztMerken } from "./wege.js";
 import { nachleseFuerHandy } from "./verlauf.js";
 import * as ecke from "./ecke.js";
+import { hilfeZeigen } from "./spielhilfe.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
 const SERVER = { verbinde: "verbindet", verbunden: "verbunden", belegt: "alte Anmeldung läuft noch aus", gestoert: "nicht erreichbar" };
@@ -149,6 +150,7 @@ function neuerRaum() {
 // ---------- Spielstand ändern ----------
 
 function sichern() {
+  if (stand.phase !== "lobby") zuletztMerken("brett"); // ab der ersten Partie öffnet sich hier immer das Brett
   const ok = schreiben("partie", stand);
   if (!ok && gespeichert) melden("Die Partie wird hier nicht gespeichert. Sichere sie über das Menü.", 8000);
   gespeichert = ok;
@@ -590,7 +592,7 @@ function lobbyHinweis(da) {
   if (da.length === 2) return "Ihr seid beide da. Es kann losgehen.";
   if (da.length === 1) return `${name(da[0])} ist da. ${stand.spieler.length === 2 ? `${name(1 - da[0])} fehlt noch.` : "Jetzt fehlt noch ein Handy."}`;
   if (stand.spieler.length) return "Entsperrt eure Handys oder scannt den Code.";
-  return vermittlerStatus === "verbunden" ? "Scannt den Code mit euren Handys." : "Einen Moment …";
+  return vermittlerStatus === "verbunden" ? "Das hier wird euer Brett. Scannt den Code mit euren Handys, dort liegen dann die Steine." : "Einen Moment …";
 }
 
 function platzZeichnen(i) {
@@ -610,7 +612,7 @@ function lobbyKnoepfe(da) {
     spieltAllein(stand) || stand.phase === "ende" ? knopf("andere", "Neue Partie mit anderen", "breit") : null];
   const ohneNetz = vermittlerStatus === "gestoert" && !da.length;
   return [ohneNetz ? knopf("offline", "Ohne Internet spielen", "haupt") : el("button", { "data-tun": "starten", klasse: "haupt", type: "button", disabled: !beide }, "Partie starten"),
-    beide || ohneNetz ? luft() : knopf("allein", alleinWartet ? "Doch zu zweit" : "Allein spielen"),
+    beide || ohneNetz ? luft() : knopf("allein", alleinWartet ? "Doch zu zweit" : "Allein mit Handy"),
     knopf("ueben", "Üben"),
     beide || ohneNetz ? luft() : knopf("offline", "Ohne Internet")];
 }
@@ -621,6 +623,7 @@ function lobbyZeichnen() {
   if ($("#lobby").hidden) return;
   $("#lobby-schriftzug").hidden = !lobby;
   $("#lobby-titel").hidden = lobby;
+  $("#lobby-start").style.visibility = lobby ? "" : "hidden"; // mitten in der Partie führt der große Knopf zurück zum Brett
   $("#lobby-hinweis").textContent = lobbyHinweis(da);
   // Die Plätze stehen hier so nebeneinander wie später die Namen auf dem Zettel.
   einsetzen($("#lobby-plaetze"), ...platzfolge().map(platzZeichnen));
@@ -657,6 +660,7 @@ function zeichnen() {
   eingabe.codeZeichnen(stand, Boolean(stand.offline) && !auftritt && (codeOffen || (stand.offline.faellig && !codeSpaeter && stand.phase === "legen")));
   $("#m-qr").textContent = stand.offline ? "Code zeigen" : "Handy verbinden";
   $("#m-qr").hidden = $("#m-neu").hidden = $("#m-sichern").hidden = lobby;
+  $("#m-link").hidden = Boolean(stand.offline);
   $("#m-beenden").hidden = stand.phase !== "legen";
   $("#m-nachlese").hidden = stand.phase === "ende" || !letztePartie(); // am Ende führt die Ecke am Zettel dorthin
   $("#m-ueben").hidden = stand.phase !== "ende"; // mitten in der Partie wäre es ein Spickzettel, und die Handys verlören das iPad
@@ -714,7 +718,9 @@ function bedienungAnschliessen() {
   });
   $("#m-nachlese").onclick = () => { menue.close(); ecke.nachleseOeffnen(letztePartie(), { zurueck: "Zum Brett" }); };
   $("#m-ueben").onclick = () => { menue.close(); location.hash = "#ueben"; };
-  $("#lobby-teilen").onclick = linkTeilen;
+  $("#lobby-start").onclick = $("#m-start").onclick = () => { location.hash = "#start"; };
+  $("#m-link").onclick = () => { menue.close(); linkTeilen(); };
+  $("#m-hilfe").onclick = () => { menue.close(); hilfeZeigen(); };
   beiTun($("#lobby-plaetze"), i => vomIpad("platzFreigeben", { person: Number(i) }));
 
   $("#m-qr").onclick = () => { menue.close(); if (stand.offline) codeOffen = true; else qrOffen = true; zeichnen(); };

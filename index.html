@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Wortotter</title>
-<meta name="description" content="Wortlegespiel für zwei, mit oder ohne iPad.">
+<meta name="description" content="Ein Wortlegespiel: allein knobeln oder zu zweit spielen, ohne Anmeldung.">
 <meta name="theme-color" content="#2C241B">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,32 +21,46 @@
 </head>
 <body>
 
-<!-- ==================== Start auf dem Handy ==================== -->
+<!-- ==================== Start ==================== -->
 <main id="start" class="blatt" hidden>
-  <h1 class="schriftzug"></h1>
-  <div id="start-weiter" class="stapel" hidden></div>
-  <section id="start-nachlese" class="stapel" hidden></section>
-  <section class="stapel">
-    <h2>Mitspielen</h2>
-    <button id="start-scannen" class="haupt weg"><b>QR-Code scannen</b><small>Steht auf dem iPad oder dem anderen Handy</small></button>
-    <button id="start-link" class="leise">Einladung einfügen</button>
-  </section>
-  <section class="stapel">
-    <h2>Neue Partie ohne iPad</h2>
-    <button id="start-reihum" class="weg"><b>Ein Handy herumreichen</b><small>Zusammen am Tisch, geht ohne Internet</small></button>
-    <button id="start-netz" class="weg"><b>Jeder am eigenen Handy</b><small>Übers Internet, auch an verschiedenen Orten</small></button>
-    <button id="start-code" class="weg"><b>Zwei Handys ohne Internet</b><small>Nach jedem Zug scannt ihr einen Code</small></button>
-  </section>
-  <section class="stapel">
-    <h2>Allein</h2>
-    <button id="start-ueben" class="weg"><b>Üben</b><small>Turnierzüge und kurze Wörter</small></button>
-  </section>
-  <section id="start-installieren" class="hinweis" hidden>
-    <h2>Als App nutzen</h2>
-    <p>In Safari <b>Teilen</b> antippen, dann <b>Zum Home-Bildschirm</b>. Danach in der App neu scannen.</p>
-  </section>
-  <p class="unterwegs hinweis" role="status"></p>
-  <button id="start-brett" class="leise">Dieses Handy als Brett nutzen</button>
+  <header id="start-kopf">
+    <h1 class="schriftzug"></h1>
+    <p>Ein Wortlegespiel. Allein knobeln oder zu zweit spielen, ohne Anmeldung.</p>
+  </header>
+  <div id="start-wege">
+    <div id="start-weiter" class="stapel" hidden></div>
+    <section id="start-nachlese" class="stapel" hidden></section>
+    <section class="stapel">
+      <h2>Allein</h2>
+      <button id="start-raetsel" class="weg"><b>Rätsel des Tages</b><small>Findest du den besten Zug?</small></button>
+      <button id="start-ueben" class="weg"><b>Mehr Rätsel und Übungen</b><small>Auch für kurze Wörter wie QI und ÄS</small></button>
+    </section>
+    <!-- Was auf großen Bildschirmen anders heißt, setzt start.js. -->
+    <section class="stapel">
+      <h2>Zu zweit</h2>
+      <button id="start-netz" class="weg"><b>Jeder am eigenen Handy</b><small>Übers Internet, egal wo ihr seid</small></button>
+      <button id="start-reihum" class="weg"><b>Ein Handy herumreichen</b><small>Zusammen am Tisch, auch ohne Internet</small></button>
+      <!-- Seltener gebraucht. Auf großen Bildschirmen holt start.js das Brett heraus. -->
+      <details id="start-mehr">
+        <summary>Weitere Möglichkeiten</summary>
+        <div class="stapel">
+          <button id="start-code" class="weg"><b>Zwei Handys ohne Internet</b><small>Nach jedem Zug scannt ihr einen Code</small></button>
+          <button id="start-brett" class="weg"><b>Dieses Handy als Brett</b><small>Zwei andere Handys halten die Steine</small></button>
+        </div>
+      </details>
+    </section>
+    <section class="stapel">
+      <h2>Hat dich jemand zu einer Partie eingeladen?</h2>
+      <button id="start-scannen" class="weg"><b>QR-Code scannen</b><small>Vom iPad oder vom anderen Handy</small></button>
+      <button id="start-link" class="weg"><b>Link einfügen</b><small>Kopiere ihn vorher aus der Nachricht</small></button>
+    </section>
+    <section id="start-installieren" class="hinweis" hidden>
+      <h2>Als App nutzen</h2>
+      <p>In Safari <b>Teilen</b> antippen, dann <b>Zum Home-Bildschirm</b>. Läuft gerade eine Partie, scanne den Code dort noch einmal.</p>
+    </section>
+    <button id="start-hilfe" class="leise">So geht’s</button>
+    <p class="unterwegs hinweis" role="status"></p>
+  </div>
 </main>
 
 <main id="scanner" class="blatt mittig" hidden>
@@ -76,7 +90,7 @@
   <form id="bank-name" class="blatt mittig" hidden>
     <h1>Wie heißt du?</h1>
     <p id="name-text"></p>
-    <input id="name-feld" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" aria-label="Dein Name" required>
+    <input id="name-feld" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" aria-label="Dein Name" placeholder="Dein Name" required>
     <button id="name-knopf" class="haupt">Mitspielen</button>
     <div class="nebenbei"><button type="button" class="leise" data-ueben>Üben</button><button type="button" class="leise" data-start>Zum Start</button></div>
   </form>
@@ -149,7 +163,7 @@
 <!-- Der QR-Code in der Mitte, links und rechts die beiden Plätze, unten das Wasser. Was hier steht, macht lobbyZeichnen(). -->
 <section id="lobby" class="decke" hidden>
   <header id="lobby-kopf">
-    <button id="lobby-teilen" class="leise">Link teilen</button>
+    <button id="lobby-start" class="leise">Zum Start</button>
     <div id="lobby-schriftzug" class="schriftzug gerade" role="img"></div>
     <h1 id="lobby-titel">Handy verbinden</h1>
     <button id="lobby-menue" class="leise">Menü</button>
@@ -178,6 +192,9 @@
     <button id="m-laden">Partie laden</button>
     <button id="m-nachlese">Letzte Partie nachlesen</button>
     <button id="m-ueben">Üben</button>
+    <button id="m-link">Link für die Handys teilen</button>
+    <button id="m-hilfe">So geht’s</button>
+    <button id="m-start">Zum Start</button>
   </div>
   <h3>Einstellungen</h3>
   <label class="schalter"><input type="checkbox" data-einstellung="toene"><span>Töne</span></label>

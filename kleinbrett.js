@@ -2,19 +2,20 @@
 // Ein Feld ist dort nur gut 20 Pixel groß. Deshalb rückt das Brett beim ersten Tipp näher heran.
 
 import { BRETT, feldName, feldPos, bonusAuf, MITTE } from "./regeln.js";
-import { el, schief, steinBild, ruhig } from "./hilfen.js";
+import { el, schief, steinBild, ruhig, mitMaus } from "./hilfen.js";
 
 const KUERZEL = { T: "3W", D: "2W", t: "3B", d: "2B" };
+export const FELDNAME = { T: "Dreifacher Wortwert", D: "Doppelter Wortwert", t: "Dreifacher Buchstabenwert", d: "Doppelter Buchstabenwert" };
 const NAH = 40;          // so groß soll ein Feld zum Tippen sein, in Pixeln
 const WISCH_AB = 8;      // ab hier wird geschoben statt getippt
 
 // tippen(feld): kommt erst, wenn das Feld nah genug ist, um es zu treffen, oder wenn der Tipp sich noch korrigieren lässt.
-// zoomen: false lässt das Brett, wie es ist.
+// zoomen: false lässt das Brett, wie es ist. Eine Maus trifft auch kleine Felder, für sie ruckt es nie.
 export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
   const zellen = new Map(), flaeche = el("div", { klasse: "k-flaeche" }), rahmen = el("div", { klasse: "k-brett", role: "group", "aria-label": "Brett" }, flaeche);
   for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
     const feld = feldName(x, y), art = bonusAuf(feld);
-    const zelle = el("button", { type: "button", klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld });
+    const zelle = el("button", { type: "button", klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld, title: FELDNAME[art] });
     zellen.set(feld, { zelle, ort: `Zeile ${y + 1}, Spalte ${x + 1}`, leer: feld === MITTE ? "★" : KUERZEL[BRETT[y][x]] ?? "", steht: null });
     flaeche.append(zelle);
   }
@@ -33,7 +34,7 @@ export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
   function weit() { if (lupe === 1) return; lupe = 1; x0 = y0 = 0; stellen(true); aufZoom(false); }
   function heran(feld) {
     const klein = seite() / 15;
-    if (!zoomen || lupe > 1 || klein >= NAH * 0.85) return;
+    if (!zoomen || mitMaus || lupe > 1 || klein >= NAH * 0.85) return;
     lupe = Math.min(2.4, Math.max(1.5, NAH / klein));
     const { x, y } = feldPos(feld);
     x0 = seite() / 2 - (x + 0.5) * klein * lupe;
@@ -71,6 +72,30 @@ export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
   });
   new ResizeObserver(() => { if (lupe > 1) stellen(false); }).observe(rahmen);
 
+  // ---------- Steine aufs Brett ziehen ----------
+
+  // Welches Feld liegt an dieser Stelle des Bildschirms? null: daneben
+  function feldAn(x, y) {
+    const r = rahmen.getBoundingClientRect(), f = flaeche.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
+    const nr = (wo, start, laenge) => Math.max(0, Math.min(14, Math.floor((wo - start) / laenge * 15)));
+    return feldName(nr(x, f.left, f.width), nr(y, f.top, f.height));
+  }
+  // Wohin ein gezogener Stein gehört: genau auf das Feld, oder frei dorthin, wo der Zeiger ist. mitte: wo der Stein ohne Verschiebung liegt
+  function ueberFeld(feld, zeiger, mitte, breite) {
+    const f = flaeche.getBoundingClientRect(), gross = f.width / 15, { x, y } = feld ? feldPos(feld) : {};
+    const [hinX, hinY] = feld ? [f.left + (x + 0.5) * gross, f.top + (y + 0.5) * gross] : [zeiger.x, zeiger.y];
+    return `translate(${hinX - mitte.x}px, ${hinY - mitte.y}px) scale(${gross / breite * (feld ? 1 : 1.15)})`;
+  }
+  // Umrandet das Feld, auf das der Stein fallen würde.
+  let ziel = null;
+  function zielZeigen(feld) {
+    if (feld === ziel) return;
+    zellen.get(ziel)?.zelle.classList.remove("ziel");
+    zellen.get(feld)?.zelle.classList.add("ziel");
+    ziel = feld;
+  }
+
   // ---------- Zeichnen ----------
 
   // steine: Feld → { buchstabe, punkte, nr, klasse }. marke: { feld, richtung } oder null. luecken: Menge von Feldern
@@ -91,5 +116,5 @@ export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
     }
   }
   zeichnen(new Map());
-  return { bild: rahmen, flaeche, zeichnen, weit, heran, mitnehmen, istNah: () => lupe > 1 };
+  return { bild: rahmen, flaeche, zeichnen, weit, heran, mitnehmen, feldAn, zielZeigen, ueberFeld, istNah: () => lupe > 1 };
 }

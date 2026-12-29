@@ -1,16 +1,17 @@
 // Ein Turnierzug: selbst legen, weitersuchen, so oft man will, auflösen. Die Auswertung steht in aufgabe.js.
 // Das Brett sieht aus wie das auf dem iPad, zeigt aber nur an und meldet Tipps.
 
-import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, feldName, feldPos, naechstesFreiesFeld, mischen, umlegen } from "./regeln.js";
+import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, bonusAuf, feldName, feldPos, naechstesFreiesFeld, mischen, umlegen } from "./regeln.js";
 import { THEMEN, brettVon, pruefen, urteil, rueckmeldung, warumFrage, endstand, platzUnter, schluessel, gegend, woerterDurch } from "./aufgabe.js";
-import { $, el, ruhig, ticken, tastfeld, punkteText, aufzaehlen } from "./hilfen.js";
+import { $, el, ruhig, fragen, ticken, tastfeld, mitMaus, TIPPE, PFEIL_DREHEN, punkteText, aufzaehlen } from "./hilfen.js";
 import { knopf, stein, titel, wortImText } from "./uebteile.js";
-import { kleinesBrett } from "./kleinbrett.js";
+import { kleinesBrett, FELDNAME } from "./kleinbrett.js";
 import * as woerterbuch from "./woerterbuch.js";
 import * as ton from "./ton.js";
 
-const TIPPS = 3;        // Punkte, Denkanstoß, Gegend. Danach heißt der Knopf „Auflösen“.
+const TIPPS = 3;        // Punkte, Denkanstoß, Gegend. Danach heißt der Knopf „Lösung zeigen“.
 const ZIEHEN_AB = 10; // ab so vielen Pixeln wird ein Stein verschoben statt gelegt
+const UEBER_DEM_FINGER = 34; // so viele Pixel höher schwebt der Stein über dem Brett, sonst verdeckt ihn der Finger
 
 // Kleinbuchstabe oder "_" ist ein Joker, wie in daten/aufgaben.js.
 function brettBauen(zeilen, tippen) {
@@ -22,7 +23,7 @@ function brettBauen(zeilen, tippen) {
   const zeichnen = (neu, marke) => brett.zeichnen(new Map([...fest, ...[...neu].map(([feld, b]) => [feld, alsStein(b, feld, "neu")])]),
     marke && { feld: marke.feld, richtung: marke.senkrecht ? "senkrecht" : "waagerecht" });
   zeichnen(new Map(), null);
-  return { bild: brett.bild, flaeche: brett.flaeche, zeichnen };
+  return { ...brett, zeichnen };
 }
 
 // Rahmen auf dem Brett um einen Bereich
@@ -41,8 +42,8 @@ function jokerFragen() {
 }
 
 const lageText = m => m.th === "endspiel"
-  ? `Du liegst ${punkteText(m.rueckstand)} zurück. Gegenüber ${m.gegner.length > 1 ? "liegen" : "liegt"} noch ${aufzaehlen([...m.gegner])}. Welcher Zug gewinnt?`
-  : "Tippe auf ein Feld, dann auf deine Steine, oder auf ein Wort zum Nachschlagen.";
+  ? `Du liegst ${punkteText(m.rueckstand)} zurück. Dein Gegenüber hat noch ${aufzaehlen([...m.gegner])}. Welcher Zug gewinnt?`
+  : `Meist zählen nur die Punkte. Zieh Steine aufs Brett oder ${mitMaus ? "klicke auf ein Feld und schreib" : "tippe auf Feld und Steine"}.`;
 
 // "A, B und C", jedes Wort zum Antippen
 const antippbar = (woerter, tun) => woerter.flatMap((w, i) => [...(i ? [i === woerter.length - 1 ? " und " : ", "] : []), wortImText(w, tun)]);
@@ -53,7 +54,9 @@ export function zug(z, m, mehr) {
   const { geloest, aufgeloest, weiter, teilen, vorEinerWoche } = mehr;
   const nochDa = z.beginnen(), belegt = brettVon(m.brett), brett = brettBauen(m.brett, feldTippen);
   let gelegt = [];      // { platz, feld, b } in der Reihenfolge des Legens
-  let marke = null, satz = null, tipps = 0, zu = false;
+  let marke = null;     // hier kommt der nächste angetippte Stein hin
+  let gewaehlt = null;  // andersherum: Platz des Steins, der schon angetippt ist und noch sein Feld sucht
+  let satz = null, tipps = 0, zu = false;
   const versuche = [];  // jeder andere gelegte Zug: { gelegt, punkte, platz, gut }
   let du = null;        // der Versuch, der neben der Lösung stehen wird: der letzte, aber ein guter bleibt
   let aufgedeckt = false; // Die Lösung liegt da. Auflösen geht auch, während noch nachgeschlagen wird.
@@ -67,9 +70,9 @@ export function zug(z, m, mehr) {
   // Alles bleibt stehen und ändert nur seinen Zustand, sonst geht beim schnellen Tippen ein Stein verloren.
   const plaetze = [...m.bank].map((b, i) => el("button", { type: "button", klasse: "u-platz", "aria-label": b === "_" ? "Joker" : b, onclick: () => steinTippen(i, b) }, stein(b, i * 7 + b.codePointAt(0)), tastfeld()));
   const bank = el("div", { klasse: "u-bank", role: "group", "aria-label": "Dein Bänkchen" }, ...plaetze);
-  const links = knopf("Mischen", () => gelegt.length || marke ? zurueckholen() : durchmischen());
+  const links = knopf("Mischen", () => gelegt.length || marke || gewaehlt !== null ? zurueckholen() : durchmischen());
   const hilfe = knopf("Tipp", tippGeben);
-  const legen = knopf("Legen", festlegen, { klasse: "haupt" });
+  const legen = knopf("Prüfen", festlegen, { klasse: "haupt" });
   const knoepfe = el("div", { klasse: "u-knoepfe" }, links, hilfe, legen);
   const beschriften = (k, text) => { k.firstChild.textContent = text; };
 
@@ -88,7 +91,9 @@ export function zug(z, m, mehr) {
     const schonDa = gelegt.findIndex(g => g.feld === feld), senkrecht = marke?.senkrecht ?? false;
     satz = null;
     ticken();
-    if (schonDa >= 0) { gelegt.splice(schonDa, 1); marke = { feld, senkrecht }; }
+    if (schonDa >= 0) gelegt.splice(schonDa, 1);
+    if (gewaehlt !== null) return ablegen(gewaehlt, feld);
+    if (schonDa >= 0) marke = { feld, senkrecht };
     else marke = { feld, senkrecht: marke?.feld === feld ? !senkrecht : senkrecht };
     zeichnen();
   }
@@ -97,24 +102,67 @@ export function zug(z, m, mehr) {
     if (zu || gelegt.some(g => g.platz === platz)) return;
     ticken();
     if (antwort) weiterSuchen();
-    if (!marke) { satz = "Tippe zuerst auf ein Feld."; return zeichnen(); }
-    let b = zeichen;
-    if (zeichen === "_") {
-      b = (await jokerFragen())?.toLowerCase();
-      if (!b || !nochDa() || zu || !marke) return;
+    satz = null;
+    if (marke) return ablegen(platz, marke.feld);
+    gewaehlt = gewaehlt === platz ? null : platz;
+    zeichnen();
+  }
+
+  // Legt einen Stein auf ein Feld. Lag dort die Marke, rückt sie weiter. Wer jeden Stein selbst ablegt, bekommt keine.
+  // joker: Buchstabe, falls er schon feststeht
+  async function ablegen(platz, feld, joker = null) {
+    let b = m.bank[platz];
+    gewaehlt = null;
+    if (b === "_") {
+      zeichnen();
+      b = joker ?? (await jokerFragen())?.toLowerCase();
+      if (!b || !steht() || zu) return;
     }
-    gelegt.push({ platz, feld: marke.feld, b });
-    const naechstes = naechstesFreiesFeld(f => belegt[f] || gelegt.some(g => g.feld === f), marke.feld, marke.senkrecht ? "senkrecht" : "waagerecht");
-    ton.klack(0.8, { ort: (feldPos(marke.feld).x - 7) / 7 });
-    marke = naechstes && { feld: naechstes, senkrecht: marke.senkrecht };
+    if (belegt[feld] || gelegt.some(g => g.platz === platz || g.feld === feld)) return zeichnen();
+    gelegt.push({ platz, feld, b });
+    const naechstes = marke?.feld === feld && naechstesFreiesFeld(f => belegt[f] || gelegt.some(g => g.feld === f), feld, marke.senkrecht ? "senkrecht" : "waagerecht");
+    ton.klack(0.8, { ort: (feldPos(feld).x - 7) / 7 });
+    marke = naechstes ? { feld: naechstes, senkrecht: marke.senkrecht } : null;
     satz = null;
     zeichnen();
   }
 
+  // ---------- Tastatur ----------
+
+  const steht = () => nochDa() && brett.bild.isConnected;
+  const tasten = new AbortController();
+  window.addEventListener("keydown", e => {
+    if (!steht()) return tasten.abort();
+    if (zu || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || e.target.closest?.("input")) return;
+    const zeichen = e.key.length === 1 ? e.key.toUpperCase() : e.key, pfeil = { ArrowRight: false, ArrowDown: true }[zeichen];
+    if (zeichen === "Enter") {
+      // Auf einem Knopf gilt die Eingabetaste dem Knopf. Nach einem Klick aufs Brett meint sie den ganzen Zug.
+      if (e.target !== document.body && !brett.bild.contains(e.target)) return;
+      e.preventDefault();
+      if (!antwort && !legen.disabled) festlegen(); // sonst steht schon da, was noch fehlt
+      return;
+    }
+    if (zeichen === "Backspace" ? !gelegt.length : pfeil !== undefined ? !marke : !JOKER_BUCHSTABEN.includes(zeichen)) return;
+    e.preventDefault();
+    z.zuklappen();
+    if (antwort) weiterSuchen();
+    satz = null;
+    if (zeichen === "Backspace") marke = { feld: gelegt.pop().feld, senkrecht: marke?.senkrecht ?? false };
+    else if (pfeil !== undefined) marke = { ...marke, senkrecht: pfeil };
+    else if (!marke) satz = "Klicke zuerst auf das Feld, auf dem dein Wort anfängt.";
+    else {
+      const frei = b => [...m.bank].findIndex((x, i) => x === b && !gelegt.some(g => g.platz === i)), platz = frei(zeichen), joker = frei("_");
+      if (platz >= 0) return ablegen(platz, marke.feld);
+      if (joker >= 0) return ablegen(joker, marke.feld, zeichen.toLowerCase());
+      satz = `${zeichen} liegt nicht mehr auf deinem Bänkchen.`;
+    }
+    zeichnen();
+  }, { signal: tasten.signal });
+
   function zurueckholen() {
     if (zu) return;
     gelegt = [];
-    marke = satz = null;
+    marke = satz = gewaehlt = null;
     zeichnen();
   }
 
@@ -124,7 +172,7 @@ export function zug(z, m, mehr) {
     ton.rasseln(0.4);
   }
 
-  // ---------- Verschieben ----------
+  // ---------- Verschieben und aufs Brett ziehen ----------
 
   // Die Reihenfolge auf dem Bänkchen steht nur im Dokument. Gelegte Steine halten dort ihre Lücke frei.
   let ziehen = null, geschoben = -Infinity;
@@ -135,7 +183,7 @@ export function zug(z, m, mehr) {
     bank.classList.remove("in-bewegung");
     for (const p of plaetze) { p.classList.remove("gezogen"); p.style.transform = ""; }
     if (neu.some((p, i) => p !== bank.children[i])) bank.replaceChildren(...neu);
-    if (ruhig()) return;
+    if (ruhig() || !dauer) return;
     for (const [p, alt] of vorher) {
       const r = p.getBoundingClientRect(), dx = alt.left - r.left, dy = alt.top - r.top;
       if (dx || dy) p.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: dauer, easing: "ease-in-out" });
@@ -148,11 +196,13 @@ export function zug(z, m, mehr) {
     return umlegen(reihe.map(p => p.disabled ? null : p), von, nach).map(p => p ?? luecken.shift());
   }
 
+  const mitteVon = platz => { const r = platz.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
   bank.addEventListener("pointerdown", e => {
     const platz = e.target.closest(".u-platz");
     if (!platz || platz.disabled || ziehen || e.button > 0) return;
     const reihe = [...bank.children], von = reihe.indexOf(platz);
-    ziehen = { platz, von, nach: von, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: reihe.map(p => p.offsetLeft), laeuft: false, ende: new AbortController() };
+    ziehen = { platz, von, nach: von, ziel: null, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: reihe.map(p => p.offsetLeft), mitte: mitteVon(platz), laeuft: false, ende: new AbortController() };
     // Am Fenster, denn eine Maus kann das Bänkchen verlassen, bevor das Ziehen beginnt.
     const { signal } = ziehen.ende;
     window.addEventListener("pointermove", bewegen, { signal });
@@ -170,7 +220,17 @@ export function zug(z, m, mehr) {
       bank.classList.add("in-bewegung");
       platz.classList.add("gezogen");
     }
-    platz.style.transform = `translate(${dx}px, ${Math.max(-30, Math.min(30, dy))}px)`;
+    const hoeher = e.pointerType === "mouse" ? 0 : UEBER_DEM_FINGER, feld = zu ? null : brett.feldAn(e.clientX, e.clientY - hoeher);
+    ziehen.ziel = feld && !belegt[feld] && !gelegt.some(g => g.feld === feld) ? feld : null;
+    brett.zielZeigen(ziehen.ziel);
+    if (feld) {
+      // Über einem freien Feld rastet er ein, sonst schwebt er. Die anderen bleiben liegen.
+      platz.style.transform = brett.ueberFeld(ziehen.ziel, { x: e.clientX, y: e.clientY - hoeher }, ziehen.mitte, platz.offsetWidth);
+      ziehen.nach = von;
+      for (const p of bank.children) if (p !== platz) p.style.transform = "";
+      return;
+    }
+    platz.style.transform = `translate(${dx}px, ${zu ? Math.max(-30, Math.min(30, dy)) : dy}px)`;
     const abstand = i => Math.abs(orte[i] - orte[von] - dx);
     const nach = orte.reduce((nah, _, i) => abstand(i) < abstand(nah) ? i : nah, 0);
     if (nach !== ziehen.nach) ticken(4);
@@ -181,11 +241,19 @@ export function zug(z, m, mehr) {
   };
   const loslassen = e => {
     if (e.pointerId !== ziehen?.zeiger) return;
-    const { von, nach, laeuft, ende } = ziehen;
+    const { platz, von, nach, ziel, laeuft, ende } = ziehen;
     ende.abort();
     ziehen = null;
     if (!laeuft) return; // ein Tipp, den Rest erledigt der Klick
     geschoben = e.timeStamp;
+    brett.zielZeigen(null);
+    if (ziel && e.type === "pointerup" && !zu) {
+      umordnen([...bank.children], 0);
+      z.zuklappen();
+      if (antwort) weiterSuchen();
+      if (marke?.feld !== ziel) marke = null;
+      return ablegen(plaetze.indexOf(platz), ziel);
+    }
     umordnen(e.type === "pointerup" ? verschoben(von, nach) : [...bank.children], 140);
     ton.klack(0.45, { wann: 0.1, ort: (nach - 3) / 3 });
     ticken(10);
@@ -199,8 +267,14 @@ export function zug(z, m, mehr) {
     e.preventDefault();
   }, true);
 
+  // Wer noch einen Tipp erwartet und schnell weitertippt, soll nicht aus Versehen die Lösung sehen.
+  async function loesungFragen() {
+    const ja = await fragen("Lösung zeigen?", "", [["nein", "Weiter knobeln", "haupt"], ["ja", "Lösung zeigen"]]) === "ja";
+    if (ja && steht() && !aufgedeckt) aufloesen();
+  }
+
   function tippGeben() {
-    if (tipps === TIPPS) return aufloesen();
+    if (tipps === TIPPS) return loesungFragen();
     if (zu) return;
     tipps++;
     if (tipps === 1) satz = m.teuer ? `Der teuerste Zug bringt ${punkteText(m.teuer.p)} und verliert.`
@@ -215,17 +289,19 @@ export function zug(z, m, mehr) {
 
   const felder = () => gelegt.map(g => g.feld + g.b);
 
+  const markeText = () => `${bonusAuf(marke.feld) ? `${FELDNAME[bonusAuf(marke.feld)]}. ` : ""}${PFEIL_DREHEN}`;
+
   function zeichnen() {
     const p = gelegt.length ? pruefen(m, felder()) : null;
     brett.zeichnen(new Map(gelegt.map(g => [g.feld, g.b])), marke);
-    plaetze.forEach((platz, i) => { const weg = gelegt.some(g => g.platz === i); platz.disabled = weg; platz.classList.toggle("weg", weg); });
-    beschriften(links, gelegt.length || marke ? "Zurückholen" : "Mischen");
-    beschriften(hilfe, tipps < TIPPS ? "Tipp" : "Auflösen");
+    plaetze.forEach((platz, i) => { const weg = gelegt.some(g => g.platz === i); platz.disabled = weg; platz.classList.toggle("weg", weg); platz.classList.toggle("gewaehlt", gewaehlt === i); });
+    beschriften(links, gelegt.length || marke || gewaehlt !== null ? "Zurückholen" : "Mischen");
+    beschriften(hilfe, tipps < TIPPS ? "Tipp" : "Lösung zeigen");
     legen.disabled = zu || !p?.gueltig;
     if (antwort) return z.zeigen({ oben: titel(antwort.kopf, antwort.satz) });
-    const text = satz ?? (p ? p.gueltig ? `${p.woerter.map(w => w.wort).join(", ")}: ${punkteText(p.punkte)}` : p.grund
-      : marke && m.th !== "endspiel" ? "Noch ein Tipp aufs Feld dreht den Pfeil." : lageText(m));
-    z.zeigen({ oben: titel(m.th === "endspiel" ? "Der Beutel ist leer" : "Was legst du?", text) });
+    const text = satz ?? (gewaehlt !== null ? `Wohin damit? ${TIPPE} auf ein Feld.` : p ? p.gueltig ? `${p.woerter.map(w => w.wort).join(", ")} ${p.woerter.length > 1 ? "brächten" : "brächte"} ${punkteText(p.punkte)}.` : p.grund
+      : marke ? markeText() : lageText(m));
+    z.zeigen({ oben: titel(m.th === "endspiel" ? "Der Beutel ist leer" : "Was ist der beste Zug?", text) });
   }
 
   // ---------- Rückmeldung ----------
@@ -245,7 +321,7 @@ export function zug(z, m, mehr) {
       clearTimeout(warten);
       if (!nochDa() || aufgedeckt) return;
       zu = false;
-      satz = "Das Wörterbuch lädt gerade nicht. Auflösen geht trotzdem.";
+      satz = "Das Wörterbuch lädt gerade nicht. Die Lösung kannst du dir trotzdem ansehen.";
       tipps = TIPPS;
       return zeichnen();
     }
@@ -265,11 +341,11 @@ export function zug(z, m, mehr) {
     zu = false;
     satz = null;
     antwort = r;
-    // Die Plätze der Knöpfe bleiben gleich, nur der wichtigere wechselt.
+    // Die Plätze der Knöpfe bleiben gleich, nur der wichtigere wechselt. Links war eben noch „Zurückholen“, dort darf nichts verraten werden.
     const lieberAufloesen = r.gut || versuche.filter(v => !v.gut).length > 1;
     z.zeigen({ unten: [bank, el("div", { klasse: "u-knoepfe" },
-      knopf("Auflösen", aufloesen, { klasse: lieberAufloesen ? "haupt" : "" }),
-      knopf("Weiter suchen", () => { weiterSuchen(); zeichnen(); }, { klasse: lieberAufloesen ? "" : "haupt" }))] });
+      knopf("Weiter suchen", () => { weiterSuchen(); zeichnen(); }, { klasse: lieberAufloesen ? "" : "haupt" }),
+      knopf("Lösung zeigen", aufloesen, { klasse: lieberAufloesen ? "haupt" : "" }))] });
     zeichnen();
   }
 
@@ -318,9 +394,9 @@ export function zug(z, m, mehr) {
       warum.focus({ preventScroll: true });
     }));
     z.zeigen({ unten: [warum, vergleich, el("div", { klasse: "u-knoepfe" },
-      vorEinerWoche ? knopf("Zug von vor einer Woche", vorEinerWoche) : knopf("Noch einmal", () => zug(z, m, mehr)),
+      vorEinerWoche ? knopf("Rätsel von vor einer Woche", vorEinerWoche) : knopf("Noch einmal", () => zug(z, m, mehr)),
       ...(du ? [knopf("Teilen", () => teilen(du === versuche[0] ? [du.punkte] : [versuche[0].punkte, du.punkte]))] : []),
-      knopf("Nächster Zug", weiter, { klasse: "haupt" }))] });
+      knopf("Neues Rätsel", weiter, { klasse: "haupt" }))] });
     waehlen(reihen.findIndex(([, gelegt]) => gelegt === loesung)); // Danach fragt der Satz darunter.
   }
 

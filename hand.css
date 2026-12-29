@@ -8,8 +8,8 @@
 .hand #spiel-lage h1 { font-size: 23px; }
 .hand #spiel-lage p { max-width: 44ch; font-size: 16px; line-height: 1.25; }
 .hand #spiel-lage .hinweis { margin: 0; font-size: 15px; }
-.hand #spiel-lage .vorschau { margin-top: 10px; font-size: 19px; font-weight: 700; }
-.hand #spiel-lage .grund { margin-top: 10px; font-size: 17px; }
+.hand #spiel-lage .vorschau { margin-top: 4px; font-size: 19px; font-weight: 700; }
+.hand #spiel-lage .grund { margin-top: 4px; font-size: 17px; }
 .hand .ohne-brett { grid-template-rows: minmax(0, 1fr) 0 auto auto !important; }
 .hand .ohne-brett #spiel-lage { gap: 12px; }
 .hand .ohne-brett #spiel-lage > .stapel { margin-top: 4px; }
@@ -23,11 +23,11 @@
 .k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
 
 .hand #spiel-brett { container-type: size; position: relative; display: grid; place-items: center; min-height: 0; }
-/* Lupe mit Minus: wieder das ganze Brett */
-#ganzes-brett { position: absolute; right: 8px; bottom: 4px; width: 46px; height: 46px; padding: 0 0 4px; border-radius: 50%; font-size: 30px; line-height: 1; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
+#ganzes-brett { position: absolute; right: 8px; bottom: 6px; min-height: 44px; padding: 4px 14px; border-radius: 22px; font-size: 15px; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
 
 .hand #tisch { display: none; }
 .hand #steine { justify-self: center; margin-top: 8px; }
+.hand #steine.in-bewegung { position: relative; z-index: 5; } /* über dem Brett, dorthin lassen sich Steine ziehen */
 .hand .mulde { height: calc(var(--mass) * 1.1); }
 .hand #reihe { padding: 8px 6px 12px; }
 .hand #spiel-neben { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); padding-right: 0; }

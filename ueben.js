@@ -1,4 +1,5 @@
-// Üben, auf dem Handy oder dem iPad: ohne Verbindung, ohne gespeicherte Daten. Zwei Türen, Züge und kurze Wörter.
+// Üben, auf dem Handy oder dem iPad: ohne Verbindung, ohne gespeicherte Daten. Drei Türen: Rätsel des Tages, alle Rätsel, kurze Wörter.
+// Ein „Zug“ im Code ist eines der Rätsel.
 // Adressen: #ueben, #ueben-zuege, #ueben-woerter, #ueben-tafel und #zug-1 bis #zug-76.
 
 import { AUFGABEN } from "./daten/aufgaben.js";
@@ -8,8 +9,10 @@ import { ARTEN } from "./kurz.js";
 import { stapel, eins } from "./kurzaufgaben.js";
 import { zug } from "./zug.js";
 import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
-import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild } from "./hilfen.js";
+import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild, TIPPE } from "./hilfen.js";
 import { knopf, wort, imDuden, zonenBauen } from "./uebteile.js";
+import { warBrett } from "./wege.js";
+import { hilfeZeigen } from "./spielhilfe.js";
 
 const PARTIE_GILT_MS = 3 * 3600e3;
 const LISTE = Object.keys(ZWEIER);
@@ -56,26 +59,31 @@ function oeffnen() {
 
 const gehe = ziel => { location.hash = ziel; };
 
-// ---------- Zwei Türen ----------
+// ---------- Drei Türen ----------
 
 function tuerenZeigen() {
+  uebersichtGesehen = true;
   const tuer = (name, text, ziel) => knopf(el("span", {}, el("b", {}, name), el("small", {}, text)), () => gehe(ziel), { klasse: "haupt u-tuer" });
-  $("#ueben").replaceChildren(el("div", { klasse: "blatt" },
-    el("div", { klasse: "u-begruessung" }, el("h1", {}, "Üben"), otterBild("lupe")),
+  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, zumStart()), el("div", { klasse: "blatt" },
+    el("div", { klasse: "u-begruessung" }, el("h1", {}, "Rätsel und Übungen"), otterBild("lupe")),
     el("div", { klasse: "stapel" },
-      tuer("Züge", "Ein Brett, sieben Steine: Was legst du?", "#ueben-zuege"),
-      tuer("Kurze Wörter", "78 Zweier, fünf Arten zu fragen", "#ueben-woerter")),
+      tuer("Rätsel des Tages", "Findest du den besten Zug?", `#zug-${zugDesTages(new Date())}`),
+      tuer("Zufälliges Rätsel", stand.geloest.size ? `${stand.geloest.size} von ${AUFGABEN.length} hast du schon gelöst` : `Eins von ${AUFGABEN.length}, ohne feste Reihenfolge`, "#ueben-zuege"),
+      tuer("Kurze Wörter", "Welche mit zwei Buchstaben gibt es?", "#ueben-woerter")),
     el("div", { klasse: "stapel" },
-      knopf("Zug des Tages", () => gehe(`#zug-${zugDesTages(new Date())}`)),
-      knopf("Alle Zweier ansehen", () => gehe("#ueben-tafel")),
-      knopf("Stand mitnehmen", standZeigen)),
-    knopf(istKlein ? "Zurück zum Start" : "Zurück zum Brett", () => gehe("#start"), { klasse: "leise" })));
+      knopf("Liste der kurzen Wörter", () => gehe("#ueben-tafel")),
+      knopf("Fortschritt übertragen", standZeigen, { klasse: "leise" }))));
 }
 
-// Kopfzeile und drei Zonen. wahl: [Beschriftung, Tätigkeit] für den Knopf rechts
-function rahmen(wahl) {
+// Zurück geht es dorthin, wo man herkam: zur Übersicht nur, wer sie schon gesehen hat.
+let uebersichtGesehen = false;
+const zurueck = () => uebersichtGesehen ? knopf("‹ Übersicht", () => gehe("#ueben"), { klasse: "leise" }) : zumStart();
+const zumStart = () => !istKlein && warBrett() ? knopf("‹ Brett", () => gehe("#brett"), { klasse: "leise" }) : knopf("‹ Start", () => gehe("#start"), { klasse: "leise" });
+
+// Kopfzeile und drei Zonen. wahl: [Beschriftung, Tätigkeit] für den Knopf rechts. hilfe: was dazwischen kommt
+function rahmen(wahl, hilfe = null) {
   const z = zonenBauen(), auswahl = knopf(wahl[0], wahl[1], { klasse: "leise u-wahl" });
-  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, knopf("Fertig", () => gehe("#ueben"), { klasse: "leise" }), auswahl), el("div", { klasse: "u-zonen" }, ...z.alles));
+  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, zurueck(), hilfe, auswahl), el("div", { klasse: "u-zonen" }, ...z.alles));
   return { z, beschriften: text => { auswahl.firstChild.textContent = text; } };
 }
 
@@ -104,9 +112,9 @@ function zugZeigen(nr) {
   // Ersetzt nur die Adresse: „Zurück“ im Browser führt zu den Türen und nicht durch jeden Zug.
   if (location.hash !== `#zug-${nr}`) history.replaceState(null, "", `#zug-${nr}`);
   gesehen.add(nr);
-  const { z } = rahmen([`Zug ${nr}`, () => zuegeWaehlen(nr)]);
   // Der Tag gilt vom Öffnen an, auch wenn es beim Suchen Mitternacht wird.
   const heute = new Date(), tag = nr === zugDesTages(heute) ? heute : null;
+  const { z } = rahmen([tag ? "Rätsel des Tages" : `Rätsel ${nr}`, () => zuegeWaehlen(nr)], knopf("Hilfe", () => hilfeZeigen({ raetsel: true }), { klasse: "leise" }));
   zug(z, AUFGABEN[nr - 1], {
     geloest(n) { if (!verraten.has(n)) { stand.geloest.add(n); merken(); } },
     aufgeloest: n => verraten.add(n),
@@ -117,19 +125,19 @@ function zugZeigen(nr) {
 }
 
 function zuegeWaehlen(jetzt) {
-  const themen = el("div", { klasse: "u-themen", role: "group", "aria-label": "Art der Züge" }), text = el("p", {}), nummern = el("div", { klasse: "u-nummern", role: "group", "aria-label": "Züge nach Nummer" });
+  const themen = el("div", { klasse: "u-themen", role: "group", "aria-label": "Art der Rätsel" }), text = el("p", {}), nummern = el("div", { klasse: "u-nummern", role: "group", "aria-label": "Rätsel nach Nummer" });
   const zeichnen = () => {
     themen.replaceChildren(...[[null, "Alle"], ...Object.entries(THEMEN).map(([th, [name]]) => [th, name])].map(([th, name]) =>
-      knopf(`${name} ${passende(th).length}`, () => { thema = th; zeichnen(); }, { "aria-pressed": String(thema === th) })));
+      knopf(`${name} (${passende(th).length})`, () => { thema = th; zeichnen(); }, { "aria-pressed": String(thema === th) })));
     text.textContent = thema ? THEMEN[thema][1] : "Bunt gemischt. Worum es geht, zeigt erst die Lösung.";
     nummern.replaceChildren(...passende().map(({ nr }) => {
       const fertig = stand.geloest.has(nr);
-      return knopf(String(nr), () => { d.close(); zugZeigen(nr); }, { klasse: fertig ? "u-fertig" : "", "aria-label": `Zug ${nr}${fertig ? ", gelöst" : ""}`, "aria-pressed": String(nr === jetzt) });
+      return knopf(String(nr), () => { d.close(); zugZeigen(nr); }, { klasse: fertig ? "u-fertig" : "", "aria-label": `Rätsel ${nr}${fertig ? ", gelöst" : ""}`, "aria-pressed": String(nr === jetzt) });
     }));
   };
   zeichnen();
-  const d = auswahlDialog("Welcher Zug?", themen, text,
-    knopf("Zufälliger Zug", () => { d.close(); zugZeigen(zufallsZug(jetzt)); }, { klasse: "haupt" }), nummern);
+  const d = auswahlDialog("Welches Rätsel?", themen, text,
+    knopf("Zufälliges Rätsel", () => { d.close(); zugZeigen(zufallsZug(jetzt)); }, { klasse: "haupt" }), nummern);
 }
 
 async function zugTeilen(nr, tag, punkte) {
@@ -145,7 +153,7 @@ async function zugTeilen(nr, tag, punkte) {
 const bunt = stapel(Object.keys(ARTEN));
 
 function woerterZeigen() {
-  const name = () => art ? ARTEN[art][0] : "Bunt gemischt";
+  const name = () => art ? ARTEN[art][0] : "Übung wählen";
   const { z, beschriften } = rahmen([name(), waehlen]);
   const mehr = {
     zuerst: stand.falsch,
@@ -169,29 +177,29 @@ function woerterZeigen() {
 // ---------- Tafel ----------
 
 function tafelZeigen() {
-  const sinn = el("p", { klasse: "u-sinn", "aria-live": "polite" }, "Tippe auf ein Wort, dann steht hier, was es heißt.");
-  const tafel = el("div", { klasse: "u-tafel" }, el("h1", {}, "Alle 78 Zweier"),
+  const sinn = el("p", { klasse: "u-sinn", "aria-live": "polite" }, `${TIPPE} auf ein Wort, dann steht hier, was es heißt.`);
+  const tafel = el("div", { klasse: "u-tafel" }, el("h1", {}, "Alle 78 Wörter aus zwei Buchstaben"),
     ...(stand.falsch.size ? [el("p", {}, "Gestrichelt: zuletzt falsch.")] : []),
     ...TAFEL.map(({ name, w, satz }) => el("section", {}, el("h2", {}, name),
       el("div", { klasse: "u-gruppe" }, ...w.map(x => knopf(wort(x), () => zeigen(x), { "aria-label": x, "data-wort": x, klasse: stand.falsch.has(x) ? "u-zuletztfalsch" : "" }))),
       el("p", {}, satz))),
-    el("p", {}, "Mit C, K und V gibt es keinen einzigen Zweier. Dort helfen Dreier wie CUP, SKI oder VIA."));
+    el("p", {}, "Mit C, K und V gibt es kein einziges. Dort helfen Dreier wie CUP, SKI oder VIA."));
   const zeigen = x => {
     for (const k of tafel.querySelectorAll("[data-wort]")) k.setAttribute("aria-pressed", String(k.dataset.wort === x));
     sinn.replaceChildren(wort(x), el("span", {}, ZWEIER[x]), imDuden(x));
   };
-  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, knopf("Fertig", () => gehe("#ueben"), { klasse: "leise" }), knopf("Üben", () => gehe("#ueben-woerter"), { klasse: "leise" })), tafel, sinn);
+  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf" }, zurueck(), knopf("Üben", () => gehe("#ueben-woerter"), { klasse: "leise" })), tafel, sinn);
 }
 
 // ---------- Stand mitnehmen ----------
 
 function standZeigen() {
-  const feld = el("input", { type: "text", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", "aria-label": "Dein Stand" }), text = el("p", { role: "status" });
-  const lage = () => { text.textContent = `${stand.geloest.size} von ${AUFGABEN.length} Zügen gelöst, ${stand.falsch.size} Zweier zuletzt falsch.`; };
+  const feld = el("input", { type: "text", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", "aria-label": "Dein Fortschritt als Text" }), text = el("p", { role: "status" });
+  const lage = () => { text.textContent = `${stand.geloest.size} von ${AUFGABEN.length} Rätseln gelöst, ${stand.falsch.size} kurze Wörter zuletzt falsch.`; };
   feld.value = standText(stand, LISTE);
   lage();
-  auswahlDialog("Stand mitnehmen",
-    el("p", {}, "Safari löscht manchmal, was eine Seite sich merkt. Dieser kurze Text bewahrt deinen Stand, zum Beispiel in den Notizen. Auf einem anderen Gerät fügst du ihn hier ein."),
+  auswahlDialog("Fortschritt übertragen",
+    el("p", {}, "Was du gelöst hast, merkt sich nur dieses Gerät. In diesem kurzen Text steckt dein Fortschritt: Kopiere ihn und füge ihn auf einem anderen Gerät hier ein. Er taugt auch als Sicherung, denn Safari vergisst manchmal etwas."),
     feld, text,
     el("div", { klasse: "u-zwei" },
       knopf("Kopieren", async () => {
@@ -199,9 +207,9 @@ function standZeigen() {
         try { await navigator.clipboard.writeText(feld.value); text.textContent = "Kopiert"; }
         catch { feld.select(); text.textContent = "Markiert, bitte selbst kopieren"; }
       }, { klasse: "haupt" }),
-      knopf("Stand laden", () => {
+      knopf("Übernehmen", () => {
         const neu = standLesen(feld.value, LISTE);
-        if (!neu) { text.textContent = "Das ist kein Stand. Er beginnt mit QW1."; return; }
+        if (!neu) { text.textContent = "Das ist nicht der richtige Text. Er beginnt mit QW1."; return; }
         Object.assign(stand, neu);
         merken();
         lage();

@@ -1,6 +1,6 @@
 // Welche Partien auf diesem Handy liegen. Jeder Weg hat seinen eigenen Platz im Speicher, so stören sie sich nicht.
 
-import { lesen, schreiben } from "./hilfen.js";
+import { lesen, schreiben, GERAET } from "./hilfen.js";
 import { aktuell } from "./post.js";
 import { aufzuheben, endstandVon, partieLesen as zuegeLesen } from "./verlauf.js";
 
@@ -9,6 +9,13 @@ const PLATZ = { reihum: "hand.reihum", netz: "hand.netz", code: "hand.code", off
 export const partieLesen = weg => lesen(PLATZ[weg]);
 export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
 export const zuletztMerken = weg => schreiben("zuletzt", weg);
+
+// War dieses Gerät zuletzt das Brett? Ältere Fassungen haben sich das nicht gemerkt, dort verrät es die Partie.
+// Eine leere Lobby zählt nicht: Die bekam früher jeder zu sehen, der die Seite am Computer nur einmal geöffnet hat.
+export function warBrett() {
+  const zuletzt = lesen("zuletzt"), partie = lesen("partie");
+  return zuletzt ? zuletzt === "brett" : Boolean(partie && (partie.phase !== "lobby" || partie.spieler?.length || lesen("letztePartie")));
+}
 
 // Die letzte beendete Partie, zum Nachlesen: { namen, verlauf, abrechnung, punkte }. Sie überlebt die Revanche, die nächste beendete ersetzt sie.
 export const letztePartie = () => mitPunkten(lesen("letztePartie"));
@@ -31,8 +38,10 @@ export function laufende() {
   const liste = [], dazu = (weg, text, mehr = {}) => liste.push({ weg, text, ...mehr });
   try {
     const offline = partieLesen("offline"), reihum = partieLesen("reihum"), netz = partieLesen("netz"), code = partieLesen("code");
+    const brett = lesen("partie");
+    if (brett?.spieler?.length === 2 && !["lobby", "ende"].includes(brett.phase)) dazu("brett", `Mit diesem ${GERAET} als Brett: ${gegen(brett)}`);
     if (offline) dazu("offline", `Neben dem iPad, ohne Internet: ${offline.namen.join(" und ")}`);
-    if (reihum && reihum.stand.phase !== "ende") dazu("reihum", `Ein Handy: ${gegen(reihum.stand)}`);
+    if (reihum && reihum.stand.phase !== "ende") dazu("reihum", `An einem ${GERAET}: ${gegen(reihum.stand)}`);
     if (code && code.stand.phase !== "ende") dazu("code", `Mit Codes gegen ${gegen(code.stand, code.ich)}`);
     if (netz && !netz.weg) {
       const stand = aktuell(netz.fach);

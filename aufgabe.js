@@ -83,7 +83,7 @@ function naehe(m, gelegt) {
 // Was nach dem Legen dasteht, solange man noch weitersuchen kann. platz: aus platzUnter()
 export function rueckmeldung(m, gelegt, platz) {
   const { art, gut } = urteil(m, gelegt), { punkte, woerter } = pruefen(m, gelegt), ende = endstand(m, gelegt);
-  const zug = `${woerter[0].wort}: ${punkteText(punkte)}`, mitPlatz = `${zug}, Platz ${platz}.`;
+  const zug = `${woerter[0].wort}: ${punkteText(punkte)}`, mitPlatz = `${zug}. ${platz === 1 ? "Mehr bringt keiner." : platz === 2 ? "Ein Zug bringt mehr." : `${platz - 1} Züge bringen mehr.`}`;
   const [kopf, ...saetze] = {
     genau: ["Gefunden", mitPlatz],
     fast: ["Fast genauso gut", `${mitPlatz} Gilt als gelöst.`],
