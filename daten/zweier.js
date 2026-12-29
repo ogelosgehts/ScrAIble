@@ -123,7 +123,7 @@ const WARUM = {
   "MÜ": "Der griechische Buchstabe schreibt sich MY.", "NÜ": "Der griechische Buchstabe schreibt sich NY.",
   KI: "Eine Abkürzung.", KO: "Eine Abkürzung.", YO: "JO gilt, YO nicht.", OK: "Nur ausgeschrieben: OKAY.",
   OM: "Die Meditationssilbe steht nicht auf der Liste.", IH: "Der Ausruf steht nicht auf der Liste.",
-  NO: "Englisch. NE und NÖ gelten.", AT: "Englisch.", JU: "Nur JA, JE und JO.", AX: "Nur EX, IX und XI.", OX: "Nur EX, IX und XI."
+  NO: "Englisch. NE und NÖ gelten.", AT: "Der Duden kennt es fürs @, die Turnierliste nicht.", JU: "Nur JA, JE und JO.", AX: "Nur EX, IX und XI.", OX: "Nur EX, IX und XI."
 };
 export const FALSCHE = [...Object.keys(WARUM), ...("BO UT WU TE WE MA PA KA LE LO DE DI SE ZA ZE HÖ ÖH ÜH BE GE EN AL EL IL OR IS UN "
   + "GÖ RÖ FÜ TÜ XU QU VA CE").split(" ")];

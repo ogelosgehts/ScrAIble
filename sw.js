@@ -60,7 +60,7 @@ const DATEIEN = {
   "daten/bekannt.bin": "eae95404ae8219f1",
   "daten/lieblinge.js": "b61311e4547cb3c1",
   "daten/woerter.bin": "05647e0bcc58df05",
-  "daten/zweier.js": "f6f08c607ccaa99e",
+  "daten/zweier.js": "977d24ee1891aa4e",
   "ecke.js": "ca264828427d1987",
   "eingabe.js": "6974119e14390f00",
   "fassung.js": "c7d819b72e5fe35d",
