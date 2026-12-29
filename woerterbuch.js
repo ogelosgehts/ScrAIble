@@ -1,6 +1,6 @@
-// Das Wörterbuch für die Übungen. Geladen wird es erst, wenn eine Übung es braucht, und gerechnet wird nebenan
+// Das Wörterbuch für die Übungen und die Nachlese. Geladen wird es erst bei Bedarf, und gerechnet wird nebenan
 // in woerterbuch-helfer.js, damit das Brett nicht ruckelt.
-// Es hilft nur beim Üben. In der Partie entscheidet ihr weiter selbst mit dem Duden, denn die freie Liste hat Fehler.
+// In der Partie hilft es nicht. Dort entscheidet ihr selbst mit dem Duden, denn die freie Liste hat Fehler.
 
 let helfer = null, bereit = null, nummer = 0;
 const offen = new Map(); // Nummer der Anfrage → { ja, nein }
@@ -34,6 +34,8 @@ export function laden() {
 }
 
 export const gilt = async wort => { await laden(); return fragen("gilt", wort); };
+// Kennt man das Wort? Nur dafür da, was die Nachlese vorschlägt. Ob es gilt, sagt gilt().
+export const bekannt = async wort => { await laden(); return fragen("bekannt", wort); };
 
 // zeilen und bank wie in daten/aufgaben.js. Liefert die Liste aus zugliste() in zuggenerator.js.
 export const zuege = async (zeilen, bank) => { await laden(); return fragen("zuege", zeilen, bank); };

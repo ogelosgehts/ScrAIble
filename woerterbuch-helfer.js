@@ -1,15 +1,23 @@
 // Läuft als Web Worker neben der Seite, siehe woerterbuch.js.
 
 import { entpacken, hat, zugliste } from "./zuggenerator.js";
+import { wortschatzLesen } from "./wortschatz.js";
 
-let graph = null;
+async function holen(datei) {
+  const antwort = await fetch(new URL(datei, import.meta.url));
+  if (!antwort.ok) throw new Error(`Wörterbuch: ${antwort.status}`);
+  return entpacken(await antwort.arrayBuffer());
+}
+
+let graph = null, wortschatz = null;
+// Den Wortschatz braucht nur die Nachlese, also lädt ihn erst die erste Frage danach.
+const wortschatzHolen = () => wortschatz ??= holen("daten/bekannt.bin").then(liste => wortschatzLesen(graph, liste))
+  .catch(e => { wortschatz = null; throw e; });
+
 const koennen = {
-  async laden() {
-    const antwort = await fetch(new URL("daten/woerter.bin", import.meta.url));
-    if (!antwort.ok) throw new Error(`Wörterbuch: ${antwort.status}`);
-    graph = await entpacken(await antwort.arrayBuffer());
-  },
+  async laden() { graph = await holen("daten/woerter.bin"); },
   gilt: wort => hat(graph, wort),
+  bekannt: async wort => (await wortschatzHolen()).has(wort),
   zuege: (zeilen, bank) => zugliste(graph, zeilen, bank)
 };
 

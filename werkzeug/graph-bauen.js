@@ -1,7 +1,7 @@
 // Baut aus der freien Wortliste den Wortgraphen daten/woerter.bin für zuggenerator.js.
 //   git clone https://github.com/enz/german-wordlist
 //   node werkzeug/graph-bauen.js german-wordlist/words
-// Danach die Zahl der Wörter in tests.js anpassen, sie steht am Ende der Ausgabe.
+// Danach die Zahl der Wörter in tests.js anpassen, sie steht am Ende der Ausgabe, und werkzeug/bekannt-bauen.js laufen lassen.
 
 import fs from "node:fs";
 import zlib from "node:zlib";

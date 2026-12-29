@@ -5,6 +5,7 @@ import * as r from "./regeln.js";
 import * as p from "./partie.js";
 import { steinwelt, neuerStein } from "./physik.js";
 import { entpacken, hat, alleWoerter, zugliste } from "./zuggenerator.js";
+import { wortschatzPacken, wortschatzLesen } from "./wortschatz.js";
 import { DAZU, WEG } from "./daten/ausnahmen.js";
 import { AUFGABEN } from "./daten/aufgaben.js";
 import { BEDEUTUNGEN } from "./daten/bedeutungen.js";
@@ -1156,9 +1157,10 @@ test("Physik", "Schubs: kurzer Ruck, bleibt liegen und schiebt den Nachbarn", ()
 
 // ---------- Allein üben: Wörterbuch und Zuggenerator ----------
 
-const GRAPH = await entpacken(await (typeof document === "undefined"
-  ? (await import("node:fs/promises")).readFile(new URL("daten/woerter.bin", import.meta.url))
-  : (await fetch(new URL("daten/woerter.bin", import.meta.url))).arrayBuffer()));
+const gepackt = async datei => entpacken(await (typeof document === "undefined"
+  ? (await import("node:fs/promises")).readFile(new URL(datei, import.meta.url))
+  : (await fetch(new URL(datei, import.meta.url))).arrayBuffer()));
+const GRAPH = await gepackt("daten/woerter.bin"), BEKANNT = await gepackt("daten/bekannt.bin");
 const LEERES_BRETT = Array(15).fill(".".repeat(15));
 const kurzeWoerter = [];
 let anzahlWoerter = 0;
@@ -1170,6 +1172,22 @@ test("Wörterbuch", "Berichtigungen sind drin", () => {
   gleich(DAZU.filter(w => !hat(GRAPH, w)), []);
   gleich(WEG.filter(w => hat(GRAPH, w)), []);
   gleich(["APP", "HAUS", "ÄQUATOR", "HAU", "HAUSX", "XYZ"].map(w => hat(GRAPH, w)), [true, true, true, true, false, false]);
+});
+
+const WORTSCHATZ = wortschatzLesen(GRAPH, BEKANNT);
+test("Wortschatz", "kennt Alltagswörter und alle Zweier", () => {
+  gleich(["AUSTERN", "FISCH", "ENDET", "CLOQUE", "HAUSX"].map(w => WORTSCHATZ.has(w)), [true, true, true, false, false]);
+  gleich(Object.keys(ZWEIER).filter(w => !WORTSCHATZ.has(w)), []);
+  gleich(WORTSCHATZ.size, 23661);
+});
+test("Wortschatz", "gehört zu genau diesem Wortgraphen", () => {
+  const scheitert = tun => { try { tun(); return false; } catch { return true; } };
+  const andererGraph = GRAPH.slice(), andereZahl = BEKANNT.slice();
+  andererGraph[andererGraph.length - 1] ^= 1; // ein anderer Buchstabe, gleich viele Wörter
+  andereZahl[0]--;
+  ja(scheitert(() => wortschatzLesen(andererGraph, BEKANNT)), "anderer Wortgraph fällt nicht auf");
+  ja(scheitert(() => wortschatzLesen(GRAPH, andereZahl)), "andere Zahl der Wörter fällt nicht auf");
+  gleich([...wortschatzPacken(GRAPH, w => WORTSCHATZ.has(w))], [...BEKANNT]);
 });
 
 // Jeder gefundene Zug muss erlaubt sein, aus echten Wörtern bestehen und genau so viel zählen wie in der Partie.

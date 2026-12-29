@@ -108,7 +108,8 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Ablauf der drei Wege, kleines Brett, Aussehen |
 | `packen.js`, `qrbild.js`, `scanner.js` | Beutel und Zug als kurzer Code (reine Funktionen), QR-Codes zeichnen und lesen |
 | `post.js`, `briefkasten.js`, `briefkasten/` | Übers Internet: Was mit einem Brief passiert (reine Funktionen), verschlüsselte Leitung, der Server dazu |
-| `wege.js` | Merkt sich laufende Partien auf dem Handy |
+| `wege.js` | Merkt sich laufende Partien auf dem Handy und die letzte fertige Partie |
+| `verlauf.js` | Macht aus dem Verlauf einer Partie wieder alle Züge mit Brett, Bänkchen und Punkten. Reine Funktionen |
 | `sw.js`, `fassung.js` | Start ohne Internet und neue Fassungen: Dateien im Gerät, Seite dazu |
 | `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel |
 | `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
@@ -121,8 +122,9 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, Rückmeldung und Denkanstöße, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
-| `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph und unsere Korrekturen an der Wortliste |
-| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `zuege-suchen.js` sucht neue Stellungen |
+| `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
+| `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter und unsere Korrekturen an der Wortliste |
+| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
 | `entwuerfe/nachlese/` | Entwurf der Nachlese mit fertigen Bildern und Rechenvorlage, getrennt vom Spiel. Was wohin gehört, steht dort in `LIESMICH.md` |
@@ -165,6 +167,8 @@ Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und 
 ## Wörter
 
 Der Wortgraph hat 590.750 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/german-wordlist](https://github.com/enz/german-wordlist) (CC0). Bei Zwei- und Dreibuchstabenwörtern ist sie nach dem Spickzettel von Scrabble Deutschland (29. Auflage) berichtigt, siehe `daten/ausnahmen.js`. Bei längeren Wörtern hat die Liste Fehler, sie ersetzt keinen Duden.
+
+Welche Wörter in der Nachlese als bekannt gelten, steht in `daten/bekannt.bin`. Abgeleitet aus [FrequencyWords](https://github.com/hermitdave/FrequencyWords) von Hermit Dave (Stand 2018): die 30.000 häufigsten Wörter, abgeglichen mit unserem Wortgraphen. Diese Datei steht wie die Quelle unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de).
 
 Neue Turnierzüge kommen in `daten/aufgaben.js` immer hinten an und bekommen einen Stichtag in `STAFFEL` (`uebstand.js`), sonst stimmen gespeicherte Stände und der Zug des Tages nicht mehr. Ihre Wörter brauchen eine Zeile in `daten/bedeutungen.js`, `tests.js` nennt die fehlenden. `zuege-suchen.js` liefert dafür Rohmaterial, Auswahl und Begründung bleiben Handarbeit.
 
