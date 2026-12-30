@@ -36,7 +36,7 @@ export function ueberZeigen() {
   const d = el("dialog", { klasse: "spielhilfe ueber", "aria-label": "Über Wortotter" },
     schliessKnopf(() => d.close()),
     el("img", { src: "bilder/otter/laptop.webp", width: 1000, height: 747, alt: "Ein Otter aus Filz treibt auf dem Rücken im Wasser und tippt auf einem Laptop. Auf dem Bildschirm halten sich drei Pixel-Otter an einer Scholle aus Buchstabensteinen fest." }),
-    el("p", { klasse: "von" }, "Made with nasse Pfoten by Max"),
+    el("p", { klasse: "von" }, "Made by Max in Berlin"),
     el("section", {}, el("h2", {}, "Danke an"), el("dl", {}, ...DANK.flatMap(([was, ...wer]) => [el("dt", {}, was), el("dd", {}, ...wer)]))),
     el("section", {}, el("h2", {}, "Lizenztexte"), ...TEXTE.map(lizenz)),
     el("p", { klasse: "hinweis" }, "Wortotter ist ein privates Projekt und hat nichts mit den Herstellern von Scrabble zu tun. Scrabble ist eine eingetragene Marke."));
