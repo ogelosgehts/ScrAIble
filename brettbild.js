@@ -1,8 +1,7 @@
 // Kleine Bilder für Startseite und Auswahl: das Brett als Miniatur und die Szenen „Wie spielt ihr?“.
 // Reine Zierde, alles eigene Zeichnungen in den Farben vom Brett.
 
-import { BRETT, MITTE, feldPos, bonusAuf, feldName, STEINE } from "./regeln.js";
-import { el, steinBild, schief } from "./hilfen.js";
+import { feldPos, bonusAuf, feldName } from "./regeln.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const s = (art, eigenschaften = {}, ...kinder) => {
@@ -26,24 +25,6 @@ function brettTeile(felder, groesse = 10) {
 
 export function brettKlein(brett) {
   return s("svg", { viewBox: "0 0 150 150", class: "brettklein", "aria-hidden": "true" }, ...brettTeile(Object.keys(brett)));
-}
-
-const KUERZEL = { T: "3W", D: "2W", t: "3B", d: "2B" };
-
-// Ein Stück vom Brett mit echten Steinen. zeilen: 15 Zeilen wie in daten/aufgaben.js
-export function brettAusschnitt(zeilen, breit, hoch) {
-  // Der Ausschnitt liegt dort, wo am meisten zu sehen ist.
-  const zaehlen = (x0, y0) => { let n = 0; for (let y = y0; y < y0 + hoch; y++) for (let x = x0; x < x0 + breit; x++) if (zeilen[y][x] !== ".") n++; return n; };
-  let best = { n: -1 };
-  for (let y = 0; y <= 15 - hoch; y++) for (let x = 0; x <= 15 - breit; x++) { const n = zaehlen(x, y); if (n > best.n) best = { n, x, y }; }
-  const felder = [];
-  for (let y = best.y; y < best.y + hoch; y++) for (let x = best.x; x < best.x + breit; x++) {
-    const b = zeilen[y][x], feld = feldName(x, y), art = bonusAuf(feld), joker = b !== b.toUpperCase();
-    const stein = b === "." ? null : steinBild(b.toUpperCase(), joker ? 0 : STEINE[b][1], y * 15 + x);
-    if (stein) stein.style.rotate = `${schief(y * 15 + x, 0.9, 3)}deg`;
-    felder.push(el("span", { klasse: `feld ${art ? `bonus-${art}` : ""} ${stein ? "belegt" : ""}` }, stein ?? el("span", { klasse: "kuerzel" }, feld === MITTE ? "★" : KUERZEL[BRETT[y][x]] ?? "")));
-  }
-  return el("span", { klasse: "ausschnitt", style: `--spalten:${breit}` }, ...felder);
 }
 
 // ---------- Wie spielt ihr? ----------

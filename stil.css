@@ -143,7 +143,9 @@ dialog button { background: #54463A; }
 
 /* Schriftzug aus zwei gekreuzten Wörtern */
 .schriftzug { --mass: 52px; display: grid; justify-content: center; grid: repeat(5, var(--mass)) / repeat(4, var(--mass)); gap: 3px; font-size: 0; }
-.schriftzug .stein { animation: landen .32s ease-in both; animation-delay: calc(var(--nr) * 80ms + .15s); }
+/* Die Steine lassen sich schieben, siehe schieben.js. */
+.schriftzug .stein { cursor: grab; touch-action: none; animation: landen .32s ease-in both; animation-delay: calc(var(--nr) * 80ms + .15s); }
+.schriftzug .gezogen { z-index: 1; cursor: grabbing; }
 
 /* ---------- Otter und Wasser ---------- */
 
@@ -745,13 +747,9 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .karte.ueben, .karte.brett { --grund: var(--b3b); color: #fff; }
 .karte .wellen { position: absolute; left: -10px; right: -10px; bottom: -3px; height: 34%; background: url(bilder/otter/welle.webp) 50% 0 / auto 130% repeat-x; }
 .karte.zusammen .otter { padding-bottom: 5%; } .karte.einladung .otter { height: 135%; align-self: start; object-position: 50% 0; }
-/* Das Rätsel zeigt ein Stück vom echten Brett. */
-.ausschnitt { --mass: calc(100cqw / var(--spalten)); display: grid; gap: 1px; width: 100%; grid-template-columns: repeat(var(--spalten), 1fr); background: var(--raster); }
-.karte.raetsel .bild { place-items: start center; }
-.karte.raetsel .otter { object-position: 50% 60%; }
-.ausschnitt .feld { aspect-ratio: 1; min-width: 0; }
-.ausschnitt .feld:not([class*="bonus"]) { background-color: var(--feld); }
-.ausschnitt .belegt { background: #A08A65; }
+/* Das Rätsel: Vor lauter Grübeln steht ihm der Kopf offen. */
+.karte.raetsel { --grund: var(--b3w); color: #fff; }
+.karte.raetsel .otter { padding-top: 6px; }
 .szene { display: block; width: 100%; height: auto; max-height: 100%; }
 .karte .szene { align-self: center; padding: 6px 6px 0; }
 

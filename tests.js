@@ -4,6 +4,7 @@
 import * as r from "./regeln.js";
 import * as p from "./partie.js";
 import { steinwelt, neuerStein } from "./physik.js";
+import { tischwelt, freierStein, festes, beruehrung, KANTE } from "./tischphysik.js";
 import { entpacken, hat, alleWoerter, zugliste } from "./zuggenerator.js";
 import { wortschatzPacken, wortschatzLesen } from "./wortschatz.js";
 import { DAZU, NAMEN, WEG } from "./daten/ausnahmen.js";
@@ -1562,6 +1563,86 @@ test("Physik", "Schubs: kurzer Ruck, bleibt liegen und schiebt den Nachbarn", ()
   ja(stoesse.length > 0, "kein Stoß");
   ja(steine.get(1).x > 0.002, "Nachbar unberührt");
   ja(1 + steine.get(1).x - steine.get(0).x >= 0.949, "Steine liegen ineinander");
+});
+
+// ---------- Freie Steine auf dem Tisch ----------
+
+// Der Schriftzug von der Startseite auf einem Tisch, so groß wie auf einem Handy. In der Mitte einer Zelle liegt die Mitte vom Stein.
+function tisch(orte = [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [1, 2], [1, 3], [1, 4]]) {
+  const steine = new Map(orte.map(([x, y], i) => [i, freierStein(x * 1.065, y * 1.065, (i % 3 - 1) * 0.02)]));
+  const waende = new Map([["links", festes(-12.5, 3, 20, 60)], ["rechts", festes(15.8, 3, 20, 60)], ["oben", festes(1.5, -12.5, 60, 20)], ["unten", festes(1.5, 15.3, 60, 20)]]);
+  const welt = tischwelt(steine, () => waende);
+  const lauf = (sekunden, dabei = () => {}) => {
+    const stoesse = [];
+    for (let n = 0; n < sekunden * 60; n++) { dabei(n / 60); const e = welt.weiter(1 / 60); stoesse.push(...e.stoesse); if (e.ruht) return { ruht: true, nach: n / 60, stoesse }; }
+    return { ruht: false, stoesse };
+  };
+  const enge = () => {
+    const alle = [...steine.values()];
+    return Math.max(0, ...alle.flatMap((a, i) => [...alle.slice(i + 1), ...waende.values()].map(b => Math.max(0, ...beruehrung(a, b)?.punkte.map(p => p.tiefe) ?? []))));
+  };
+  return { steine, welt, lauf, enge };
+}
+
+test("Freie Steine", "zwei Steine berühren sich genau dann, wenn sie sich überlappen", () => {
+  gleich(beruehrung(freierStein(0, 0), freierStein(KANTE + 0.01, 0)), null);
+  const k = beruehrung(freierStein(0, 0), freierStein(KANTE - 0.1, 0.2));
+  gleich([Math.round(k.nx), Math.round(k.ny) + 0, k.punkte.map(p => Number(p.tiefe.toFixed(3)))], [1, 0, [0.1, 0.1]]);
+  // Übereck: Der gedrehte Stein ragt mit einer Spitze hinein.
+  gleich(beruehrung(freierStein(0, 0), freierStein(1.15, 0, Math.PI / 4)).punkte.length, 1);
+  gleich(beruehrung(freierStein(0, 0), freierStein(1.2, 0, Math.PI / 4)), null);
+});
+test("Freie Steine", "ohne Anlass bleibt alles liegen, wie es liegt", () => {
+  const { steine, lauf } = tisch(), vorher = JSON.stringify([...steine.values()]);
+  ja(lauf(1).ruht, "keine Ruhe");
+  gleich(JSON.stringify([...steine.values()]), vorher);
+});
+test("Freie Steine", "ein Stein folgt dem Finger und dreht sich, wenn man ihn an der Ecke zieht", () => {
+  const { steine, welt, lauf } = tisch([[0, 0]]);
+  welt.anfassen(1, 0, 0.35, 0.35);
+  lauf(0.6, t => welt.mitnehmen(1, 0.35 + Math.min(3, t * 10), 0.35));
+  const k = steine.get(0), c = Math.cos(k.w), s = Math.sin(k.w);
+  ja(Math.hypot(k.x + c * 0.35 - s * 0.35 - 3.35, k.y + s * 0.35 + c * 0.35 - 0.35) < 0.05, "der Finger ist nicht mehr da, wo er zugefasst hat");
+  ja(Math.abs(k.w) > 0.2, `nur ${k.w} gedreht`);
+});
+test("Freie Steine", "wer einen Stein durch die anderen schiebt, schiebt sie mit und keiner liegt im anderen", () => {
+  const { steine, welt, lauf, enge } = tisch(), vorher = [...steine.values()].map(k => [k.x, k.y]);
+  welt.anfassen(1, 0, 0.1, 0);
+  let schlimmste = 0;
+  const { stoesse } = lauf(1, t => { welt.mitnehmen(1, 0.1 + 4 * t, 3 * t); schlimmste = Math.max(schlimmste, enge()); });
+  welt.loslassen(1);
+  ja(lauf(4).ruht, "keine Ruhe");
+  ja([...steine.values()].filter((k, i) => Math.hypot(k.x - vorher[i][0], k.y - vorher[i][1]) > 0.1).length >= 4, "zu wenige bewegt");
+  ja(stoesse.length > 0, "kein Stoß");
+  ja(schlimmste < 0.12, `unterwegs ${schlimmste.toFixed(3)} ineinander`);
+  ja(enge() < 0.02, `am Ende ${enge().toFixed(3)} ineinander`);
+});
+test("Freie Steine", "gegen die Wand gedrückt bleibt jeder Stein auf dem Tisch", () => {
+  const { steine, welt, lauf, enge } = tisch();
+  welt.anfassen(1, 3, 3.2, 0);
+  lauf(1.5, t => welt.mitnehmen(1, 3.2 - 30 * t, 4 * Math.sin(t * 9)));
+  ja(enge() < 0.12, `${enge().toFixed(3)} ineinander`);
+  welt.loslassen(1);
+  lauf(4);
+  for (const k of steine.values()) ja(k.x > -2.5 && k.x < 5.8 && k.y > -2.5 && k.y < 5.3, `Stein bei ${k.x.toFixed(2)}, ${k.y.toFixed(2)}`);
+});
+test("Freie Steine", "kräftig weggeschnippt: Es kracht, und nach spätestens zwei Sekunden liegt alles still auf dem Tisch", () => {
+  for (let i = 0; i < 24; i++) {
+    const { steine, welt, lauf, enge } = tisch();
+    welt.schubsen(i % 8, 50 * Math.cos(i), 50 * Math.sin(i), 20 * Math.sin(i * 3));
+    const e = lauf(4);
+    ja(e.ruht && e.nach < 2, `Wurf ${i} braucht ${e.nach} s`);
+    ja(e.stoesse.length > 0, "kein Stoß");
+    ja(enge() < 0.02, `Wurf ${i}: ${enge().toFixed(3)} ineinander`);
+    for (const k of steine.values()) ja(k.x > -2.5 && k.x < 5.8 && k.y > -2.5 && k.y < 5.3, `Wurf ${i}: Stein bei ${k.x.toFixed(2)}, ${k.y.toFixed(2)}`);
+  }
+});
+test("Freie Steine", "zwei Finger, zwei Steine", () => {
+  const { steine, welt, lauf } = tisch([[0, 0], [2, 0]]);
+  welt.anfassen("a", 0, 0, 0);
+  welt.anfassen("b", 1, 2.13, 0);
+  lauf(0.5, () => { welt.mitnehmen("a", 0, 2); welt.mitnehmen("b", 2.13, 3); });
+  gleich([...steine.values()].map(k => Math.round(k.y * 10) / 10), [2, 3]);
 });
 
 // ---------- Allein üben: Wörterbuch und Zuggenerator ----------

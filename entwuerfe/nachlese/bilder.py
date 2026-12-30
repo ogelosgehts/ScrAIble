@@ -8,7 +8,7 @@ ORT = os.path.dirname(os.path.abspath(__file__))
 FILZ = [f"{ORT}/../../bilder/otter/{n}.webp" for n in ("winkt", "stein")]
 VORLAGE = f"{ORT}/vorlage.webp"  # der Otter mit Stift auf Magenta. Mit ihm als Vorbild wird der Hintergrund gleichmäßig.
 
-GLEICH = """Use the attached reference photos: this is the exact character. Same needle-felted wool river otter toy: same warm brown wool fibres, cream-white muzzle and belly, same head shape, small round ears, glossy black bead eyes, brown felt nose, stitched smile, same proportions, same soft neutral studio light from the upper left, same macro photo realism. Exactly one otter, whole body visible with a generous empty margin on all four sides, nothing cropped. Background exactly like in the last reference photo: one completely flat, evenly saturated pure magenta #FF00FF, like a digital cut-out, no gradient, no vignette, no floor, no shadow, no pink light on the wool. No text. New pose: """
+GLEICH = """Use the attached reference photos: this is the exact character. Same needle-felted wool river otter toy: same warm brown wool fibres, cream-white muzzle and belly, same head shape, small round ears, glossy black bead eyes, brown felt nose, stitched smile, same proportions, same soft neutral studio light from the upper left, same macro photo realism. Exactly one otter, whole body visible with a generous empty margin on all four sides, nothing cropped. Background exactly like in the last reference photo: one completely flat, evenly saturated pure magenta #FF00FF, like a digital cut-out, no gradient, no vignette, no floor, no shadow, no pink light on the wool. No text except what the pose describes. New pose: """
 OTTER = {  # Name: (Format, Haltung)
     "stift": ("3:4", "sitting upright facing the viewer, proudly hugging one oversized classic hexagonal wooden pencil (natural cedar tip, graphite lead, mustard yellow lacquer, small brass ferrule and pink eraser) diagonally in front of its belly with both paws, like a tour guide with a staff. Friendly open smile."),
     "zeigt": ("1:1", "sitting, body turned three-quarter to the viewer's right, stretching one arm out to the right and pointing to the right with a short wooden pencil stub held in the paw, the other paw resting on its belly. It looks towards where it points, curious cheerful face."),
@@ -17,6 +17,7 @@ OTTER = {  # Name: (Format, Haltung)
     "kopfstand": ("3:4", "doing a clumsy headstand: upside down, balancing on the top of its head, both front paws on the ground beside the head, both hind feet and the tail up in the air, body slightly bent, cheerful grin, looking at the viewer. No pencil."),
     "muschel": ("4:3", "floating on its back like a real sea otter, lying horizontally, head on the left and slightly raised, holding one half-open dark blue felt mussel shell on its belly with both paws, delighted greedy face looking at the mussel. No pencil."),
     "heft": ("3:4", "sitting facing the viewer, holding a small open exercise book with both paws in front of the belly and reading in it, eyes looking down into the book, wearing tiny round wire reading glasses. The cover of the book is plain blue cardboard without any writing. No pencil."),
+    "denker": ("1:1", "thinking extremely hard, brain overheating: sitting facing the viewer, both paws pressed against its temples, eyes squinting upwards, comically strained face with puffed cheeks. The top of its head is cut open in one clean horizontal line above the ears, like the hinged lid of a cookie jar, and the felt lid with the fur on it is flipped open to the back. The inside of the head is a neat hollow lined with cream felt, cute and toy-like, absolutely no brain, nothing gory. Out of the open head burst chunky light maple wooden letter tiles, each with exactly one bold dark capital letter (A, K, U and one with a question mark), flying upwards in a small fountain, together with two small puffs of white felt steam."),
 }
 
 FLACH = """Product photo seen straight from above, soft neutral light. The background must be exactly like in the first reference photo: one completely flat, evenly saturated pure magenta #FF00FF like a digital cut-out, no gradient, no vignette, no shadow at all, no pink reflections on the objects. No text. Ignore the otter in the reference, it only shows the background and the material. """
@@ -55,8 +56,9 @@ def malen(ordner, name):
     return f"{name}: fertig, {antwort.get('usage', {}).get('cost')} $"
 
 
-def frei(pfad, lo=.45, hi=.8, entfaerben=True, kleinteile=.002):
-    """Magenta wird durchsichtig, der rosa Schimmer am Rand verschwindet, lose Krümel fallen weg."""
+def frei(pfad, lo=.45, hi=.8, entfaerben=True, kleinteile=.002, dunkles=False):
+    """Magenta wird durchsichtig, der rosa Schimmer am Rand verschwindet, lose Krümel fallen weg.
+    dunkles: Sehr Dunkles bleibt stehen. Sonst bekommen zugekniffene Augen Löcher, weil sich in ihnen das Magenta spiegelt."""
     import numpy as np
     from PIL import Image
     from scipy import ndimage as nd
@@ -65,6 +67,9 @@ def frei(pfad, lo=.45, hi=.8, entfaerben=True, kleinteile=.002):
     s = lila / np.maximum(np.maximum(r, b), 1)
     rand = np.concatenate([s[:12].ravel(), s[-12:].ravel(), s[:, :12].ravel(), s[:, -12:].ravel()])
     t = np.clip((s / np.median(rand) - lo) / (hi - lo), 0, 1)
+    if dunkles:
+        hell = np.maximum(r, b)
+        t *= np.clip((hell / np.median(hell[:12]) - .25) / .1, 0, 1)
     alpha = 1 - t * t * (3 - 2 * t)
     marken, n = nd.label(alpha > .5)
     gross = [i + 1 for i, w in enumerate(nd.sum(alpha > .5, marken, range(1, n + 1))) if w > kleinteile * alpha.size]
@@ -115,7 +120,7 @@ def freistellen(ordner, name):
         im = Image.fromarray(np.uint8(np.dstack([np.zeros((*d.shape, 3)), np.clip(d, 0, 1) * 255])), "RGBA")
         return ablegen(im, name, 160 if name == "pfote" else 320, guete=55, schneiden=name == "pfote")
     breite, hoehe = MASSE.get(name, (None, 640))
-    return ablegen(frei(pfad, kleinteile=.00002 if name == "spaene" else .002), name, breite, hoehe, 82 if name in OTTER else 75)
+    return ablegen(frei(pfad, kleinteile=.00002 if name == "spaene" else .002, dunkles=name == "denker"), name, breite, hoehe, 82 if name in OTTER else 75)
 
 
 if __name__ == "__main__":

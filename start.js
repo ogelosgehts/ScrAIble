@@ -1,4 +1,5 @@
-// Startseite: vier Bilder für vier Wege, darüber, was noch läuft. Dahinter „Wie spielt ihr?“ und die Kamera für Einladungen.
+// Startseite: vier Bilder für vier Wege, darüber, was noch läuft. Die Steine vom Schriftzug liegen lose, siehe schieben.js.
+// Dahinter „Wie spielt ihr?“ und die Kamera für Einladungen.
 // Ein Scanner für alles, was ein QR-Code sein kann: das iPad mit Verbindung, das iPad ohne, der Zug vom anderen Handy
 // und die Einladung übers Internet.
 
@@ -12,17 +13,22 @@ import { laufende, entfernen, entfernenFragen, letztePartie, partieVergessen, ni
 import { nachleseOeffnen } from "./ecke.js";
 import { zugDesTages } from "./uebstand.js";
 import { hilfeZeigen } from "./spielhilfe.js";
-import { brettAusschnitt, brettKlein, SZENEN } from "./brettbild.js";
+import { brettKlein, SZENEN } from "./brettbild.js";
+import { schiebbar } from "./schieben.js";
+import * as ton from "./ton.js";
 
 // Diese Seiten gehören zusammen und wechseln ohne Neuladen, siehe app.js.
 const SEITEN = ["#start", "#zusammen", "#einladung", "#einladung-ipad", "#scannen"];
 export const istStart = adresse => SEITEN.some(s => adresse.endsWith(s));
 
 let scanner = null; // schließt die offene Kamera
+let lose = null;    // die Steine vom Schriftzug, siehe schieben.js
 
 export function startseite() {
   if (!istStart(location.hash)) history.replaceState(null, "", "#start");
   aufbauen();
+  // Hat jemand an diesem Gerät die Töne ausgeschaltet, klackt auch hier nichts.
+  ton.toeneSchalten((lesen("toene") ?? true) && lesen("partie")?.einstellungen?.toene !== false);
   window.addEventListener("hashchange", () => { if (istStart(location.hash)) seiteZeigen(); });
   seiteZeigen();
 }
@@ -53,10 +59,9 @@ function aufbauen() {
   bild("zusammen", otterBild("paar"), el("i", { klasse: "wellen" }));
   bild("einladung", otterBild("flasche"), el("i", { klasse: "wellen" }));
   bild("ueben", otterBild("heft"));
-  const nr = zugDesTages(new Date());
-  import("./daten/aufgaben.js").then(({ AUFGABEN }) => bild("raetsel", brettAusschnitt(AUFGABEN[nr - 1].brett, 6, 4)), () => bild("raetsel", otterBild("gruebelt")));
+  bild("raetsel", otterBild("denker"));
 
-  $("#start-raetsel").onclick = () => { location.hash = `#zug-${nr}`; };
+  $("#start-raetsel").onclick = () => { location.hash = `#zug-${zugDesTages(new Date())}`; };
   $("#start-ueben").onclick = () => { location.hash = "#ueben"; };
   $("#start-zusammen").onclick = () => oeffnen("#zusammen");
   // Niemand hält ein Handy vor die Kamera am Computer.
@@ -72,13 +77,22 @@ function uebersichtZeichnen() {
   const offen = laufende();
   // Der Otter mit dem großen Schriftzug braucht Platz. Läuft eine Partie, geht die vor.
   const gross = !offen.length && innerHeight >= 700, ziel = $("#start-schriftzug");
+  lose?.aufraeumen(true);
   if (ziel.dataset.gross !== String(gross)) {
     ziel.dataset.gross = gross;
     ziel.classList.toggle("gerade", !gross);
     ziel.classList.toggle("ruht", schonGesehen()); // legt sich nur beim ersten Mal hin
     const otter = gross ? otterBild("stein", "lehnt") : null;
-    if (otter) otter.onclick = () => { if (!ruhig()) otter.animate([0, -7, 6, -4, 2, 0].map(grad => ({ rotate: `${grad}deg` })), { duration: 620, easing: "ease-in-out" }); };
+    const wackeln = (weit = 1) => { if (otter && !ruhig()) otter.animate([0, -7, 6, -4, 2, 0].map(grad => ({ rotate: `${grad * weit}deg` })), { duration: 620, easing: "ease-in-out" }); };
     schriftzug(ziel, { dazu: otter, gerade: !gross });
+    // Karten und Otter liegen fest, dagegen prallen die Steine. Der Otter wackelt dann, und angetippt räumt er auf.
+    lose?.ende();
+    lose = schiebbar(ziel, {
+      flaeche: $("#start"), hindernisse: [[$("#start-inhalt")], ...otter ? [[otter, { breit: 0.56, hoch: 0.8, w: 0.3 }]] : []],
+      gestossen(was, wucht) { if (was === otter && !otter.getAnimations().some(a => a.playState === "running")) wackeln(Math.min(1.3, 0.2 + wucht / 18)); },
+      fertig() { wackeln(1.5); ton.klopfen(0.7, { wann: 0.2 }); }
+    });
+    if (otter) otter.onclick = () => { wackeln(); lose.aufraeumen(); };
   }
   $("#start-weiter").hidden = !offen.length;
   $("#start-weiter").replaceChildren(...offen.map(partieKarte));

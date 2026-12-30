@@ -14,6 +14,8 @@ Die beiden Wege mit QR-Codes statt Verbindung gehen nur zu zweit: Eine Person zi
 
 Die Startseite hat vier Karten: „Rätsel des Tages“, „Zusammen spielen“, „Einladung annehmen“ und „Üben“. Hinter „Zusammen spielen“ steht als Bild, wie ihr spielen könnt. „Einladung annehmen“ öffnet die Kamera und nimmt jeden Code, dazu Links und Fotos. Die Regeln sind überall gleich.
 
+Die Steine vom Schriftzug darüber liegen lose: Man kann sie schieben, anstupsen und wegschnippen, auch mit mehreren Fingern. Sie stoßen aneinander, an die Karten und an den Otter. Nah an einem passenden Platz rasten sie ein. Ein Tipp auf den Otter, und er räumt auf.
+
 ## Hinaus und zurück
 
 - **Oben links** geht es auf jeder Seite zurück, meistens steht dort „Start“.
@@ -58,7 +60,7 @@ Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu
 
 **Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine verrutschen beim Kippen“ aus und wieder ein.
 
-**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und sobald ihr zu zweit seid, halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
+**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und sobald ihr zu zweit seid, halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, grübelt am Rätsel des Tages, bis ihm der Kopf offen steht, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
 
 **Allein spielen:** Ist niemand da, reicht ein Handy. Auf dem iPad in der Lobby „Allein spielen“ antippen und das Handy verbinden, in beliebiger Reihenfolge. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. Oben links führt „Beenden“ allein direkt zurück in die Lobby, und das Handy bleibt verbunden.
 
@@ -160,6 +162,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js` | Handy: Bänkchen |
+| `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
 | `spielhilfe.js` | „So geht’s“: Steine legen, Regeln, bunte Felder |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
@@ -180,7 +183,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
 | `entwuerfe/nachlese/` | Entwurf der Nachlese, getrennt vom Spiel. Was wo eingebaut ist, steht dort in `LIESMICH.md` |
 | `bilder/` | Papier, Pappe und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py`. Die Hölzer sind mit einem Bildmodell erzeugt und nahtlos gemacht: `tisch` Eiche, `birke` heller Tisch, `nuss` Rahmen und Bänkchen, `stein` Ahorn |
-| `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt. Der gekritzelte Otter steht als Striche in `zettel.js` |
+| `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt, die neueren mit `entwuerfe/nachlese/bilder.py`. Der gekritzelte Otter steht als Striche in `zettel.js` |
 | `bilder/nachlese/` | Stifte, Schraffur, Pfoten und Klebeband für die Nachlese, erzeugt mit `entwuerfe/nachlese/bilder.py` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
 
