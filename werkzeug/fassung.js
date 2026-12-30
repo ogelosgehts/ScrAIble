@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const wurzel = fileURLToPath(new URL("../", import.meta.url));
 
-// Alles, was die App nie lädt. Was neu dazukommt, ist von selbst dabei.
-const OHNE = [/(^|\/)\./, /(^|\/)node_modules\//, /^werkzeug\//, /^briefkasten\//, /^entwuerfe\//, /^experiment\.html$/, /^tests\.(js|html)$/, /^sw\.js$/, /\.(md|txt|py)$/];
+// Alles, was die App nie lädt. Die Lizenztexte in lib/ braucht sie für „Über“. Was neu dazukommt, ist von selbst dabei.
+const OHNE = [/(^|\/)\./, /(^|\/)node_modules\//, /^werkzeug\//, /^briefkasten\//, /^entwuerfe\//, /^experiment\.html$/, /^tests\.(js|html)$/, /^sw\.js$/, /\.(md|py)$/, /^(?!lib\/).*\.txt$/];
 
 export function dateienAufDerPlatte() {
   const namen = readdirSync(wurzel, { recursive: true, withFileTypes: true }).filter(e => e.isFile())

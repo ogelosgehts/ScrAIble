@@ -13,6 +13,7 @@ import { laufende, entfernen, entfernenFragen, letztePartie, partieVergessen, ni
 import { nachleseOeffnen } from "./ecke.js";
 import { zugDesTages } from "./uebstand.js";
 import { hilfeZeigen } from "./spielhilfe.js";
+import { ueberZeigen } from "./ueber.js";
 import { brettKlein, SZENEN } from "./brettbild.js";
 import { schiebbar } from "./schieben.js";
 import * as ton from "./ton.js";
@@ -67,6 +68,7 @@ function aufbauen() {
   // Niemand hält ein Handy vor die Kamera am Computer.
   $("#start-einladung").onclick = () => mitMaus ? linkOeffnen() : oeffnen("#einladung");
   $("#start-hilfe").onclick = () => hilfeZeigen();
+  $("#start-ueber").onclick = () => ueberZeigen();
   $("#start-installieren").hidden = istApp || !istIOS;
   $("#start-installieren").onclick = () => fragen("Als App nutzen", "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Läuft gerade eine Partie, scanne den Code dort noch einmal.", []);
   for (const k of document.querySelectorAll("#start [data-zurueck]")) k.onclick = zurueck;

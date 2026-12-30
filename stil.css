@@ -810,6 +810,18 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .spielhilfe section { margin-top: 20px; }
 .spielhilfe h3 { font-size: 18px; }
 .spielhilfe p { margin-top: 6px; line-height: 1.45; }
+
+/* Über Wortotter: das Bild bis an den Rand, der Knopf zum Schließen liegt darauf */
+.ueber { --luft: 22px; padding-top: 0; }
+.ueber > img { display: block; width: calc(100% + 2 * var(--luft)); max-width: none; height: auto; max-height: 68dvh; object-fit: cover; margin: 0 calc(-1 * var(--luft)); }
+.ueber > .zu { position: sticky; z-index: 1; top: 10px; float: right; margin: 10px calc(10px - var(--luft)) -54px 0; border-radius: 99px; background: var(--tisch); color: var(--text); }
+.ueber .von { margin-top: 18px; text-align: center; font: 700 clamp(22px, 7vw, 32px)/1.1 var(--hand); }
+.ueber h2 { font-size: 20px; }
+.ueber dt { margin-top: 12px; font-weight: 700; } .ueber dd { margin: 2px 0 0; line-height: 1.45; }
+.ueber a { color: inherit; text-underline-offset: 3px; }
+.ueber summary { padding: 11px 0; cursor: pointer; }
+.ueber pre { padding: 12px; border-radius: 8px; background: rgb(0 0 0 / .25); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.ueber .hinweis { margin-top: 24px; }
 .farben { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 8px 16px; margin-top: 10px; padding: 0; list-style: none; }
 .farben li { display: flex; align-items: center; gap: 10px; }
 .farbe { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 3px; font-size: 14px; font-weight: 700; }

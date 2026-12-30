@@ -29,6 +29,9 @@ DINGE = {  # Name: (Format, Auftrag, Vorlagen)
     "pfote": ("1:1", "A single wet otter paw print, as a soft watercolour stamp: five separate round toe pads with thin webbing hinted between them and one rounded triangular main pad. Pure black and grey ink on a pure white background, slightly uneven like a damp print on paper, centred, wide margin, no text.", []),
     "schraffur": ("1:1", "Dense even hatching drawn with a soft black colouring pencil on white paper with fine paper grain: parallel diagonal strokes from lower left to upper right, slightly irregular, filling the entire image edge to edge with uniform density, some white paper grain shining through. No border, no objects, no text, high contrast scan.", []),
 }
+SZENE = {  # Bilder mit Hintergrund, nichts wird freigestellt. Der Otter auf der Über-Seite.
+    "laptop": ("4:3", """The attached reference photos show the exact character: a needle-felted wool river otter toy with warm brown wool fibres, cream-white muzzle and belly, small round ears, glossy black bead eyes, brown felt nose, stitched smile. Keep it identical. Scene, macro photo realism, everything handmade from felt: the otter floats on calm water made of layered teal and blue needle-felted wool waves, lying on its back like a sea otter, and works on a small laptop resting on its belly. The camera is slightly above and beside its shoulder in a three-quarter view from behind, so that BOTH the otter's face (turned in profile, concentrating happily, with tiny round wire glasses) AND the entire laptop screen are clearly visible. Both wet front paws type on the keyboard, a few glass-like water drops on the paws. The laptop is large relative to the otter and its screen faces the camera, crisp, bright and undistorted. On the screen: charming chunky 16-bit pixel art, big clearly visible square pixels, blue pixel sea, a raft made of five cream wooden letter tiles in one row, each with exactly one dark capital letter, spelling exactly W O R T E, and three little brown pixel otters floating in the water, holding on to the edge of the raft with their paws. No other text anywhere, no user interface, no logo on the laptop. Soft warm studio light from the upper left. The water fills the whole picture edge to edge, otter and laptop completely in frame with some margin.""", FILZ),
+}
 MASSE = {"zeigt": (None, 600), "muschel": (640, None), "muschel-klein": (200, None), "klebeband": (420, None), "spaene": (320, None)}  # Breite, Höhe
 
 
@@ -42,7 +45,7 @@ def malen(ordner, name):
         weiss.convert("RGB").save(puffer, "PNG")
         return "data:image/png;base64," + base64.b64encode(puffer.getvalue()).decode()
 
-    form, text, vorlagen = (OTTER[name][0], GLEICH + OTTER[name][1], [*FILZ, VORLAGE]) if name in OTTER else DINGE[name]
+    form, text, vorlagen = (OTTER[name][0], GLEICH + OTTER[name][1], [*FILZ, VORLAGE]) if name in OTTER else (DINGE | SZENE)[name]
     inhalt = [{"type": "text", "text": text}] + [{"type": "image_url", "image_url": {"url": als_url(v)}} for v in vorlagen]
     auftrag = {"model": os.environ.get("MODELL", "google/gemini-3-pro-image"), "messages": [{"role": "user", "content": inhalt}], "modalities": ["image", "text"], "image_config": {"aspect_ratio": form}}
     kopf = {"Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', 'platzhalter')}"}
@@ -99,6 +102,10 @@ def freistellen(ordner, name):
     from PIL import Image
     from scipy import ndimage as nd
     pfad = f"{ordner}/{name}.png"
+    if name in SZENE:
+        ziel, im = f"{ORT}/../../bilder/otter/{name}.webp", Image.open(pfad).convert("RGB")
+        im.resize((1000, round(im.height * 1000 / im.width)), Image.LANCZOS).save(ziel, "WEBP", quality=80, method=6)
+        return f"{name}: {os.path.getsize(ziel) // 1024} KB"
     if name == "stifte":  # Ein Bild, vier Stifte. Der violette darunter wird nicht gebraucht: Er ist vom blauen kaum zu unterscheiden.
         flaeche = np.asarray(frei(pfad, .62, .85, False).getchannel("A")) > 128
         marken, _ = nd.label(flaeche)
@@ -125,8 +132,8 @@ def freistellen(ordner, name):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or sys.argv[1] not in ("malen", "freistellen"):
-        sys.exit("Aufruf: python3 bilder.py malen|freistellen <Ordner für die Rohbilder> [Name …]\nNamen: " + ", ".join([*OTTER, *DINGE]))
-    tun, ordner, namen = {"malen": malen, "freistellen": freistellen}[sys.argv[1]], sys.argv[2], sys.argv[3:] or [*OTTER, *DINGE]
+        sys.exit("Aufruf: python3 bilder.py malen|freistellen <Ordner für die Rohbilder> [Name …]\nNamen: " + ", ".join([*OTTER, *DINGE, *SZENE]))
+    tun, ordner, namen = {"malen": malen, "freistellen": freistellen}[sys.argv[1]], sys.argv[2], sys.argv[3:] or [*OTTER, *DINGE, *SZENE]
     os.makedirs(ordner, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(4) as p:
         for zeile in p.map(lambda n: tun(ordner, n), namen):

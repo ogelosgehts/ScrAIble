@@ -165,6 +165,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
 | `spielhilfe.js` | „So geht’s“: Steine legen, Regeln, bunte Felder |
+| `ueber.js` | „Über“: das Bild vom Otter, wer es gemacht hat, Dank und Lizenzen |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`, `#ueben-teuer`), Tafeln, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `teuer.js`, `uebteile.js` | Oberfläche für einen Turnierzug, für die fünf Übungen mit Zweiern und die vier mit teuren Steinen, gemeinsame Teile |
@@ -239,4 +240,4 @@ Neue Turnierzüge kommen in `daten/aufgaben.js` immer hinten an und bekommen ein
 
 ## Fremde Bibliotheken
 
-Liegen fest eingebunden in `lib/`: [PeerJS](https://peerjs.com) 1.5.5 (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT), [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0). Die Geräusche stammen von [freesound.org](https://freesound.org), alle CC0, die Quellen stehen in `klaenge/erzeugen.py`. Die Handschrift ist [Caveat](https://github.com/googlefonts/caveat) (OFL).
+Liegen fest eingebunden in `lib/`: [PeerJS](https://peerjs.com) 1.5.5 (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT), [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0). Die Geräusche stammen von [freesound.org](https://freesound.org), alle CC0, die Quellen stehen in `klaenge/erzeugen.py`. Die Handschrift ist [Caveat](https://github.com/googlefonts/caveat) (OFL). In PeerJS stecken weitere kleine Bibliotheken, ihre Lizenzen stehen mit in `lib/LICENSE-peerjs.txt`. Die App zeigt das alles unter „Über“, siehe `ueber.js`.
