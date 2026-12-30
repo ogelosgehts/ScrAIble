@@ -125,6 +125,15 @@ Das „Rätsel des Tages“ ist für alle dasselbe und lässt sich teilen, ohne 
 
 **Kurze Wörter:** Alle 78 gültigen Wörter aus zwei Buchstaben, in fünf Übungen und als Tafel. Was zuletzt falsch war, kommt zuerst wieder dran.
 
+**Teure Steine:** Wie werde ich Umlaute, X und Y los, und welche Wörter aus drei Buchstaben bringen viele Punkte? Dafür gibt es alle 189 Dreier mit Ä, Ö, Ü, X, Y, Q, J, V oder C und alle anderen ab zehn Punkten, dazu die passenden Zweier. Punkte sind hier immer ohne bunte Felder.
+
+- **Weg damit!** Sieben Steine, einer davon teuer. Gesucht ist ein Wort aus zwei oder drei Buchstaben mit diesem Stein. Danach steht da, was am meisten bringt.
+- **Was bringt mehr?** Vier Wörter, eins ist das teuerste.
+- **Gibt’s das?** Echte Dreier und welche, die nur so aussehen.
+- **Aus zwei mach drei:** Aus BÖ wird BÖE, BÖG, BÖS oder BÖT.
+
+Die „Liste der teuren Wörter“ zeigt alle nach Stein sortiert, das teuerste zuerst. Was zuletzt falsch war, ist gestrichelt und kommt schon zwischendurch wieder dran.
+
 **Nachschlagen:** Beim Üben auf ein liegendes Wort tippen, dann steht auf einem Zettel, was es heißt, mit einem Link in den Duden. Unterstrichene Wörter im Text gehen genauso. Die Bedeutungen liegen im Gerät, nur der Duden braucht Internet.
 
 **Fortschritt übertragen:** Der Fortschritt liegt nur auf dem Gerät. Als kurzer Text lässt er sich auf ein anderes übertragen, auch von Safari in die App auf dem Home-Bildschirm.
@@ -154,8 +163,8 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
 | `spielhilfe.js` | „So geht’s“: Steine legen, Regeln, bunte Felder |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
-| `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`), Tafel, Stand mitnehmen |
-| `zug.js`, `kurz.js`, `uebteile.js` | Oberfläche für einen Turnierzug und für die fünf Übungen, gemeinsame Teile |
+| `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`, `#ueben-teuer`), Tafeln, Stand mitnehmen |
+| `zug.js`, `kurz.js`, `teuer.js`, `uebteile.js` | Oberfläche für einen Turnierzug, für die fünf Übungen mit Zweiern und die vier mit teuren Steinen, gemeinsame Teile |
 | `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, Rückmeldung und Denkanstöße, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |
@@ -165,7 +174,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `otterbot.js`, `buchstaben.js` | Was der Otter sagt (reine Funktionen, neue Sätze einfach dazuschreiben), seine Handschrift als Striche |
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, welche Züge zeigt der Otter, und wer lag wann wie weit zurück? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
-| `daten/` | 76 Turnierzüge, die Zweier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
+| `daten/` | 76 Turnierzüge, die Zweier, die teuren Dreier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
@@ -220,6 +229,8 @@ Welche Wörter in der Nachlese als bekannt gelten, steht in `daten/bekannt.bin`.
 1. `node werkzeug/woerter-pruefen.js` fragt den Turnier-Checker und vergleicht unsere Bedeutungen mit dem [Wiktionary](https://de.wiktionary.org). Braucht Internet und fragt nur, was noch nicht im Prüfbuch steht.
 2. Beugungen wie „er-Form von kuren“ prüft es selbst. Die übrigen Bedeutungen stellt es nebeneinander, die muss jemand lesen. Was stimmt, bestätigt `node werkzeug/woerter-pruefen.js --stimmt FAN WUST`.
 3. Kommt eine neue Übung oder Wortliste dazu, gehört sie in `woerterDerApp()` in `werkzeug/woerter.js`. Für neue Dateien in `daten/` erinnert der Test daran.
+
+Neue Dreier kommen in `daten/dreier.js` immer hinten an und brauchen eine neue Kennung in `uebstand.js`.
 
 Neue Turnierzüge kommen in `daten/aufgaben.js` immer hinten an und bekommen einen Stichtag in `STAFFEL` (`uebstand.js`), sonst stimmen gespeicherte Stände und der Zug des Tages nicht mehr. Ihre Wörter brauchen eine Zeile in `daten/bedeutungen.js`, `tests.js` nennt die fehlenden. `zuege-suchen.js` liefert dafür Rohmaterial, Auswahl und Begründung bleiben Handarbeit.
 

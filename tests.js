@@ -10,8 +10,9 @@ import { DAZU, NAMEN, WEG } from "./daten/ausnahmen.js";
 import { AUFGABEN } from "./daten/aufgaben.js";
 import { BEDEUTUNGEN } from "./daten/bedeutungen.js";
 import { ZWEIER, UNGEWOHNT, GRUPPEN, TAFEL, FALSCHE, gilt } from "./daten/zweier.js";
+import { DREIER, TEUER, GELAEUFIG, TAFEL_TEUER, FALSCHE_DREIER, gilt as giltKurz, wert, sinn, auskunft as auskunftKurz } from "./daten/dreier.js";
 import { THEMEN, brettVon, entwurfVon, pruefen, rest, schluessel, urteil, rueckmeldung, warumFrage, endstand, platzUnter, woerterDurch } from "./aufgabe.js";
-import { WOERTER, mauerAufgabe, luecke, stapel } from "./kurzaufgaben.js";
+import { WOERTER, MUSTER, mauerAufgabe, luecke, stapel, stapelMitFalschen, wegAufgabe, wegMit, mehrAufgabe, passt, zweierIn } from "./kurzaufgaben.js";
 import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
 import * as packen from "./packen.js";
 import * as offline from "./offline.js";
@@ -1881,7 +1882,7 @@ test("Übungszüge", "alle Wörter auf den Brettern stehen im Wörterbuch", () =
   const spalten = Array.from({ length: 15 }, (_, x) => m.brett.map(z => z[x]).join(""));
   gleich([...m.brett, ...spalten].flatMap(z => z.toUpperCase().match(/[A-ZÄÖÜ]{2,}/g) ?? []).filter(w => !hat(GRAPH, w)), []);
 }));
-test("Nachschlagen", "jedes Wort auf den Brettern und in den Lösungen hat eine Bedeutung", () => {
+test("Nachschlagen", "jedes Wort auf den Brettern, in den Lösungen und bei den teuren Dreiern hat eine Bedeutung", () => {
   const noetig = new Set();
   jeAufgabe((m, loesung) => {
     const steine = new Map(Object.entries(brettVon(m.brett)).map(([feld, s]) => [feld, s.buchstabe]));
@@ -1889,6 +1890,7 @@ test("Nachschlagen", "jedes Wort auf den Brettern und in den Lösungen hat eine 
     for (const zug of [loesung, m.gier?.ent.split(","), m.teuer?.ent.split(",")]) if (zug) for (const { wort } of pruefen(m, zug).woerter) noetig.add(wort);
     if (m.naheliegend) noetig.add(m.naheliegend[0].toUpperCase());
   });
+  for (const w of DREIER) noetig.add(w);
   gleich([...noetig].filter(w => !ZWEIER[w] && !BEDEUTUNGEN[w]?.[0]), [], "ohne Bedeutung");
   gleich(Object.keys(BEDEUTUNGEN).filter(w => !noetig.has(w) || ZWEIER[w]), [], "überflüssig");
 });
@@ -2047,20 +2049,81 @@ test("Kurze Wörter", "nichts wiederholt sich, bis alles dran war, Falsches komm
   gleich(ziehen(new Set(["C"])), "C");
 });
 
-// ---------- Allein üben: Stand und Zug des Tages ----------
+// ---------- Allein üben: teure Steine ----------
 
-const ZWEIERLISTE = Object.keys(ZWEIER);
-test("Stand", "Text hin und zurück, leer und voll", () => {
-  const alleZuegeNr = AUFGABEN.map(m => m.nr);
-  for (const [geloest, falsch] of [[[], []], [alleZuegeNr, ZWEIERLISTE], [[1, 23, 76], ["AA", "NY", "ZU"]]]) {
-    const text = standText({ geloest: new Set(geloest), falsch: new Set(falsch) }, ZWEIERLISTE), s = standLesen(` ${text}\n`, ZWEIERLISTE);
-    ja(/^QW1\.[\w-]{27}$/.test(text), text);
-    gleich([[...s.geloest], [...s.falsch]], [geloest, falsch]);
+test("Teure Steine", "die Liste kennt genau die Dreier mit teurem Stein und alle ab zehn Punkten", () => {
+  const soll = kurzeWoerter.filter(w => w.length === 3 && (TEUER.some(b => w.includes(b)) || wert(w) >= 10));
+  gleich([...DREIER].sort(), soll.sort());
+  gleich([new Set(DREIER).size, wert("BÜX"), wert("QI")], [DREIER.length, 17, 11]);
+  gleich(Object.entries(r.STEINE).filter(([b, [, punkte]]) => punkte >= 6 && !TEUER.includes(b)), [], "teuer, aber nicht dabei");
+});
+test("Teure Steine", "keine Fälschung gilt, keine ist doppelt, Geläufiges steht in der Liste", () => {
+  gleich(FALSCHE_DREIER.filter(w => w.length !== 3 || giltKurz(w) || hat(GRAPH, w)), []);
+  gleich(new Set(FALSCHE_DREIER).size, FALSCHE_DREIER.length);
+  gleich(GELAEUFIG.filter(w => !DREIER.includes(w)), []);
+  gleich([auskunftKurz("FÄN"), auskunftKurz("COP"), auskunftKurz("NÜ")], ["FÄN gilt nicht. Nur mit A: FAN.", "COP gilt. Amerikanischer Polizist.", "NÜ gilt nicht. Der griechische Buchstabe schreibt sich NY."]);
+});
+test("Teure Steine", "auf der Tafel stehen alle, das teuerste zuerst, und die Sätze nennen nur gültige Wörter", () => {
+  gleich([...new Set(TAFEL_TEUER.flatMap(g => g.w))].sort(), [...DREIER].sort());
+  for (const { name, zuerst, w, satz, stein } of TAFEL_TEUER) {
+    ja(w.every((x, i) => !i || wert(x) <= wert(w[i - 1])) && [...zuerst, ...w].every(x => sinn(x)), name);
+    if (stein) gleich([...zuerst, ...w].filter(x => !x.includes(stein)), [], name);
+    ja(satz, `${name} ohne Satz`);
+  }
+  // Was die Sätze und Begründungen behaupten
+  const genannt = [...TAFEL_TEUER.map(g => g.satz), ...FALSCHE_DREIER.map(w => auskunftKurz(w).replace(new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "gu"), ""))].flatMap(s => s.match(/(?<!\p{L})[A-ZÄÖÜ]{2,}(?!\p{L})/gu) ?? []);
+  gleich(genannt.filter(w => !["EX"].includes(w) && !hat(GRAPH, w)), []);
+  gleich([passt("EX_"), DREIER.filter(w => w[1] === "J"), DREIER.filter(w => w.includes("Q"))], [["E", "T"], ["AJA", "OJE", "TJA"], ["QIS", "QUA"]]);
+  gleich(DREIER.filter(w => w.includes("J") && w[0] !== "J"), ["AJA", "OJE", "TJA"]);
+  gleich(Object.keys(ZWEIER).filter(w => /[CV]/.test(w)), []);
+});
+test("Teure Steine", "Weg damit: sieben Steine aus dem Beutel, und der teure geht immer weg", () => {
+  const beutel = Object.fromEntries(Object.entries(r.STEINE).map(([b, [anzahl]]) => [b, anzahl]));
+  for (const wort of DREIER) for (const b of TEUER.filter(b => wort.includes(b))) {
+    const { bank, loesungen } = wegAufgabe(b, wort);
+    ja(bank.length === 7 && loesungen.includes(wort) && loesungen.every(w => w.includes(b) && giltKurz(w)), `${wort}: ${bank}`);
+    ja(!bank.includes("_") && bank.every(x => bank.filter(y => y === x).length <= beutel[x]), `${wort}: ${bank}`);
+    ja(loesungen.every((w, i) => !i || wert(w) <= wert(loesungen[i - 1])), `${wort}: ${loesungen}`);
+  }
+  gleich(wegMit("Y", [..."YTPMEEN"]), ["TYP", "MY", "YEN", "EY", "NY"]);
+});
+test("Teure Steine", "Was bringt mehr: vier verschiedene, genau eins bringt am meisten", () => {
+  for (const wort of DREIER.filter(w => wert(w) >= 10)) {
+    const vier = mehrAufgabe(wort);
+    ja(new Set(vier).size === 4 && vier.every(w => w === wort || wert(w) < wert(wort)) && vier.includes(wort), `${wort}: ${vier}`);
   }
 });
+test("Teure Steine", "Aus zwei mach drei: alle passenden Buchstaben, auch laut Wortgraph", () => {
+  ja(MUSTER.length > 50 && MUSTER.length === new Set(MUSTER).size, String(MUSTER.length));
+  for (const m of MUSTER) gleich(passt(m), r.JOKER_BUCHSTABEN.filter(b => hat(GRAPH, m.replace("_", b))), m);
+  ja(MUSTER.every(m => passt(m).length > 1 && passt(m).length < 12), "zu viele oder zu wenige");
+  gleich([zweierIn("BÖ_"), zweierIn("_EX"), zweierIn("LÖ_"), zweierIn("B_X")], ["BÖ", "EX", null, null]);
+});
+test("Teure Steine", "Falsches kommt zwischendurch wieder, aber nicht zweimal hintereinander", () => {
+  const ziehen = stapelMitFalschen(["A", "B", "C", "D"], 1), falsch = new Set(["B"]);
+  const zug = Array.from({ length: 40 }, () => ziehen(falsch));
+  ja(zug.filter(x => x === "B").length >= 13, zug.join(""));
+  gleich([0, 1, 2, 3].map(() => stapelMitFalschen(["A"], 1)(new Set(["X"]))), ["A", "A", "A", "A"]);
+});
+
+// ---------- Allein üben: Stand und Zug des Tages ----------
+
+const KURZLISTE = [...Object.keys(ZWEIER), ...DREIER];
+test("Stand", "Text hin und zurück, leer und voll", () => {
+  const alleZuegeNr = AUFGABEN.map(m => m.nr);
+  for (const [geloest, falsch] of [[[], []], [alleZuegeNr, KURZLISTE], [[1, 23, 76], ["AA", "NY", "ZU", "BÜX", "ZÖG"]]]) {
+    const text = standText({ geloest: new Set(geloest), falsch: new Set(falsch) }, KURZLISTE), s = standLesen(` ${text}\n`, KURZLISTE);
+    ja(/^QW2\.[\w-]{58}$/.test(text), text);
+    gleich([[...s.geloest], [...s.falsch].sort()], [geloest, [...falsch].sort()]);
+  }
+});
+test("Stand", "Texte von vor den Dreiern lassen sich weiter lesen", () => {
+  const s = standLesen("QW1.AQBAAAAAAAAAGAAAAAAAEAAAAAI", KURZLISTE);
+  gleich([[...s.geloest], [...s.falsch]], [[1, 23, 76], ["AA", "NY", "ZU"]]);
+});
 test("Stand", "Fremdes und Abgeschnittenes wird abgelehnt", () => {
-  const text = standText({ geloest: new Set([5]), falsch: new Set() }, ZWEIERLISTE);
-  for (const kaputt of [null, undefined, "", "Hallo", "QW1.", "QW2." + text.slice(4), text.slice(0, -3), text + "AAAA", "QW1.ä€", text.slice(0, -1) + "_", 42, {}]) gleich(standLesen(kaputt, ZWEIERLISTE), null, String(kaputt));
+  const text = standText({ geloest: new Set([5]), falsch: new Set() }, KURZLISTE);
+  for (const kaputt of [null, undefined, "", "Hallo", "QW1.", "QW1." + text.slice(4), "QW3." + text.slice(4), text.slice(0, -3), text + "AAAA", "QW2.ä€", text.slice(0, -2) + "__", 42, {}]) gleich(standLesen(kaputt, KURZLISTE), null, String(kaputt));
 });
 test("Zug des Tages", "wechselt genau um Mitternacht, auch bei Zeitumstellung", () => {
   for (const [jahr, monat, tag] of [[2026, 11, 28], [2027, 2, 28], [2027, 9, 31], [2027, 11, 31]]) {

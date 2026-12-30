@@ -1,4 +1,4 @@
-// Fünf Arten, die 78 Zweier zu üben. Jede Übung ist eine Funktion (zonen, { melden, weiter, zahl, zuerst }) und stellt eine Aufgabe.
+// Fünf Arten, die 78 Zweier zu üben. Die Dreier stehen in teuer.js. Jede Übung ist eine Funktion (zonen, { melden, weiter, zahl, zuerst }) und stellt eine Aufgabe.
 // melden(woerter, richtig, zaehlen = true): welche Zweier gefragt waren und ob das Ergebnis in den Zähler geht.
 // zahl(): "7 von 9 richtig". zuerst: Set der zuletzt falschen Zweier.
 
@@ -13,7 +13,7 @@ const ALLE = Object.keys(ZWEIER);
 // ---------- Zwei Knöpfe ----------
 
 // aufgabe: { frage, dazu: Satz darunter oder nichts, stimmt, satz, ja, nein, bild(aufgeloest), woerter }
-function jaNein(z, { melden, weiter, zahl }, aufgabe) {
+export function jaNein(z, { melden, weiter, zahl }, aufgabe) {
   const { frage, dazu, stimmt, satz, ja, nein, bild, woerter } = aufgabe;
   const waehlen = antwort => {
     const richtig = antwort === stimmt;
@@ -69,14 +69,13 @@ export function mauer(z, mehr) {
 // ---------- Was geht mit …? ----------
 
 const TASTEN = 12, VOKALE = "AEIOUÄÖÜ";
-const passende = (b, vorn) => ABC.filter(c => gilt(vorn ? b + c : c + b));
-const anfaenge = stapel(ABC.flatMap(b => [[b, true], [b, false]]).filter(([b, vorn]) => passende(b, vorn).length >= 2));
 
-export function wasGeht(z, { melden, weiter }) {
-  const [b, vorn] = anfaenge(), paar = c => vorn ? b + c : c + b, richtig = passende(b, vorn);
+// Alle Buchstaben finden, die in die Lücke passen. muster: "Ä_" oder "BÖ_", richtig: diese passen, zeile(wort): was daneben steht
+export function ankreuzen(z, { melden, weiter }, { frage, dazu, muster, richtig, zeile }) {
+  const mit = c => muster.replace("_", c);
   // Vokale zuerst, denn die wirken am ehesten echt.
-  const andere = mischen(ABC.filter(c => !richtig.includes(c) && c !== b)).sort((p, q) => VOKALE.includes(q) - VOKALE.includes(p)).slice(0, TASTEN - richtig.length);
-  const an = new Set(), leer = el("span", { klasse: "u-leer" });
+  const andere = mischen(ABC.filter(c => !richtig.includes(c) && !muster.includes(c))).sort((p, q) => VOKALE.includes(q) - VOKALE.includes(p)).slice(0, TASTEN - richtig.length);
+  const an = new Set();
   const taste = c => {
     const k = knopf(c, () => {
       if (!an.delete(c)) an.add(c);
@@ -85,21 +84,29 @@ export function wasGeht(z, { melden, weiter }) {
     return k;
   };
   const pruefen = () => {
-    const fehlt = richtig.filter(c => !an.has(c)).map(paar), zuViel = [...an].filter(c => !richtig.includes(c)).map(paar);
-    for (const c of richtig) melden([paar(c)], an.has(c), false);
+    const fehlt = richtig.filter(c => !an.has(c)).map(mit), zuViel = [...an].filter(c => !richtig.includes(c)).map(mit);
+    for (const c of richtig) melden([mit(c)], an.has(c), false);
     melden([], !fehlt.length && !zuViel.length);
     const ungueltig = zuViel.length ? `${zuViel.join(", ")} ${zuViel.length > 1 ? "gelten" : "gilt"} nicht` : "";
     z.zeigen({
       oben: fehlt.length ? titel(`Es ${fehlt.length > 1 ? "fehlten" : "fehlte"} ${fehlt.join(", ")}`, ungueltig && `Und ${ungueltig}.`) : titel(ungueltig || "Alle gefunden"),
-      mitte: [el("ul", { klasse: "u-liste" }, ...richtig.map(c => el("li", {}, wort(paar(c), "klein"), el("span", {}, ZWEIER[paar(c)]))))],
+      mitte: [el("ul", { klasse: "u-liste" }, ...richtig.map(c => el("li", {}, wort(mit(c), "klein"), el("span", {}, zeile(mit(c))))))],
       unten: [knopf("Weiter", weiter, { klasse: "haupt" })]
     });
   };
   z.zeigen({
-    oben: titel(`Was geht mit ${b} ${vorn ? "vorn" : "hinten"}?`, `${TIPPE} auf alle, die passen.`),
-    mitte: [el("div", { klasse: "wort u-gross", style: "--anzahl:2" }, ...(vorn ? [stein(b), leer] : [leer, stein(b)]))],
+    oben: titel(frage, dazu),
+    mitte: [el("div", { klasse: "wort u-gross", style: `--anzahl:${muster.length}` }, ...[...muster].map(b => b === "_" ? el("span", { klasse: "u-leer" }) : stein(b)))],
     unten: [el("div", { klasse: "u-tasten" }, ...ABC.filter(c => richtig.includes(c) || andere.includes(c)).map(taste)), knopf("Prüfen", pruefen, { klasse: "haupt" })]
   });
+}
+
+const partner = muster => ABC.filter(c => gilt(muster.replace("_", c)));
+const anfaenge = stapel(ABC.flatMap(b => [`${b}_`, `_${b}`]).filter(m => partner(m).length >= 2));
+
+export function wasGeht(z, mehr) {
+  const muster = anfaenge(), vorn = muster[1] === "_";
+  ankreuzen(z, mehr, { frage: `Was geht mit ${muster.replace("_", "")} ${vorn ? "vorn" : "hinten"}?`, dazu: `${TIPPE} auf alle, die passen.`, muster, richtig: partner(muster), zeile: w => ZWEIER[w] });
 }
 
 // ---------- Was fehlt? ----------

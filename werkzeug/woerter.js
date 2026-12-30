@@ -4,13 +4,14 @@
 import { AUFGABEN } from "../daten/aufgaben.js";
 import { BEDEUTUNGEN } from "../daten/bedeutungen.js";
 import { ZWEIER, FALSCHE, GRUPPEN } from "../daten/zweier.js";
+import { DREIER, FALSCHE_DREIER } from "../daten/dreier.js";
 import { LIEBLINGE } from "../daten/lieblinge.js";
 import { WOERTER } from "../kurzaufgaben.js";
 import { brettVon, woerterDurch, pruefen, urteil } from "../aufgabe.js";
 import { zugliste } from "../zuggenerator.js";
 
 // Jede Datei in daten/, die Wörter enthält. Kommt eine dazu, meldet sich tests.js, bis sie hier steht und unten mitgeprüft wird.
-export const WORTDATEIEN = ["aufgaben.js", "ausnahmen.js", "bedeutungen.js", "bekannt.bin", "lieblinge.js", "woerter.bin", "zweier.js"];
+export const WORTDATEIEN = ["aufgaben.js", "ausnahmen.js", "bedeutungen.js", "bekannt.bin", "dreier.js", "lieblinge.js", "woerter.bin", "zweier.js"];
 
 // Wort → wo es vorkommt. Alle müssen gelten.
 export function woerterDerApp(graph) {
@@ -26,6 +27,7 @@ export function woerterDerApp(graph) {
     for (const { gelegt } of zugliste(graph, m.brett, [...m.bank])) if (urteil(m, gelegt).gut) dazu(woerter(gelegt), `${wo}, zählt als gelöst`);
   }
   dazu(Object.keys(ZWEIER), "daten/zweier.js");
+  dazu(DREIER, "daten/dreier.js");
   dazu(WOERTER, "kurzaufgaben.js");
   dazu(LIEBLINGE.keys(), "daten/lieblinge.js");
   dazu(Object.keys(BEDEUTUNGEN), "daten/bedeutungen.js");
@@ -33,7 +35,7 @@ export function woerterDerApp(graph) {
 }
 
 // Diese zeigen die Übungen als falsch. Keins darf gelten.
-export const falscheDerApp = () => [...new Set([...FALSCHE, ...GRUPPEN.flatMap(g => g.falsch ?? [])])];
+export const falscheDerApp = () => [...new Set([...FALSCHE, ...GRUPPEN.flatMap(g => g.falsch ?? []), ...FALSCHE_DREIER])];
 
 // Wort → [Bedeutung, Stichwort]
 export const bedeutungenDerApp = () => new Map([...Object.entries(ZWEIER).map(([w, sinn]) => [w, [sinn, w]]), ...Object.entries(BEDEUTUNGEN)]);

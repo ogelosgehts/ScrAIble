@@ -21,6 +21,7 @@ AHM ja xnd40p
 AHNUNG ja 16ojyy5
 AI ja nrknhx
 AIR ja 6xtgqr
+AJA ja 1fnkwpz
 AKTIEN ja 2hrh4x
 AL nein
 ALGE ja
@@ -66,6 +67,7 @@ AVE ja xvb5rd
 AX nein
 AXT ja 1w0sxpb
 AY nein
+AYE ja 1wgsvg7
 BACH ja
 BAD ja 1blelac
 BADE ja j8h5l6
@@ -124,27 +126,45 @@ BUND ja beo5l3
 BUS ja mlqufz
 BUSEN ja 1ah8nn0
 BY nein
+BYE ja taho58
 BYTE ja 18m9645
 BÄCHE ja
 BÄH ja 16wsdz1
 BÄR ja 1s4qs5m
 BÄREN ja 3p4akn
+BÄT ja 4gfzid
 BÖ ja 8jb0dy
+BÖE ja vjd6pw
+BÖG ja 1k9uc68
+BÖS ja 2ucv4y
 BÖSEN ja 1xkk7m8
 BÖSES ja cnuo9j
+BÖT ja 8vz3ux
+BÜK ja zuxpv6
 BÜRGERN ja e2exvv
+BÜX ja 14q1kkh
+CAB ja vet3rt
+CAP ja 1mle47p
 CAR ja ic2l9y
 CASH ja 1w3i4bt
 CE nein
+CER ja 192p4sj
+CES ja xxuq7s
 CHEF ja 10qpknr
 CHEFS ja 12o3p5j
+CHI ja 1cek84t
 CHOR ja 1vbg08p
 CHRIST ja 1525mex
+CIS ja gjv8lf
 CITY ja sx57ra
 CLEAN ja zkpdqf
 CODE ja zpk0aq
+COP ja 1y7nczb
 COPS ja 1rqgj6q
+COX nein
 CREW ja i7nppr
+CRU nein
+CUP ja 19x8oxw
 CURRY ja 1wdp4ld
 CUT ja 13tfeu
 DA ja 10neo2a
@@ -194,21 +214,27 @@ DRAHT ja
 DREH ja gh6to4
 DROGE ja h03ox5
 DRUM ja n8eqhc
+DRY ja 14lx1us
 DU ja 1cbounp
+DUC ja na6oxs
 DUFT ja 9jj7oo
 DUFTET ja pxhx98
 DUKE ja f26gm4
 DUNG ja i11qze
 DUNGE ja
 DUSCHEN ja 1xx0loc
+DYN ja 15mkyjf
+DÖS ja 14z0u0n
 DÖSE ja
 DÖSEN ja
 DÖST ja
 DÜNN ja rsuj4b
 DÜRRE ja q44z03
+DÜS ja gi3off
 EASY ja xdf2qp
 EBBE ja
 EBENE ja
+ECK ja 1gz349y
 ECKE ja fdvpct
 EGO ja je65cy
 EH ja 1d042r9
@@ -271,9 +297,11 @@ EVENT ja is9zri
 EVER ja 1chrsje
 EX ja 148t1es
 EXAKT ja 15w7tky
+EXE ja 13vj24j
+EXI nein
 EXIT ja
 EXITS ja 1u8w1t7
-EXT ja
+EXT ja 7ee28p
 EY ja c9j5xd
 FA ja b058ak
 FADEN ja
@@ -285,6 +313,7 @@ FANGE ja 1326yc4
 FANS ja 1hxeqob
 FARBE ja g61d3s
 FASSEN ja uq1p0t
+FAX ja mymcwy
 FEDER ja
 FEDERN ja xszmvy
 FEIGE ja x8bitb
@@ -299,11 +328,13 @@ FELS ja lk82dd
 FENSTER ja
 FETTES ja 1qxjeoa
 FEUER ja
+FEX ja hen3ii
 FICKEN ja 19qrr6q
 FIES ja 18iw6i1
 FIESEN ja 3dty7q
 FISCH ja
 FISCHE ja
+FIX ja is96rd
 FLIEHEN ja 1xsi91
 FLOH ja 1odglsq
 FLOSS ja
@@ -311,10 +342,12 @@ FLOSSE ja
 FLUSS ja
 FLUT ja 1wls03b
 FLUTEN ja 583k29
+FLY nein
 FLÖHE ja 1ysh91x
 FLÜSSE ja fxdktj
 FLÜSSEN ja
 FORELLE ja
+FOX ja uwiilc
 FRANCS ja 19pxtxx
 FREI ja o8yq3h
 FREUDEN ja 1spjxcx
@@ -325,10 +358,15 @@ FUN ja 1qjixkj
 FUNKE ja 12n3zpe
 FUNKY ja 1rk7b4z
 FUSS ja 1stogtc
+FUX nein
+FÄN nein
+FÖN ja 17v46ja
 FÜ nein
+FÜG ja 5ollw7
 FÜGE ja crn5gq
 FÜGEN ja 14n1pku
 FÜNF ja 1quxbwd
+FÜR ja 1heedta
 FÜRS ja 1d5yqw0
 GAB ja gl3bxb
 GABEL ja
@@ -339,6 +377,7 @@ GANS ja fkadnm
 GAR ja bcqxk8
 GARNELE ja
 GARTEN ja
+GAY ja iqqx3l
 GE nein
 GEB ja smcsdz
 GEBE ja 1hu4lsv
@@ -376,11 +415,16 @@ GRÜNER ja o21kxm
 GUCKT ja 1suc1ba
 GUNSTEN ja 10rhfk3
 GUT ja 1d24lxx
+GÄB ja 1nyvptm
 GÄHNT ja q28s20
+GÄR ja 15a1n5a
+GÄU ja 17mtm1u
 GÖ nein
+GÖD ja 1uvfj2o
 GÖNN ja wezy33
 GÖNNEN ja 4h32fz
 GÖNNT ja gnjk0w
+GÖR ja 17r5o3p
 GÖRE ja cmaz84
 HA ja 1ikxuk4
 HAB ja jy4lp0
@@ -410,6 +454,7 @@ HERRN ja 1pqws5n
 HERUM ja 188e2mx
 HERZ ja 2y84i8
 HEUTE ja qf3ppi
+HEX ja 1k4l4vb
 HEXEN ja ml6f7w
 HEXEND ja 1bf4uql
 HEXEREI ja 1mde7m
@@ -440,15 +485,25 @@ HUND ja
 HUPT ja 1xv65bo
 HUT ja 5ryi0p
 HYDRA ja 16uzpaz
+HYP nein
 HÄ ja 1jbh18v
+HÄM ja 5ekzli
 HÄNDEN ja 1wjnh2o
 HÖ nein
+HÖB ja 134xqin
+HÖG ja mcpj2y
+HÖH ja 8hp7ji
 HÖHE ja 1l0ypsc
 HÖR ja efa5tb
 HÖRBAR ja 1aols58
 HÖRE ja s7790n
 HÖRT ja 1a049g
 HÜ ja vhpb8u
+HÜA nein
+HÜB ja k2waef
+HÜF ja 14prnj9
+HÜT ja 7633eb
+ICH ja vh6a95
 ICK ja 1wd6prc
 ICKE ja 13mibfb
 ID ja 2yw59c
@@ -479,12 +534,17 @@ IS nein
 IST ja 1qpp52m
 ITEM ja 12pi20u
 IX ja opnkaj
+IXE ja e48jf1
 IXEST ja
+IXT ja sqr94f
 JA ja imldyl
+JAB ja 1e1l2bv
 JACKE ja
 JAG ja etp987
 JAGEN ja bs4evm
 JAHR ja
+JAM ja 53rzwj
+JAS ja 1g3rhht
 JE ja tm8tir
 JEAN ja 1fw3vi5
 JEANS ja 1nt3jaj
@@ -493,14 +553,24 @@ JENEM ja gryfq8
 JERSEY ja 1dyokrr
 JET ja 1kdmz01
 JETS ja 16n0wkz
+JEU ja lypuyc
 JI nein
+JIN nein
 JO ja 5db6z8
+JOA ja ds8c1q
+JOB ja ehwgf3
+JOD ja 1qzccq1
+JOT ja qevh7j
 JU nein
 JUICE ja 19c4hen
 JUNGE ja 1nkgrwe
 JUNI ja 13dxhjv
+JUP ja swc5xt
+JUS ja 1eu42eb
 JUX ja r9im8k
 JÄ nein
+JÄH ja 1hkt2s
+JÄT ja 36lcg8
 KA nein
 KAHN ja
 KAI ja 17tklq3
@@ -529,6 +599,7 @@ KLEE ja rjc570
 KLÖN ja 87z70
 KO nein
 KOFFER ja
+KOK ja 3pqrfj
 KOMET ja la5fj5
 KRABBE ja
 KREBS ja
@@ -542,9 +613,17 @@ KULT ja ocjd79
 KURT ja 1ty8vao
 KUSCHELN ja
 KUX ja 12h1r2m
+KYU nein
+KÄM ja 1vyj25j
+KÄS ja 1e1xh1k
 KÄSE ja 1c5u4ez
+KÄU ja 1vcgpuy
 KÖCHE ja oh848t
 KÖDER ja
+KÖM ja 17kwysi
+KÖR ja 1k0wl47
+KÜH nein
+KÜR ja 1e95pqt
 KÜRZE ja 1eg8hs7
 LA ja cczygu
 LACHS ja
@@ -558,6 +637,7 @@ LAS ja 1whrmyv
 LAST ja 1ct1u78
 LAUB ja
 LAUFE ja 1pq3d69
+LAX ja eb3xub
 LE nein
 LECKT ja b5zhw0
 LEE ja ajdzes
@@ -569,6 +649,7 @@ LERNE ja rks9dv
 LESUNG ja 11grhl9
 LEUTE ja 1l537md
 LEW ja 1ody2o2
+LEX ja 174oxlj
 LEXEM ja 11zvh1u
 LICHT ja
 LIDO ja 1h70ryl
@@ -587,14 +668,23 @@ LOSE ja 1y5s5ii
 LOSER ja gdh433
 LUD ja ncg09j
 LUMP ja znnxh
+LUV ja fnzb49
 LUX ja syreqh
 LUXUS ja pgxhm3
 LÄ nein
+LÄG ja yx23gg
+LÄS ja skepl0
 LÖFFEL ja
+LÖG ja 4o06wy
+LÖS ja 102numv
 LÖSE ja 1rynvd6
 LÖSEN ja qy30ic
+LÖT ja yetsc3
 LÖWE ja
+LÜD ja 11x82v3
+LÜG ja acdtkj
 LÜGST ja 19u1zik
+LÜX nein
 MA nein
 MACKE ja ckux5c
 MADE ja 1yyd6ib
@@ -611,6 +701,7 @@ MASSE ja 10q9kjl
 MATTE ja 157t1nw
 MAUER ja
 MAUL ja a68moz
+MAX nein
 MAXI ja 1pf17pn
 MEER ja
 MEERE ja
@@ -650,6 +741,7 @@ MORGEN ja
 MOTTE ja fl5k8c
 MOTTEN ja 1h7urpb
 MOVE ja 1hl0qhz
+MOX ja v15sxe
 MUHEN ja 17kkl7v
 MULIS ja d2f46g
 MUM ja 11pkzb3
@@ -665,14 +757,19 @@ MUST ja 16ziqe7
 MUTIGE ja w1u4z4
 MUTTERN ja ts8dcm
 MY ja 1y5iqe9
+MYS ja ng9f5c
 MYTHEN ja 1wvp6sp
+MÄH ja q4emyk
 MÄHEN ja 1mw16kh
+MÄR ja du3n2e
 MÖCHTET ja cblfrc
 MÖGEN ja 40uco
 MÖWE ja
 MÜ nein
+MÜD nein
 MÜDE ja uzjcgx
 MÜDEN ja tsfqco
+MÜH ja 1d29lzf
 MÜNZEN ja 1wbtfos
 MÜSSE ja fys314
 NA ja 1itii0b
@@ -725,11 +822,13 @@ NUTZTE ja 1a9hgbn
 NY ja e9qy9l
 NYS ja 4c923h
 NÄ nein
+NÄH ja 1s6zlbb
 NÄHE ja 4ek0jb
 NÄHEN ja 1e5svvf
 NÄSSE ja
 NÖ ja xqwkm6
-NÖL ja
+NÖL ja 1j8074
+NÖR ja m5r09w
 NÖTIGEN ja 1m4xloa
 NÜ nein
 NÜSSE ja 1v1khad
@@ -743,6 +842,7 @@ OGER ja 1iboqfl
 OH ja ja79jn
 OHR ja
 OHREN ja kcmaxz
+OJE ja 103gj1e
 OK nein
 OKAY ja 15d8w9l
 OM nein
@@ -766,6 +866,7 @@ OXYD ja khm6xb
 OY nein
 PA nein
 PAGER ja q5fmhk
+PAX ja 1vg3h0b
 PELZ ja
 PENCE ja 1mqv07h
 PENNYS ja 5ou4
@@ -788,17 +889,23 @@ PLANS ja 1czk98k
 PLANSCHE ja
 PLANSCHT ja
 PO ja 1b5437s
+POF ja 18xfmtf
 POLEN ja wvp9ah
 PONY ja xre0nv
+POP ja 1legawy
 PREMIER ja dmtada
 PRESSE ja 17coyzg
 PRIDE ja 1vbvnt2
 PRIX ja yebcz7
 PRO ja bb2fft
+PRÄ ja 1afoonn
 PURE ja cnbmr6
 PUSTE ja 1x68090
+PYA ja ti63rx
 QI ja 5kob49
+QIS ja pq7wn3
 QU nein
+QUA ja 1t7azbt
 QUAK ja 1tt44ua
 QUAL ja 1yhjk20
 QUALEN ja j2cx5t
@@ -808,6 +915,8 @@ QUEENS ja qmrb7z
 QUER ja 176v81k
 QUERAB ja 1nw8tdz
 QUERE ja 1mbv5qf
+QUI nein
+QUO nein
 QUOTE ja 1ktoyag
 QUÄLST ja 1nr48ym
 RABE ja
@@ -845,10 +954,16 @@ RUN ja 1xuk5vo
 RUNDEN ja 4fc40f
 RUNE ja 1eoqrxt
 RUSS ja he61e7
+RYE ja 1ijduz0
+RÄF ja 1aubawu
+RÄT ja 1r3h4fw
 RÄUME ja utezbm
 RÖ nein
 RÖHRE ja h04x3c
+RÖT ja 1s6b4eo
 RÜBE ja 1c102rg
+RÜD ja 1jsejjx
+RÜG ja 1gous1f
 SAH ja 8u07uv
 SAHEN ja 1tr33h0
 SALBE ja 1mc6pax
@@ -858,6 +973,7 @@ SAND ja
 SAU ja qtbcww
 SAUCE ja 16n6869
 SAUGT ja 4w0p0m
+SAX ja towynx
 SCAN ja 1igc46t
 SCANS ja 1miq0p5
 SCHALEN ja 1vfexnb
@@ -869,6 +985,7 @@ SCHOLLE ja
 SCHWIMMT ja
 SE nein
 SEAL ja 70l4t2
+SEC ja 2rsv1
 SEE ja 1q8jxn
 SEEN ja do5yaz
 SEETANG ja
@@ -889,6 +1006,7 @@ SET ja 1sxaer5
 SEUCHE ja bwf1sy
 SEX ja 4pge9f
 SI ja 1gi30wf
+SIC ja wfh02c
 SIE ja gczzrt
 SIEH ja v1gk9b
 SIEHE ja 3xy5k9
@@ -896,6 +1014,7 @@ SIMS ja 18gibng
 SIRENE ja wil5xw
 SITZ ja 1svz8xb
 SKI ja vn9oyo
+SKY nein
 SLUM ja
 SO ja k4w7m5
 SODA ja 1myanc9
@@ -945,10 +1064,16 @@ SWING ja 2th5wa
 SYRER ja useesf
 SZENE ja ay4lc8
 SÄ ja 1nya3c4
+SÄE ja 11l8hxm
+SÄG ja xn2w7v
 SÄGE ja a8bbor
 SÄGEN ja 1t629t1
+SÄH ja q0fc7k
 SÄHE ja 1hkzvmz
 SÄHEN ja le4sen
+SÄN ja j6dreh
+SÄT ja 1rwmy18
+SÖG ja 8qu5y3
 SÜD ja 1l80vmn
 SÜHNE ja 8qamys
 SÜSSE ja 1wg8ee2
@@ -971,6 +1096,7 @@ TEXT ja 1vpf0h9
 THING ja qrg5n0
 THRON ja 7ndrb4
 TI ja yi0vqx
+TIC ja y0aclz
 TICK ja 164mw0h
 TIER ja 1l2m1s9
 TIGER ja
@@ -982,6 +1108,7 @@ TOFU ja 1tifugq
 TOMATE ja
 TON ja tmguci
 TOREN ja pn1hq3
+TOY nein
 TRAUM ja
 TRAURIGE ja 1rw0hvc
 TRINKST ja 91c08o
@@ -995,11 +1122,14 @@ TURNER ja 93bo84
 TYP ja pgdm0r
 TYPE ja 1gbni5o
 TYPEN ja fc1y27
+TÄT ja 1kgcoz7
 TÄTE ja 28o7xz
 TÖ ja 18vhstv
-TÖN ja
+TÖN ja 6k5x53
 TÖNE ja sv2m3w
 TÖNEN ja 2i75uj
+TÖS ja 1hy9tie
+TÖT ja 2eq18j
 TÖTEN ja 1795j01
 TÖTEST ja x009m4
 TÜ nein
@@ -1007,6 +1137,7 @@ TÜMPEL ja
 TÜNCH ja 1gi9c9v
 TÜR ja 1c6z5z6
 TÜRMEN ja 1e2ow7j
+TÜT ja yy8ria
 TÜTE ja usbyfl
 UD ja r316ah
 UFER ja
@@ -1031,6 +1162,8 @@ UX nein
 UZ ja 1quwhse
 UZEN ja 1ql7q2f
 VA nein
+VAG ja x0vsgk
+VAN ja frziw1
 VASE ja py0hrg
 VERA ja 1ebbqkr
 VERBOT ja 1bjmhcx
@@ -1039,17 +1172,23 @@ VERKEHR ja nnzqep
 VERSAU ja 1cf3dr0
 VERWÄHLT ja 1xc697n
 VERÖDE ja p8005d
+VIA ja 185fg98
 VIELEM ja nta0zk
 VIELER ja nta0zk
 VIER ja 1qkeuqw
+VIF ja 159nfhy
+VIP nein
 VIPER ja 16mvx8y
 VISA ja 1frrh64
 VISIONÄR ja 1y0xd4h
 VOGEL ja s7mgzp
 VOLKES ja o79qty
+VOM ja 1yq65u8
 VON ja 1d2s8t5
+VOR ja bi2glg
 VORGABEN ja 5ab7sc
 VORS ja ahupp0
+VOX nein
 WACHEN ja 11gfhun
 WAG ja 6cq9yf
 WAGE ja fygh4x
@@ -1093,19 +1232,31 @@ WU nein
 WURF ja 1mmcx6e
 WURST ja
 WUST ja 10ks682
+WÄG ja dl2iwg
 WÄGE ja 1dw9o0q
 WÄHLT ja 1ruuc18
+WÄR ja 1gch0ro
 WÄRE ja 11jdbre
 WÄRET ja 2f503h
+WÖB ja 1awx4uo
+WÖG ja db9kl3
+WÜT ja eypcxn
 XI ja 1kp5cay
+XIS ja 1ednub4
 XU nein
+YAK ja fea4nl
+YAM nein
 YANKEE ja 13cbzd9
 YEN ja 145rukj
 YENS ja 1y9gyj5
+YEP nein
+YES nein
 YETI ja 10y5xop
 YIN ja xx8eiu
 YO nein
 YOGA ja 6rjloi
+YPS nein
+YUP nein
 ZA nein
 ZAHN ja
 ZANGE ja
@@ -1129,25 +1280,48 @@ ZUM ja fsjv4u
 ZWEI ja
 ZWEIGE ja 1htnnav
 ZÄH ja 10y51h2
+ZÖG ja 1b78mnq
+ÄFF ja sbpcqv
 ÄH ja 23ij41
 ÄHM ja 8buuqh
+ÄKS ja 1n0ryjh
+ÄON ja p1o1ws
 ÄQUATOR ja 1x7l1zw
 ÄRA ja 80cs3a
 ÄS ja 1d3jlpo
+ÄSE ja 92mney
+ÄSS ja 1dp650q
+ÄST ja 9zjl6
 ÄSTE ja 1hbh4qv
 ÄSTEN ja n89ryy
+ÄTZ ja 16t6krj
+ÄUG ja gxw8mx
 ÄXTE ja buxqs7
 ÖD ja 82g5w2
 ÖDE ja 1gprbts
 ÖDES ja d8hko8
 ÖFEN ja vabgp3
 ÖH nein
+ÖHA nein
+ÖHM ja 1pfl5co
+ÖHR ja ncts2k
+ÖKO ja aws78t
 ÖL ja 1g6npbo
+ÖLE ja 4tvgng
 ÖLET ja 1w3n608
+ÖLS ja 17ivyvy
+ÖLT ja ba34ga
+ÖRE ja 19v9q88
+ÖSE ja 1wg6o5c
+ÖSI ja 1odnen2
 ÜB ja 1yw8vtq
+ÜBE ja 2hnkjg
 ÜBEL ja wkw7q5
 ÜBELN ja 1usnk1y
 ÜBEN ja 27a5vh
 ÜBERM ja qizx9i
+ÜBS nein
+ÜBT ja hxx4i6
 ÜH nein
+ÜLK ja 133jjxc
 `;

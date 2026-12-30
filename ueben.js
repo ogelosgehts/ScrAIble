@@ -1,21 +1,23 @@
-// Üben, auf dem Handy oder dem iPad: ohne Verbindung, ohne gespeicherte Daten. Drei Türen: Rätsel des Tages, alle Rätsel, kurze Wörter.
+// Üben, auf dem Handy oder dem iPad: ohne Verbindung, ohne gespeicherte Daten. Vier Türen: Rätsel des Tages, alle Rätsel, kurze Wörter, teure Steine.
 // Ein „Zug“ im Code ist eines der Rätsel.
-// Adressen: #ueben, #ueben-zuege, #ueben-woerter, #ueben-tafel und #zug-1 bis #zug-76.
+// Adressen: #ueben, #ueben-zuege, #ueben-woerter, #ueben-tafel, #ueben-teuer, #ueben-tafel-teuer und #zug-1 bis #zug-76.
 
 import { AUFGABEN } from "./daten/aufgaben.js";
-import { ZWEIER, TAFEL, gilt } from "./daten/zweier.js";
+import { ZWEIER, TAFEL } from "./daten/zweier.js";
+import { DREIER, TAFEL_TEUER, gilt, sinn, wert } from "./daten/dreier.js";
 import { THEMEN } from "./aufgabe.js";
 import { ARTEN } from "./kurz.js";
+import { TEURE_ARTEN } from "./teuer.js";
 import { stapel, eins } from "./kurzaufgaben.js";
 import { zug } from "./zug.js";
 import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
-import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild, TIPPE, zurueckKnopf, zumStart as geheZumStart, schliessKnopf, danebenSchliesst } from "./hilfen.js";
+import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild, TIPPE, zurueckKnopf, zumStart as geheZumStart, schliessKnopf, danebenSchliesst, punkteText } from "./hilfen.js";
 import { knopf, wort, imDuden, zonenBauen } from "./uebteile.js";
 import { brettOffen } from "./wege.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 
 const PARTIE_GILT_MS = 3 * 3600e3;
-const LISTE = Object.keys(ZWEIER);
+const LISTE = [...Object.keys(ZWEIER), ...DREIER];
 
 // Der Stand liegt nur zur Bequemlichkeit auf dem Gerät. Ist er weg, geht es ohne ihn weiter.
 const stand = standLesen(lesen("ueben"), LISTE) ?? { geloest: new Set(), falsch: new Set() };
@@ -23,8 +25,11 @@ const merken = () => schreiben("ueben", standText(stand, LISTE));
 
 const gesehen = new Set();              // Züge in diesem Besuch
 const verraten = new Set();             // Züge, deren Lösung in diesem Besuch zu sehen war. Sie zählen nicht mehr als gelöst.
-const zahl = { richtig: 0, gesamt: 0 }; // kurze Wörter in diesem Besuch
-let thema = null, art = null;           // null: bunt gemischt
+let thema = null;                       // null: bunt gemischt
+
+// Die beiden Sammlungen kurzer Wörter. art: gewählte Übung, null: bunt gemischt. zahl: in diesem Besuch
+const sammlung = (arten, tafel) => ({ arten, tafel, bunt: stapel(Object.keys(arten)), art: null, zahl: { richtig: 0, gesamt: 0 } });
+const KURZE = sammlung(ARTEN, "#ueben-tafel"), TEURE = sammlung(TEURE_ARTEN, "#ueben-tafel-teuer");
 
 export async function uebenStarten() {
   await stilLaden();
@@ -51,15 +56,17 @@ function oeffnen() {
   seite.className = "u-hell";
   if (nr >= 1 && nr <= AUFGABEN.length) return zugZeigen(nr);
   if (location.hash === "#ueben-zuege") return zugZeigen(zufallsZug());
-  if (location.hash === "#ueben-woerter") return woerterZeigen();
-  if (location.hash === "#ueben-tafel") return tafelZeigen();
+  if (location.hash === "#ueben-woerter") return woerterZeigen(KURZE);
+  if (location.hash === "#ueben-teuer") return woerterZeigen(TEURE);
+  if (location.hash === "#ueben-tafel") return zweierTafel();
+  if (location.hash === "#ueben-tafel-teuer") return teureTafel();
   seite.className = "";
   tuerenZeigen();
 }
 
 const gehe = ziel => { location.hash = ziel; };
 
-// ---------- Drei Türen ----------
+// ---------- Vier Türen ----------
 
 function tuerenZeigen() {
   uebersichtGesehen = true;
@@ -69,9 +76,11 @@ function tuerenZeigen() {
     el("div", { klasse: "stapel" },
       tuer("Rätsel des Tages", "Findest du den besten Zug?", `#zug-${zugDesTages(new Date())}`),
       tuer("Zufälliges Rätsel", stand.geloest.size ? `${stand.geloest.size} von ${AUFGABEN.length} hast du schon gelöst` : `Eins von ${AUFGABEN.length}, ohne feste Reihenfolge`, "#ueben-zuege"),
-      tuer("Kurze Wörter", "Welche mit zwei Buchstaben gibt es?", "#ueben-woerter")),
+      tuer("Kurze Wörter", "Welche mit zwei Buchstaben gibt es?", "#ueben-woerter"),
+      tuer("Teure Steine", "Umlaute, X und Y mit drei Buchstaben loswerden", "#ueben-teuer")),
     el("div", { klasse: "stapel" },
       knopf("Liste der kurzen Wörter", () => gehe("#ueben-tafel")),
+      knopf("Liste der teuren Wörter", () => gehe("#ueben-tafel-teuer")),
       knopf("Fortschritt übertragen", standZeigen, { klasse: "leise" }))));
 }
 
@@ -150,10 +159,8 @@ async function zugTeilen(nr, tag, punkte) {
 
 // ---------- Kurze Wörter ----------
 
-const bunt = stapel(Object.keys(ARTEN));
-
-function woerterZeigen() {
-  const name = () => art ? ARTEN[art][0] : "Übung wählen";
+function woerterZeigen(s) {
+  const { arten, zahl } = s, name = () => s.art ? arten[s.art][0] : "Übung wählen";
   const { z, beschriften } = rahmen([name(), waehlen]);
   const mehr = {
     zuerst: stand.falsch,
@@ -163,33 +170,48 @@ function woerterZeigen() {
       for (const w of woerter) if (gilt(w)) { if (richtig) stand.falsch.delete(w); else stand.falsch.add(w); }
       merken();
     },
-    weiter: () => ARTEN[art ?? bunt()][2](z, mehr)
+    weiter: () => arten[s.art ?? s.bunt()][2](z, mehr)
   };
   function waehlen() {
-    const zeile = (id, titel, text) => knopf(el("span", {}, el("b", {}, titel), el("small", {}, text)), () => { art = id; d.close(); beschriften(name()); mehr.weiter(); }, { klasse: "u-zeile", "aria-pressed": String(art === id) });
+    const zeile = (id, titel, text) => knopf(el("span", {}, el("b", {}, titel), el("small", {}, text)), () => { s.art = id; d.close(); beschriften(name()); mehr.weiter(); }, { klasse: "u-zeile", "aria-pressed": String(s.art === id) });
     const d = auswahlDialog("Welche Übung?", el("div", { klasse: "stapel" },
       zeile(null, "Bunt gemischt", "Jede Runde eine andere Frage"),
-      ...Object.entries(ARTEN).map(([id, [titel, text]]) => zeile(id, titel, text))));
+      ...Object.entries(arten).map(([id, [titel, text]]) => zeile(id, titel, text))),
+      knopf("Alle Wörter ansehen", () => { d.close(); gehe(s.tafel); }, { klasse: "leise" }));
   }
   mehr.weiter();
 }
 
 // ---------- Tafel ----------
 
-function tafelZeigen() {
-  const sinn = el("p", { klasse: "u-sinn", "aria-live": "polite" }, `${TIPPE} auf ein Wort, dann steht hier, was es heißt.`);
-  const tafel = el("div", { klasse: "u-tafel" }, el("h1", {}, "Alle 78 Wörter aus zwei Buchstaben"),
-    ...(stand.falsch.size ? [el("p", {}, "Gestrichelt: zuletzt falsch.")] : []),
-    ...TAFEL.map(({ name, w, satz }) => el("section", {}, el("h2", {}, name),
-      el("div", { klasse: "u-gruppe" }, ...w.map(x => knopf(wort(x), () => zeigen(x), { "aria-label": x, "data-wort": x, klasse: stand.falsch.has(x) ? "u-zuletztfalsch" : "" }))),
-      el("p", {}, satz))),
-    el("p", {}, "Mit C, K und V gibt es kein einziges. Dort helfen Dreier wie CUP, SKI oder VIA."));
-  const zeigen = x => {
-    for (const k of tafel.querySelectorAll("[data-wort]")) k.setAttribute("aria-pressed", String(k.dataset.wort === x));
-    sinn.replaceChildren(wort(x), el("span", {}, ZWEIER[x]), imDuden(x));
+// dicht: kleinere Steine, damit drei Dreier nebeneinander passen. gruppen: je { name, reihen: Listen von Wörtern, satz }. beschriftung(wort): was unter dem Wort steht, oder nichts. ueben: Adresse der Übungen dazu
+function tafelZeigen({ name, davor = [], gruppen, danach = [], beschriftung = () => null, dicht = false, ueben }) {
+  const zeile = el("p", { klasse: "u-sinn", "aria-live": "polite" }, `${TIPPE} auf ein Wort, dann steht hier, was es heißt.`);
+  const taste = w => knopf(el("span", {}, wort(w), beschriftung(w)), () => zeigen(w), { "aria-label": w, "data-wort": w, klasse: stand.falsch.has(w) ? "u-zuletztfalsch" : "" });
+  const tafel = el("div", { klasse: `u-tafel ${dicht ? "u-dicht" : ""}` }, el("h1", {}, name), ...davor.map(s => el("p", {}, s)),
+    ...(gruppen.some(g => g.reihen.flat().some(w => stand.falsch.has(w))) ? [el("p", {}, "Gestrichelt: zuletzt falsch.")] : []),
+    ...gruppen.map(g => el("section", {}, el("h2", {}, g.name), ...g.reihen.filter(r => r.length).map(r => el("div", { klasse: "u-gruppe" }, ...r.map(taste))), el("p", {}, g.satz))),
+    ...danach);
+  const zeigen = w => {
+    for (const k of tafel.querySelectorAll("[data-wort]")) k.setAttribute("aria-pressed", String(k.dataset.wort === w));
+    zeile.replaceChildren(wort(w), el("span", {}, sinn(w)), imDuden(w));
   };
-  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf leiste" }, zurueck(), knopf("Üben", () => gehe("#ueben-woerter"), { klasse: "leise" })), tafel, sinn);
+  $("#ueben").replaceChildren(el("div", { klasse: "u-kopf leiste" }, zurueck(), knopf("Üben", () => gehe(ueben), { klasse: "leise" })), tafel, zeile);
 }
+
+const zweierTafel = () => tafelZeigen({
+  name: "Alle 78 Wörter aus zwei Buchstaben", ueben: "#ueben-woerter",
+  gruppen: TAFEL.map(({ name, w, satz }) => ({ name, reihen: [w], satz })),
+  danach: [el("p", {}, "Mit C, K und V gibt es kein einziges. Dort helfen Dreier wie CUP, SKI oder VIA."), knopf("Liste der teuren Wörter", () => gehe("#ueben-tafel-teuer"))]
+});
+
+const teureTafel = () => tafelZeigen({
+  name: "Teure Steine loswerden", ueben: "#ueben-teuer", dicht: true,
+  davor: ["In jeder Gruppe zuerst die Wörter mit zwei Buchstaben, dann die mit drei. Darunter stehen die Punkte ohne bunte Felder.",
+    "Leg den teuren Stein auf ein buntes Feld. Gehört er zu zwei Wörtern, zählt er in beiden."],
+  gruppen: TAFEL_TEUER.map(({ name, zuerst, w, satz }) => ({ name, reihen: [zuerst, w], satz })),
+  beschriftung: w => el("small", { "aria-label": punkteText(wert(w)) }, String(wert(w)))
+});
 
 // ---------- Stand mitnehmen ----------
 
@@ -209,7 +231,7 @@ function standZeigen() {
       }, { klasse: "haupt" }),
       knopf("Übernehmen", () => {
         const neu = standLesen(feld.value, LISTE);
-        if (!neu) { text.textContent = "Das ist nicht der richtige Text. Er beginnt mit QW1."; return; }
+        if (!neu) { text.textContent = "Das ist nicht der richtige Text. Er beginnt mit QW."; return; }
         Object.assign(stand, neu);
         merken();
         lage();
