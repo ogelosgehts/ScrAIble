@@ -9,7 +9,7 @@
 
 /* Liste */
 const DATEIEN = {
-  "app.js": "2fec6e2f73dc06ec",
+  "app.js": "48b1999677a24963",
   "aufgabe.js": "de3a5df0726e3cfc",
   "baenkchen.js": "ce575666f5bb34f0",
   "beutel.js": "526b0a259aab4c93",
@@ -111,7 +111,7 @@ const DATEIEN = {
   "schieben.js": "b75f3bc4b9397785",
   "spielhilfe.js": "bc6d331e041f32f9",
   "start.js": "c039e59a53fb938b",
-  "stil.css": "2c2f4855fa818b4b",
+  "stil.css": "4be0a6dc183b2759",
   "teuer.js": "20fec93ebcae745b",
   "tischphysik.js": "c57574f04fc1dadc",
   "ton.js": "c92a5fbe7e75c50c",

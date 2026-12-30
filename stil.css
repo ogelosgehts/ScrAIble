@@ -155,7 +155,7 @@ dialog button { background: #54463A; }
 
 /* Das Wasser liegt immer am unteren Rand: auf dem iPad in der Lobby, auf dem Handy vom Verbinden bis zum Start.
    Alle Maße hängen an der Höhe vom Wasser, so passt es auf jeden Bildschirm. */
-.see { position: relative; flex: 0 1 clamp(120px, 30dvh, 380px); min-height: 84px; overflow: hidden; }
+.see { position: relative; flex: 0 1 clamp(120px, 30dvh, 380px); min-height: 84px; overflow: hidden; pointer-events: none; }
 .see::before, .see::after { content: ""; position: absolute; left: -40px; right: -40px; bottom: 0; height: 44%; background: url(bilder/otter/welle.webp) 50% 0 / auto 116% repeat-x; animation: wiegen 4.6s ease-in-out infinite alternate; }
 .see::before { bottom: 16%; background-image: url(bilder/otter/welle-hinten.webp); animation-duration: 6.2s; animation-direction: alternate-reverse; }
 .treibt { position: absolute; inset: 4% 0 20%; animation: schaukeln 3.4s ease-in-out infinite alternate; }

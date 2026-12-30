@@ -3,7 +3,7 @@
 // #zusammen und #einladung gehören zum Start, #ueben und #zug-23 führen zu den Übungen, #netz=… ist eine Einladung
 // zu einer Partie übers Internet. #ipad heißt: neben dem iPad, dessen Code hier zuletzt gescannt wurde.
 
-import { $, wachHalten } from "./hilfen.js";
+import { $, istIOS, wachHalten } from "./hilfen.js";
 import { einladungLesen } from "./verbindung.js";
 import { netzEinladungLesen } from "./briefkasten.js";
 import { brettStarten } from "./brett.js";
@@ -17,6 +17,19 @@ window.addEventListener("hashchange", e => { if (![istUeben, istStart].some(ist 
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 // iOS beachtet maximum-scale nicht, das hier schon.
 document.addEventListener("gesturestart", e => e.preventDefault());
+
+// Für die Tastatur schiebt iOS die ganze Seite nach oben. Geht sie zu, bleibt die Seite manchmal verschoben: Dann treffen
+// Tipps nicht mehr, was man sieht. Ein kleiner Ruck beim Scrollen rückt sie zurecht. Nur die Startseite darf gescrollt bleiben.
+const tastaturOffen = () => document.activeElement?.matches("input:not([type=radio], [type=checkbox], [type=file]), textarea");
+function zurechtruecken() {
+  if (tastaturOffen()) return;
+  const wurzel = document.documentElement, y = $("#start").hidden ? 0 : scrollY;
+  wurzel.style.minHeight = "calc(100% + 2px)"; // sonst gibt es nichts zu scrollen
+  scrollTo(0, y + 1);
+  scrollTo(0, y);
+  wurzel.style.minHeight = "";
+}
+if (istIOS) document.addEventListener("focusout", () => { for (const ms of [60, 400, 900]) setTimeout(zurechtruecken, ms); });
 
 wachHalten();
 
