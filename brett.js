@@ -18,6 +18,7 @@ import { qrBild } from "./qrbild.js";
 import { toeneSchalten } from "./ton.js";
 import { aufheben, letztePartie, zuletztMerken } from "./wege.js";
 import { nachleseFuerHandy } from "./verlauf.js";
+import { mitspielende, schlaefer } from "./garderobe.js";
 import * as ecke from "./ecke.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 import { aufgegebenSatz } from "./baenkchen.js";
@@ -692,8 +693,8 @@ function lobbyZeichnen() {
   $("#lobby-plaetze").classList.toggle("rundherum", lobby && stand.spieler.length > 2 && sitztRundherum());
   einsetzen($("#lobby-plaetze"), ...plaetze.map(platzZeichnen));
   einsetzen($("#lobby-knoepfe"), ...lobbyKnoepfe(da));
-  // Der Otter schläft, bis das erste Handy da ist. Dann winkt er, und ab dem zweiten halten sie sich an der Pfote.
-  imWasser($("#lobby-otter"), ["tang", "winkt", "paar"][Math.min(2, da.length)]);
+  // Der Otter schläft, bis das erste Handy da ist. Dann taucht für jede Person einer auf, und sie halten sich an der Pfote.
+  imWasser($("#lobby-otter"), da.length ? mitspielende(da) : schlaefer());
   $("#qr").classList.toggle("blass", vermittlerStatus !== "verbunden");
   qrZeichnen(einladung({ raum: stand.raum, vermittler }));
 }

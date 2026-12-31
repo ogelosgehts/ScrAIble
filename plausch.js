@@ -4,6 +4,7 @@
 // Was er erzählt, steht in daten/fakten.js und lädt erst, wenn er gleich kommt.
 
 import { $, el, lesen, schreiben, otterBild, ticken } from "./hilfen.js";
+import { erzaehler, tageszeit } from "./garderobe.js";
 import * as ton from "./ton.js";
 
 const NACH_MS = 60000;            // so lange darf jemand in Ruhe überlegen
@@ -13,6 +14,7 @@ const GRUEBELN_MS = [2000, 3600];
 
 const HALLO = [n => `${n} überlegt noch. Ich hab da was für dich …`, n => `Das dauert bei ${n}. Warte, ich weiß was …`, () => "Psst. Willst du was wissen?", () => "Langweilig? Moment, ich hab da was …", n => `Während ${n} grübelt, grübel ich mit …`];
 const HMM = ["Hmm …", "Lass mich überlegen …", "Moment, gleich hab ich’s …", "Da war doch was …", "Ich krame kurz im Fell …", "Wo hab ich das gelesen …", "Warte, der ist gut …", "Kurz nachdenken …", "Einen hab ich noch …", "Ich frag schnell eine Muschel …"];
+const HMM_ZUR_ZEIT = { tag: ["Erst ein Schluck Kaffee …", "Moment, der Kaffee wirkt gleich …"], abend: ["Kurz gähnen, dann …", "Einen noch, dann geh ich schlafen …"] };
 const KITZELT = ["Hihi, das kitzelt!", "Nicht drängeln, ich denke!", "He, ich hab’s fast!", "Stupsen macht mich nicht schneller."];
 
 let zug = null, name = "";        // auf wen hier gerade gewartet wird. null: niemand, oder man ist selbst dran
@@ -58,7 +60,7 @@ async function kommen() {
   const meiner = zug, da = await fakten();
   if (!da || !meiner || zug !== meiner || bild || Date.now() < ruheBis) return;
   bild = el("div", { klasse: "plausch" },
-    el("button", { type: "button", klasse: "plausch-otter", "aria-label": "Otter anstupsen: noch ein Fakt", onclick: stupsen }, otterBild("erklaert", "redet"), otterBild("sinnt", "sinnt")),
+    el("button", { type: "button", klasse: "plausch-otter", "aria-label": "Otter anstupsen: noch ein Fakt", onclick: stupsen }, otterBild(erzaehler("erklaert"), "redet"), otterBild(erzaehler("sinnt"), "sinnt")),
     el("div", { klasse: "blase" },
       el("p", { role: "status" }), el("span", { klasse: "punkte", "aria-hidden": "true" }, el("i"), el("i"), el("i")),
       el("small", { hidden: Boolean(lesen("gestupst")) }, "Stups mich an für mehr."),
@@ -102,7 +104,7 @@ function stupsen() {
   if (denkt) { $("p", bild).textContent = von(KITZELT); return; }
   schreiben("gestupst", true);
   $("small", bild).hidden = true;
-  gruebeln(von(HMM));
+  gruebeln(von([...HMM, ...HMM_ZUR_ZEIT[tageszeit()]]));
 }
 
 function wegschicken() {

@@ -25,6 +25,7 @@ import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./r
 import { LIEBLINGE } from "./daten/lieblinge.js";
 import { WITZE } from "./daten/witze.js";
 import { FAKTEN, naechsterFakt } from "./daten/fakten.js";
+import * as garderobe from "./garderobe.js";
 import { MOMENTE, sagen, momentVon, mitnehmen, schlusssatz } from "./otterbot.js";
 import { GEPRUEFT } from "./werkzeug/geprueft.js";
 import { OHNE_LUECKE } from "./werkzeug/lueckenbuch.js";
@@ -2716,6 +2717,16 @@ if (typeof document === "undefined") {
     gleich(senden(s, "neuePartie", s.offen ? 1 - s.offen.wer : 0).stand.einstellungen.strafeAnzweifeln, false);
   });
 
+  test("Garderobe", "Ab 18 Uhr Schlafanzug, ab 5 Uhr wieder Kaffee", () => {
+    const um = (h, m = 0) => garderobe.tageszeit(new Date(2026, 11, 31, h, m));
+    gleich([um(0), um(4, 59), um(5), um(12), um(17, 59), um(18), um(23, 59)], ["abend", "abend", "tag", "tag", "tag", "abend", "abend"]);
+  });
+  test("Garderobe", "Wer mitspielt, behält seinen Otter, egal wer sonst da ist", () => {
+    const mittags = new Date(2026, 11, 31, 12);
+    gleich(garderobe.mitspielende([0, 1, 2, 3], mittags), ["spieler1-tag", "spieler2-tag", "spieler3-tag", "spieler4-tag"]);
+    gleich(garderobe.mitspielende([2], mittags), ["spieler3-tag"]);
+  });
+
   test("Otterfakten", "sind kurz genug, stehen nur einmal da und kommen ohne Gedankenstrich aus", () => {
     const alle = Object.values(FAKTEN).flat();
     gleich([alle.filter(f => f.length > 170), alle.filter((f, i) => alle.indexOf(f) !== i), alle.filter(f => /[–—]/.test(f)), alle.length > 400], [[], [], [], true]);
@@ -2736,6 +2747,13 @@ if (typeof document === "undefined") {
 
   test("Wortprüfung", "kennt jede Datei in daten/", () =>
     gleich(readdirSync(new URL("daten/", import.meta.url)).filter(n => !WORTDATEIEN.includes(n)), [], "Neue Wörter bitte in woerterDerApp() in werkzeug/woerter.js aufnehmen:"));
+  test("Garderobe", "Jedes Kleidungsstück hat sein Bild", () => {
+    const da = readdirSync(new URL("bilder/otter/", import.meta.url));
+    for (const stunde of [12, 20]) {
+      const um = new Date(2026, 11, 31, stunde);
+      for (const name of [garderobe.erzaehler("erklaert", um), garderobe.erzaehler("sinnt", um), garderobe.schlaefer(um), ...garderobe.mitspielende([0, 1, 2, 3], um)]) gleich(da.includes(`${name}.webp`), true, name);
+    }
+  });
   test("Fassung", "sw.js kennt jede Datei der App in ihrem jetzigen Stand", () => {
     const da = dateienAufDerPlatte(), liste = dateienInDerListe(), alle = [...new Set([...Object.keys(da), ...Object.keys(liste)])];
     const falsch = alle.filter(n => da[n] !== liste[n]).map(n => !liste[n] ? `${n} fehlt in der Liste` : !da[n] ? `${n} gibt es nicht mehr` : `${n} ist geändert`);

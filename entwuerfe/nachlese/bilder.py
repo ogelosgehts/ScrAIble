@@ -49,6 +49,28 @@ VERKLEIDET = {
 }
 OTTER |= VERKLEIDET
 
+# Umgezogen: dieselbe Haltung wie das Bild daneben, nur andere Kleidung. Welcher Otter wann was trägt, steht in garderobe.js.
+UMZIEHEN = """The FIRST attached photo shows a needle-felted wool river otter toy. Make the same photo again: identical otter, identical pose, identical head tilt, identical face, eyes, mouth and glasses, identical size and proportions, same soft light, same macro photo realism. The LAST reference photo shows the background: one completely flat, evenly saturated pure magenta #FF00FF like a digital cut-out, no gradient, no floor, no shadow, no pink light on the wool. Whole body visible with an empty margin on all four sides, nothing cropped. No magenta, pink or purple in the clothes. The only change: """
+TASSE = "it holds a chunky cream-white ceramic coffee mug in front of its belly with the paw that is NOT raised to the finger gesture or the chin. The mug faces the viewer and carries the single word OTTER in crisp dark brown capital letters. Black coffee inside, no steam."
+SCHLAFANZUG = "it wears a cosy buttoned flannel pyjama (long sleeves, trousers, small collar) in soft night blue with small cream stars, and a matching long floppy night cap with a cream felt bobble hanging down to the side. Ears stay visible, paws and feet stick out."
+UMGEZOGEN = {  # Name: (Format, Vorbild, was anders ist)
+    "erklaert-tag": ("3:4", "erklaert", TASSE),
+    "sinnt-tag": ("3:4", "sinnt", TASSE),
+    "erklaert-abend": ("3:4", "erklaert", SCHLAFANZUG),
+    "sinnt-abend": ("3:4", "sinnt", SCHLAFANZUG),
+    "tang-abend": ("4:3", "tang", "it wears a long floppy night cap in soft night blue with small cream stars and a cream felt bobble. The green felt seaweed stays as its blanket. It keeps sleeping with closed eyes."),
+}
+
+# Wer mitspielt: vier Otter, jeder mit eigener Farbe, am Tag und am Abend. Die Arme sind zur Seite gestreckt,
+# damit sie sich nebeneinander an der Pfote halten können.
+REIHE = GLEICH + "sitting upright, facing the viewer straight on, perfectly symmetrical, both arms stretched out sideways and slightly down, paws at belly height, open and relaxed, as if holding hands with a friend on either side. Hind feet in front, short tail hanging down in the middle. Friendly smile. No glasses, nothing in its paws. No magenta, pink or purple anywhere. "
+KLEIDER = {
+    "tag": ["It wears a navy and cream striped knitted sailor jumper with long sleeves, and a small navy knitted beanie.", "It wears a bright yellow felt raincoat with wooden toggles and a matching yellow sou'wester rain hat.", "It wears a chunky tomato red knitted scarf around its neck and a red felt beret.", "It is fully dressed in leaf green felt dungarees: a green bib covers its whole belly, two green shoulder straps with big wooden buttons, green trouser legs. On its head sits a small woven straw sun hat with a green ribbon."],
+    "abend": ["It wears a night blue flannel pyjama with small cream stars and a matching floppy night cap with a cream bobble.", "It wears a fluffy yellow terry cloth bathrobe with a belt and a yellow towel wrapped around its head like a turban.", "It wears a red and cream striped long nightshirt and a matching red and cream striped floppy night cap with a bobble.", "It wears a leaf green flannel pyjama with small cream moons, the jacket fully buttoned up so that no belly fur is visible, and a green felt sleep mask pushed up on its forehead."],
+}
+SPIELER = {f"spieler{i + 1}-{zeit}": ("1:1", REIHE + was) for zeit, alle in KLEIDER.items() for i, was in enumerate(alle)}
+OTTER |= SPIELER
+
 FLACH = """Product photo seen straight from above, soft neutral light. The background must be exactly like in the first reference photo: one completely flat, evenly saturated pure magenta #FF00FF like a digital cut-out, no gradient, no vignette, no shadow at all, no pink reflections on the objects. No text. Ignore the otter in the reference, it only shows the background and the material. """
 DINGE = {  # Name: (Format, Auftrag, Vorlagen)
     "stifte": ("4:3", FLACH + "Five short, stubby, very thick jumbo pencils, worn down to stubs, chunky proportions (each about five times as long as thick), lying exactly horizontally, parallel, one below the other with wide equal gaps, sharpened tips pointing to the right, aligned. From top to bottom: 1. graphite pencil with mustard yellow lacquer and dark grey tip, 2. colouring pencil with tomato red lacquer and thick red tip, 3. colouring pencil with deep blue lacquer and thick blue tip, 4. colouring pencil with leaf green lacquer and thick green tip, 5. colouring pencil with dark violet lacquer and thick violet tip. Hexagonal, natural light cedar wood at the sharpened part, matte lacquer with a few tiny scratches, no erasers, no printing.", [VORLAGE]),
@@ -61,7 +83,7 @@ DINGE = {  # Name: (Format, Auftrag, Vorlagen)
 SZENE = {  # Bilder mit Hintergrund, nichts wird freigestellt. Der Otter auf der Über-Seite.
     "laptop": ("4:3", """The attached reference photos show the exact character: a needle-felted wool river otter toy with warm brown wool fibres, cream-white muzzle and belly, small round ears, glossy black bead eyes, brown felt nose, stitched smile. Keep it identical. Scene, macro photo realism, everything handmade from felt: the otter floats on calm water made of layered teal and blue needle-felted wool waves, lying on its back like a sea otter, and works on a small laptop resting on its belly. The camera is slightly above and beside its shoulder in a three-quarter view from behind, so that BOTH the otter's face (turned in profile, concentrating happily, with tiny round wire glasses) AND the entire laptop screen are clearly visible. Both wet front paws type on the keyboard, a few glass-like water drops on the paws. The laptop is large relative to the otter and its screen faces the camera, crisp, bright and undistorted. On the screen: charming chunky 16-bit pixel art, big clearly visible square pixels, blue pixel sea, a raft made of five cream wooden letter tiles in one row, each with exactly one dark capital letter, spelling exactly W O R T E, and three little brown pixel otters floating in the water, holding on to the edge of the raft with their paws. No other text anywhere, no user interface, no logo on the laptop. Soft warm studio light from the upper left. The water fills the whole picture edge to edge, otter and laptop completely in frame with some margin.""", FILZ),
 }
-MASSE = {"zeigt": (None, 600), "muschel": (640, None), "muschel-klein": (200, None), "klebeband": (420, None), "spaene": (320, None)}  # Breite, Höhe
+MASSE = {"zeigt": (None, 600), "muschel": (640, None), "tang-abend": (640, None), "muschel-klein": (200, None), "klebeband": (420, None), "spaene": (320, None)}  # Breite, Höhe
 
 
 def malen(ordner, name):
@@ -74,7 +96,11 @@ def malen(ordner, name):
         weiss.convert("RGB").save(puffer, "PNG")
         return "data:image/png;base64," + base64.b64encode(puffer.getvalue()).decode()
 
-    form, text, vorlagen = (OTTER[name][0], GLEICH + OTTER[name][1], [*FILZ, VORLAGE]) if name in OTTER else (DINGE | SZENE)[name]
+    if name in UMGEZOGEN:
+        form, vorbild, anders = UMGEZOGEN[name]
+        text, vorlagen = UMZIEHEN + anders, [f"{ORT}/../../bilder/otter/{vorbild}.webp", VORLAGE]
+    else:
+        form, text, vorlagen = (OTTER[name][0], GLEICH + OTTER[name][1], [*FILZ, VORLAGE]) if name in OTTER else (DINGE | SZENE)[name]
     inhalt = [{"type": "text", "text": text}] + [{"type": "image_url", "image_url": {"url": als_url(v)}} for v in vorlagen]
     auftrag = {"model": os.environ.get("MODELL", "google/gemini-nano-banana-3"), "messages": [{"role": "user", "content": inhalt}], "modalities": ["image", "text"], "image_config": {"aspect_ratio": form}}
     kopf = {"Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', 'platzhalter')}"}
@@ -121,9 +147,47 @@ def ablegen(im, name, breite=None, hoehe=None, guete=82, schneiden=True):
     if schneiden:
         im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox())
     f = breite / im.width if breite else hoehe / im.height
-    ziel = f"{ORT}/../../bilder/{'otter' if name in OTTER else 'nachlese'}/{name}.webp"
+    ziel = f"{ORT}/../../bilder/{'otter' if name in OTTER | UMGEZOGEN else 'nachlese'}/{name}.webp"
     im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS).save(ziel, "WEBP", quality=guete, method=6, alpha_quality=min(90, guete + 8))
     return f"{name}: {os.path.getsize(ziel) // 1024} KB"
+
+
+def augen(im):
+    """Mitte zwischen den Augen und ihr Abstand. Sie sind die zwei größten runden dunklen Flecken. Nachtblaue Kleider zählen nicht mit."""
+    import numpy as np
+    from scipy import ndimage as nd
+    a = np.asarray(im).astype(int)
+    r, g, b, deckt = np.moveaxis(a, -1, 0)
+    dunkel = (np.maximum(np.maximum(r, g), b) < 50) & (b - r < 9) & (deckt > 200)
+    dunkel[int(len(a) * .5):] = False
+    marken, n = nd.label(nd.binary_opening(dunkel, iterations=2))
+    kaesten = nd.find_objects(marken)
+    rund = [i + 1 for i, k in enumerate(kaesten) if (marken[k] == i + 1).mean() > .56 and .9 < marken[k].shape[0] / marken[k].shape[1] < 1.35]
+    orte = sorted(rund, key=lambda i: -(marken == i).sum())[:2]
+    mitten = [nd.center_of_mass(marken == i) for i in orte]
+    (y1, x1), (y2, x2) = sorted(mitten, key=lambda m: m[1])
+    return (x1 + x2) / 2, ((x1 - x2) ** 2 + (y1 - y2) ** 2) ** .5
+
+
+def einpassen(im, name):
+    """Setzt Otter, die sich ein Bild teilen oder nebeneinander sitzen, im selben Maßstab auf dieselbe Fläche, mit Platz für Hüte."""
+    import numpy as np
+    from PIL import Image
+    links, oben, rechts, unten = im.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox()
+    if name in SPIELER:  # Pfote an Pfote: 440 breit, die Pfoten auf Höhe 350
+        deckt = np.asarray(im.getchannel("A")) > 128
+        pfoten = np.mean([np.nonzero(deckt[:, spalten].any(1))[0].mean() for spalten in (slice(links, links + 25), slice(rechts - 25, rechts))])
+        f, masse = 440 / (rechts - links), (440, 620)
+        x, y = -links * f, 350 - pfoten * f
+    else:  # Augen und Füße genau da, wo sie im Bild ohne Kleidung sind. Der grübelnde sitzt 44 Punkte weiter rechts.
+        vorbild = Image.open(f"{ORT}/../../bilder/otter/{UMGEZOGEN[name][1]}.webp").convert("RGBA")
+        (soll, weit), (ist, breit) = augen(vorbild), augen(im)
+        f, masse = weit / breit, (500, 740)
+        x, y = 10 + (44 if name.startswith("sinnt") else 0) + soll - ist * f, 740 - unten * f
+    print(name, "Maßstab", round(f, 3), "Kasten", [round(v) for v in (links * f + x, oben * f + y, rechts * f + x, unten * f + y)], "auf", masse)
+    flaeche = Image.new("RGBA", masse)
+    flaeche.paste(im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS), (round(x), round(y)))
+    return flaeche
 
 
 def freistellen(ordner, name):
@@ -155,14 +219,17 @@ def freistellen(ordner, name):
             d[:, :u] = e[:, :u] * np.sqrt(w.T) + e[:, n:] * np.sqrt(1 - w.T)
         im = Image.fromarray(np.uint8(np.dstack([np.zeros((*d.shape, 3)), np.clip(d, 0, 1) * 255])), "RGBA")
         return ablegen(im, name, 160 if name == "pfote" else 320, guete=55, schneiden=name == "pfote")
+    if name in SPIELER or name in ("erklaert-tag", "erklaert-abend", "sinnt-tag", "sinnt-abend"):
+        im = einpassen(frei(pfad), name)
+        return ablegen(im, name, im.width, schneiden=False)
     breite, hoehe = MASSE.get(name, (None, 480 if name in VERKLEIDET else 640))
-    return ablegen(frei(pfad, kleinteile=.00002 if name == "spaene" else .002, dunkles=name == "denker"), name, breite, hoehe, 82 if name in OTTER else 75)
+    return ablegen(frei(pfad, kleinteile=.00002 if name == "spaene" else .002, dunkles=name == "denker"), name, breite, hoehe, 82 if name in OTTER | UMGEZOGEN else 75)
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or sys.argv[1] not in ("malen", "freistellen"):
-        sys.exit("Aufruf: python3 bilder.py malen|freistellen <Ordner für die Rohbilder> [Name …]\nNamen: " + ", ".join([*OTTER, *DINGE, *SZENE]))
-    tun, ordner, namen = {"malen": malen, "freistellen": freistellen}[sys.argv[1]], sys.argv[2], sys.argv[3:] or [*OTTER, *DINGE, *SZENE]
+        sys.exit("Aufruf: python3 bilder.py malen|freistellen <Ordner für die Rohbilder> [Name …]\nNamen: " + ", ".join([*OTTER, *UMGEZOGEN, *DINGE, *SZENE]))
+    tun, ordner, namen = {"malen": malen, "freistellen": freistellen}[sys.argv[1]], sys.argv[2], sys.argv[3:] or [*OTTER, *UMGEZOGEN, *DINGE, *SZENE]
     os.makedirs(ordner, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(4) as p:
         for zeile in p.map(lambda n: tun(ordner, n), namen):

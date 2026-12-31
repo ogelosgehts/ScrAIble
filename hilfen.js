@@ -240,14 +240,21 @@ export function schriftzug(ziel, { dazu = null, gerade = false } = {}) {
   }), ...dazu ? [dazu] : []);
 }
 
-// Der Otter im Wasser. Wechselt das Bild, taucht der alte ab und der neue auf.
-export async function imWasser(ziel, name) {
-  if (ziel.dataset.otter === name) return;
-  ziel.dataset.otter = name;
-  let bild = $(`.${name}`, ziel);
-  if (!bild) ziel.append(bild = otterBild(name, name));
-  await bild.decode().catch(() => {}); // sonst taucht ein leeres Bild auf
-  if (ziel.dataset.otter === name) for (const o of ziel.children) o.classList.toggle("da", o === bild);
+// Die Otter im Wasser, einer oder mehrere nebeneinander. Wer dazukommt, taucht auf, wer geht, taucht ab, und der Rest rückt zusammen.
+export async function imWasser(ziel, wer) {
+  const namen = [wer].flat(), reihe = namen.join(" ");
+  if (ziel.dataset.otter === reihe) return;
+  ziel.dataset.otter = reihe;
+  const bilder = namen.map((name, i) => {
+    let bild = $(`.${name}`, ziel);
+    if (!bild) ziel.append(bild = otterBild(name, `${name} ${name.split("-")[0].replace(/\d/, "")}`));
+    bild.style.setProperty("--versatz", i - (namen.length - 1) / 2);
+    bild.style.setProperty("--zahl", namen.length);
+    return bild;
+  });
+  for (const o of ziel.children) if (!bilder.includes(o)) o.classList.remove("da");
+  await Promise.all(bilder.map(b => b.decode().catch(() => {}))); // sonst taucht ein leeres Bild auf
+  if (ziel.dataset.otter === reihe) for (const b of bilder) b.classList.add("da");
 }
 
 // Der Otter aus Filz. Reine Zierde, deshalb ohne Beschreibung für Vorleseprogramme.

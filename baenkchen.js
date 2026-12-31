@@ -19,6 +19,7 @@ import { schuettbeutel, hochnehmen, abstellen } from "./beutel.js";
 import { zuletztMerken, letztePartie, partieMerken, mitPunkten } from "./wege.js";
 import { ketteBild } from "./brettbild.js";
 import * as ecke from "./ecke.js";
+import { mitspielende, schlaefer } from "./garderobe.js";
 import * as neigung from "./neigung.js";
 import { steinwelt, neuerStein, antrieb as physikAntrieb } from "./physik.js";
 import * as ton from "./ton.js";
@@ -36,7 +37,7 @@ let antrieb = null;         // null: Das iPad hält die Partie
 let netz, raum, stand = null, verbunden = false, ansicht = "verbinden";
 let getrenntSeit = Date.now(), grund = null, hinweisZeit = null;
 let namensfrage = {};       // die letzte Nachricht nameFehlt, samt Text dazu
-let blattOtter = null;      // schwimmt unter einem Blatt vom Antrieb
+let blattOtter = null;      // schwimmt unter einem Blatt vom Antrieb: Name, Namen oder eine Funktion, die sie nennt
 let warRaus = false;        // hat in der letzten Partie am iPad aufgehört und fehlt deshalb in der nächsten
 let auswahl = null;         // Set beim Tauschen, sonst null
 let ziehen = null;          // laufendes Verschieben
@@ -309,8 +310,8 @@ function zeichnen() {
 
   const lange = !verbunden && Date.now() - getrenntSeit >= HINWEIS_NACH;
   const mitspieler = stand?.leute?.filter((_, i) => i !== stand.sitz) ?? [], da = mitspieler.filter(p => p.verbunden).map(p => p.name), fehlen = mitspieler.filter(p => !p.verbunden).map(p => p.name);
-  // Allein winkt der Otter, mit anderen hält er sich an der Pfote. Dasselbe zeigt das iPad.
-  const otter = sicht === "blatt" ? blattOtter : { verbinden: "tang", name: "winkt", wer: "winkt", warten: da.length ? "paar" : "winkt" }[sicht];
+  // Für jede Person, die da ist, ein Otter. Dieselben zeigt das iPad.
+  const otter = sicht === "blatt" ? typeof blattOtter === "function" ? blattOtter() : blattOtter : { verbinden: schlaefer(), name: namensfrage.otter ?? "winkt", wer: "winkt", warten: mitspielende((stand?.leute ?? []).flatMap((p, i) => i === stand.sitz || p.verbunden ? [i] : [])) }[sicht];
   $("#bank-see").hidden = !otter;
   $("#bank-menue").hidden = sicht !== "spiel";
   if (sicht !== "spiel") $("#bank-mitte").replaceChildren();

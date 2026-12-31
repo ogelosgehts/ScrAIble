@@ -7,7 +7,7 @@
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen } from "./partie.js";
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
-import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -16,6 +16,7 @@ import { qrBild } from "./qrbild.js";
 import { scannen } from "./scanner.js";
 import { verstehen } from "./start.js";
 import { partieLesen, partieSichern, netzPartien, netzLesen, netzSichern, netzEntfernen, zuletztMerken, aufheben, letztePartie } from "./wege.js";
+import { mitspielende, schlaefer } from "./garderobe.js";
 import * as ecke from "./ecke.js";
 import * as post from "./post.js";
 import * as briefkasten from "./briefkasten.js";
@@ -126,8 +127,10 @@ function namenFragen() {
       feld.nextSibling.setAttribute("aria-label", `Ohne die ${PLATZWORT[i + 2].slice(0, -1)} Person`);
     });
     dazu.hidden = mitCode || felder.length >= PERSONEN_BIS;
+    imWasser($("#see-otter"), otter());
   };
   const dazu = el("button", { type: "button", klasse: "nochjemand", onclick: () => nochEins().focus() }, "+ Noch jemand");
+  const otter = () => mitspielende(felder.map((_, i) => i)); // für jede Person taucht einer auf
   beschriften();
   if (!mitCode) for (const n of letzte.slice(1, PERSONEN_BIS - 1)) nochEins(n);
   const form = el("form", { klasse: "stapel" }, namen, dazu, strafe, el("button", { klasse: "haupt" }, "Partie starten"));
@@ -142,7 +145,7 @@ function namenFragen() {
     document.activeElement?.blur();
     beginnen(start.stand);
   });
-  bank.zeigen({ typ: "blatt", otter: mitCode ? "paar" : "reicht", inhalt: [
+  bank.zeigen({ typ: "blatt", otter, inhalt: [
     el("h1", {}, "Wer spielt mit?"),
     el("p", {}, mitCode ? "Nach jedem Zug scannt das andere Handy deinen Code. Starte nur auf einem der beiden." : `Nach jedem Zug gebt ihr das ${GERAET} weiter.`), form
   ] });
@@ -807,13 +810,13 @@ function netzZeigen() {
   netzUebernehmen();
   const da = post.aktuell(netz.fach);
   if (stand && ich !== null) return zeigen();
-  if (!da) return bank.zeigen({ typ: "blatt", otter: "tang", inhalt: [titel(imNetz ? "Einen Moment …" : "Verbinde …"), ...imNetz ? [] : [satz("Dafür brauchst du Internet.")]] });
+  if (!da) return bank.zeigen({ typ: "blatt", otter: schlaefer(), inhalt: [titel(imNetz ? "Einen Moment …" : "Verbinde …"), ...imNetz ? [] : [satz("Dafür brauchst du Internet.")]] });
   if (ich === null) {
     const [erste, ...weitere] = da.spieler.map(p => p.name);
     // Ausgestiegen, und die anderen haben schon die Revanche begonnen.
     if (netz.name) return bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Die anderen spielen weiter"), satz("In dieser Partie bist du nicht mehr dabei."), ...letztePartie() ? [el("button", { type: "button", "data-tun": "letzteNachlesen" }, "Letzte Partie nachlesen")] : []] });
     // Neues Handy: entweder ist noch ein Platz frei, oder jemand wechselt das Gerät.
-    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", dazu: vielleichtInDerApp(), text: `${erste} lädt dich zu einer Partie ein.${weitere.length ? ` ${aufzaehlen(weitere)} ${weitere.length > 1 ? "sind" : "ist"} schon dabei.` : ""}` });
+    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", otter: mitspielende(da.spieler.map((_, i) => i)), dazu: vielleichtInDerApp(), text: `${erste} lädt dich zu einer Partie ein.${weitere.length ? ` ${aufzaehlen(weitere)} ${weitere.length > 1 ? "sind" : "ist"} schon dabei.` : ""}` });
     return bank.zeigen({ typ: "werBistDu", namen: da.spieler.filter(p => !p.raus).map(p => p.name) });
   }
   einladungZeigen(da);
@@ -833,9 +836,10 @@ function einladungZeigen(da) {
     qrBild(url).then(svg => { bild.replaceChildren(svg); if (codeBild.bild === bild) netzZeigen(); }, () => {});
   }
   const kopfzeile = titel(ich ? "Du bist dabei" : mehrere ? "Lade die anderen ein" : "Lade jemanden ein");
+  const otter = leute.length > 1 ? mitspielende(leute.map((_, i) => i)) : "flasche"; // allein mit Flaschenpost, dann für jede Person einer
   // Vor der Bestätigung führt die Einladung noch ins Leere.
-  if (netz.fach.offen) return bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [kopfzeile, satz(!imNetz ? "Warte auf Internet …" : leute.length > 1 ? "Einen Moment …" : "Die Einladung wird vorbereitet …")] });
-  bank.zeigen({ typ: "blatt", otter: "flasche", inhalt: [kopfzeile,
+  if (netz.fach.offen) return bank.zeigen({ typ: "blatt", otter, inhalt: [kopfzeile, satz(!imNetz ? "Warte auf Internet …" : leute.length > 1 ? "Einen Moment …" : "Die Einladung wird vorbereitet …")] });
+  bank.zeigen({ typ: "blatt", otter, inhalt: [kopfzeile,
     satz(!mehrere ? "Es geht los, sobald jemand dazukommt." : `Es geht los, sobald ihr zu ${ZU_WIE_VIELT[erwartet]} seid.`),
     ...mehrere ? [el("ul", { klasse: "dabei", "aria-label": "Wer schon da ist" }, ...leute.map(n => el("li", {}, n)), ...Array.from({ length: erwartet - leute.length }, () => el("li", { klasse: "frei" }, "frei")))] : [],
     codeBild.bild.cloneNode(true),

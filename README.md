@@ -79,7 +79,7 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 
 **Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine verrutschen beim Kippen“ aus und wieder ein, auf dem Handy mit „Verrutschen beim Kippen ausschalten“.
 
-**Der Otter:** Er ist aus Filz und stört niemanden, der am Zug ist. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und sobald ihr zu zweit seid, halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, grübelt am Rätsel des Tages, bis ihm der Kopf offen steht, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
+**Der Otter:** Er ist aus Filz und stört niemanden, der am Zug ist. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann taucht für jede Person ein eigener Otter auf, jeder in seiner Farbe, und sie halten sich an der Pfote. Die Handys zeigen dieselben, auch vor Partien ohne iPad. Ab 18 Uhr tragen sie Schlafanzug, Nachthemd und Bademantel, und auch der schlafende hat eine Mütze auf. Wer beim Warten erzählt, hat tagsüber eine Kaffeetasse und abends den Schlafanzug an. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, grübelt am Rätsel des Tages, bis ihm der Kopf offen steht, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
 
 **Allein spielen:** Ist niemand da, reicht ein Handy. Auf dem iPad in der Lobby „Allein spielen“ antippen und das Handy verbinden, in beliebiger Reihenfolge. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. Oben links führt „Beenden“ allein direkt zurück in die Lobby, und das Handy bleibt verbunden.
 
@@ -195,6 +195,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js` | Handy: Bänkchen |
+| `garderobe.js` | Welcher Otter wann was trägt: am Tag, ab 18 Uhr, und wer zu welcher Person gehört |
 | `plausch.js` | Der Otter mit der Sprechblase, solange jemand anderes überlegt. Seine Fakten stehen in `daten/fakten.js`, neue einfach dazuschreiben |
 | `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
