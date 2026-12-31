@@ -3,7 +3,7 @@
 // #zusammen und #einladung gehören zum Start, #ueben und #zug-23 führen zu den Übungen, #netz=… ist eine Einladung
 // zu einer Partie übers Internet. #ipad heißt: neben dem iPad, dessen Code hier zuletzt gescannt wurde.
 
-import { $, istIOS, wachHalten } from "./hilfen.js";
+import { $, istApp, istIOS, wachHalten } from "./hilfen.js";
 import { einladungLesen } from "./verbindung.js";
 import { netzEinladungLesen } from "./briefkasten.js";
 import { brettStarten } from "./brett.js";
@@ -30,6 +30,16 @@ function zurechtruecken() {
   wurzel.style.minHeight = "";
 }
 if (istIOS) document.addEventListener("focusout", () => { for (const ms of [60, 400, 900]) setTimeout(zurechtruecken, ms); });
+
+// Fehlt unten ein Streifen von der Höhe der Statusleiste? Dann malt iOS ihn, siehe .kurz in stil.css.
+function laengeMessen() {
+  const oben = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--statusleiste")) || 0, fehlt = screen.height - innerHeight;
+  document.documentElement.classList.toggle("kurz", innerWidth === screen.width && oben >= 20 && Math.abs(fehlt - oben) <= 4);
+}
+if (istIOS && istApp) {
+  laengeMessen();
+  window.addEventListener("resize", laengeMessen);
+}
 
 wachHalten();
 

@@ -10,8 +10,9 @@ import { ARTEN } from "./kurz.js";
 import { TEURE_ARTEN } from "./teuer.js";
 import { stapel, eins } from "./kurzaufgaben.js";
 import { zug } from "./zug.js";
-import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
-import { $, el, istKlein, lesen, schreiben, melden as meldung, fragen, otterBild, TIPPE, zurueckKnopf, zumStart as geheZumStart, schliessKnopf, danebenSchliesst, punkteText } from "./hilfen.js";
+import { bildTeilen } from "./teilbild.js";
+import { standText, standLesen, zugDesTages, zugVorEinerWoche } from "./uebstand.js";
+import { $, el, istKlein, lesen, schreiben, fragen, otterBild, TIPPE, zurueckKnopf, zumStart as geheZumStart, schliessKnopf, danebenSchliesst, punkteText } from "./hilfen.js";
 import { knopf, wort, imDuden, zonenBauen } from "./uebteile.js";
 import { brettOffen } from "./wege.js";
 import { hilfeZeigen } from "./spielhilfe.js";
@@ -128,7 +129,7 @@ function zugZeigen(nr) {
     geloest(n) { if (!verraten.has(n)) { stand.geloest.add(n); merken(); } },
     aufgeloest: n => verraten.add(n),
     weiter: () => zugZeigen(zufallsZug(nr)),
-    teilen: punkte => zugTeilen(nr, tag, punkte),
+    teilen: gelegt => bildTeilen(AUFGABEN[nr - 1], tag, gelegt),
     vorEinerWoche: tag && (() => zugZeigen(zugVorEinerWoche(tag)))
   });
 }
@@ -147,14 +148,6 @@ function zuegeWaehlen(jetzt) {
   zeichnen();
   const d = auswahlDialog("Welches Rätsel?", themen, text,
     knopf("Zufälliges Rätsel", () => { d.close(); zugZeigen(zufallsZug(jetzt)); }, { klasse: "haupt" }), nummern);
-}
-
-async function zugTeilen(nr, tag, punkte) {
-  const text = teilText(nr, tag, punkte), url = `${location.origin}${location.pathname}#zug-${nr}`;
-  try {
-    if (navigator.share) await navigator.share({ text, url });
-    else { await navigator.clipboard.writeText(`${text}\n${url}`); meldung("Kopiert"); }
-  } catch (e) { if (e.name !== "AbortError") meldung("Teilen hat nicht geklappt"); }
 }
 
 // ---------- Kurze Wörter ----------

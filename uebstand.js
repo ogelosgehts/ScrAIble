@@ -25,6 +25,16 @@ export function zugVorEinerWoche(datum, staffel = STAFFEL) {
 export const teilText = (nr, tag, punkte) =>
   `Rätsel ${nr}${tag ? ` vom ${tag.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}` : ""}: ${punkte.length > 1 ? `erst ${punkte[0]}, dann ` : ""}${punkteText(punkte.at(-1))}`;
 
+// Was auf dem Bild zum Teilen steht. Verrät ebenso wenig. zug: siehe bildTeilen()
+export function bildText(m, tag, { punkte, art, gut, platz, versuch, tipps }) {
+  const genau = art === "genau", datum = tag?.toLocaleDateString("de-DE", { day: "numeric", month: "long" });
+  const kopf = genau ? versuch > 1 ? `Im ${versuch}. Anlauf!` : tipps ? "Gefunden!" : "Auf Anhieb!"
+    : { fast: "Fast perfekt!", gewinnt: "Gewonnen!", remis: "Unentschieden!", offen: "Ende offen!" }[art] ?? (m.th !== "endspiel" && platz <= 10 ? "Knapp daneben!" : "Da ging noch was!");
+  const womit = tipps ? `mit ${tipps === 1 ? "einem Tipp" : `${tipps} Tipps`}` : gut ? "ohne Tipp" : null;
+  const wie = genau ? `Der beste von ${m.zuege} Zügen` : m.th === "endspiel" ? "Endspiel" : `Platz ${platz} von ${m.zuege} Zügen`;
+  return { oben: datum ? `Rätsel des Tages, ${datum}` : `Rätsel ${m.nr}`, kopf, zahl: String(punkte.at(-1)), einheit: punkte.at(-1) === 1 ? "Punkt" : "Punkte", satz: [wie, womit].filter(Boolean).join(", ") };
+}
+
 // ---------- Stand als Text ----------
 
 // Die Kennung und dahinter je ein Bit: Zug gelöst (76), kurzes Wort zuletzt falsch, verpackt als Base64 für Adressen.
