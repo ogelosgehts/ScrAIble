@@ -3,7 +3,8 @@
 // #zusammen und #einladung gehören zum Start, #ueben und #zug-23 führen zu den Übungen, #netz=… ist eine Einladung
 // zu einer Partie übers Internet, #netz-… eine, die hier schon liegt. #ipad heißt: neben dem iPad, dessen Code hier zuletzt gescannt wurde.
 
-import { $, istApp, istIOS, wachHalten } from "./hilfen.js";
+import { $, wachHalten } from "./hilfen.js";
+import { zurechtHalten } from "./zurecht.js";
 import { einladungLesen } from "./verbindung.js";
 import { netzEinladungLesen } from "./briefkasten.js";
 import { brettStarten } from "./brett.js";
@@ -18,29 +19,7 @@ window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); }
 // iOS beachtet maximum-scale nicht, das hier schon.
 document.addEventListener("gesturestart", e => e.preventDefault());
 
-// Für die Tastatur schiebt iOS die ganze Seite nach oben. Geht sie zu, bleibt die Seite manchmal verschoben: Dann treffen
-// Tipps nicht mehr, was man sieht. Ein kleiner Ruck beim Scrollen rückt sie zurecht. Nur die Startseite darf gescrollt bleiben.
-const tastaturOffen = () => document.activeElement?.matches("input:not([type=radio], [type=checkbox], [type=file]), textarea");
-function zurechtruecken() {
-  if (tastaturOffen()) return;
-  const wurzel = document.documentElement, y = $("#start").hidden ? 0 : scrollY;
-  wurzel.style.minHeight = "calc(100% + 2px)"; // sonst gibt es nichts zu scrollen
-  scrollTo(0, y + 1);
-  scrollTo(0, y);
-  wurzel.style.minHeight = "";
-}
-if (istIOS) document.addEventListener("focusout", () => { for (const ms of [60, 400, 900]) setTimeout(zurechtruecken, ms); });
-
-// Fehlt unten ein Streifen von der Höhe der Statusleiste? Dann malt iOS ihn, siehe .kurz in stil.css.
-function laengeMessen() {
-  const oben = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--statusleiste")) || 0, fehlt = screen.height - innerHeight;
-  document.documentElement.classList.toggle("kurz", innerWidth === screen.width && oben >= 20 && Math.abs(fehlt - oben) <= 4);
-}
-if (istIOS && istApp) {
-  laengeMessen();
-  window.addEventListener("resize", laengeMessen);
-}
-
+zurechtHalten();
 wachHalten();
 
 const unvollstaendig = was => {

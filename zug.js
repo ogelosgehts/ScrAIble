@@ -200,6 +200,7 @@ export function zug(z, m, mehr) {
 
   bank.addEventListener("pointerdown", e => {
     const platz = e.target.closest(".u-platz");
+    if (ziehen && e.isPrimary) loslassen({ type: "pointercancel", pointerId: ziehen.zeiger, timeStamp: e.timeStamp }); // das Loslassen ging verloren
     if (!platz || platz.disabled || ziehen || e.button > 0) return;
     const reihe = [...bank.children], von = reihe.indexOf(platz);
     ziehen = { platz, von, nach: von, ziel: null, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: reihe.map(p => p.offsetLeft), mitte: mitteVon(platz), laeuft: false, ende: new AbortController() };

@@ -32,7 +32,7 @@
   --eiche: url(bilder/tisch.webp) 50% 0 / 1100px;  /* der dunkle Tisch */
   --birke: url(bilder/birke.webp) 50% 0 / 900px;   /* der helle Tisch: Du bist dran */
   --nuss: url(bilder/nuss.webp);                   /* Rahmen und Bänkchen */
-  /* Sicherer Rand, überall diese beiden statt env(). app.js liest den oberen und setzt .kurz. */
+  /* Sicherer Rand, überall diese beiden statt env(). zurecht.js liest den oberen und setzt .kurz. */
   --statusleiste: env(safe-area-inset-top);
   --unten: env(safe-area-inset-bottom);
   color-scheme: dark;

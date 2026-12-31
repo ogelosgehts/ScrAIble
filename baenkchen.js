@@ -907,6 +907,8 @@ function reiheAnschliessen() {
   };
   steine.addEventListener("pointerup", loslassen);
   steine.addEventListener("pointercancel", loslassen);
+  // Ging das Loslassen verloren, etwa weil sich etwas über die App gelegt hat, bliebe sonst die ganze Seite stehen.
+  document.addEventListener("pointerdown", e => { if (ziehen && e.isPrimary) loslassen({ type: "pointercancel", pointerId: ziehen.zeiger }); }, true);
   // Tastatur und Bedienhilfen lösen einen Klick ohne Zeiger aus.
   steine.addEventListener("click", e => {
     const platz = e.target.closest(".platz");

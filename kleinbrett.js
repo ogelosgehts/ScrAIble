@@ -51,7 +51,7 @@ export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
     stellen(true);
   }
 
-  rahmen.addEventListener("pointerdown", e => { if (lupe > 1 && !wischen) wischen = { zeiger: e.pointerId, x: e.clientX, y: e.clientY, x0, y0, laeuft: false }; });
+  rahmen.addEventListener("pointerdown", e => { if (lupe > 1 && (!wischen || e.isPrimary)) wischen = { zeiger: e.pointerId, x: e.clientX, y: e.clientY, x0, y0, laeuft: false }; });
   rahmen.addEventListener("pointermove", e => {
     if (e.pointerId !== wischen?.zeiger) return;
     const dx = e.clientX - wischen.x, dy = e.clientY - wischen.y;

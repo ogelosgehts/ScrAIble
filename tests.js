@@ -962,6 +962,12 @@ globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.screen ??= { width: 390, height: 844 };
 const { netzEinladungLesen } = await import("./briefkasten.js"), { einpacken, fachName } = await import("./umweg.js"), { mitLink } = await import("./hilfen.js");
 
+const { istKurz } = await import("./zurecht.js");
+test("Seite", "Nur wenn genau die Statusleiste fehlt, ist die Seite zu kurz", () => {
+  gleich([istKurz({ seite: 1101, schirm: 1133, oben: 32 }), istKurz({ seite: 812, schirm: 874, oben: 62 })], [true, true], "zu kurz");
+  gleich([istKurz({ seite: 1133, schirm: 1133, oben: 32 }), istKurz({ seite: 700, schirm: 1133, oben: 32 }), istKurz({ seite: 1133, schirm: 1133, oben: 0 })], [false, false, false], "volle Höhe, Tastatur, ohne Rand");
+});
+
 test("Übers Internet", "Der Link steht im Text der Einladung und lässt sich mitsamt Text einfügen", () => {
   const raum = "abcdefghijkmnpqrstuvwxyz", schluessel = "A".repeat(21) + "-_" + "b".repeat(20), text = mitLink("Lust auf eine Partie? #Wort", `https://wortotter.de/#netz=${raum}.${schluessel}`);
   ja(text.endsWith(`\n\nhttps://wortotter.de/#netz=${raum}.${schluessel}`), text);

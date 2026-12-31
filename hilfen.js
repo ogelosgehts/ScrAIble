@@ -93,6 +93,7 @@ export function melden(text, dauer = 3500) {
   const m = $("#meldung");
   m.textContent = text;
   m.hidden = false;
+  m.onclick = () => { m.hidden = true; }; // sie liegt über den Knöpfen: Ein Tipp räumt sie weg, trifft aber nicht, was darunter ist
   clearTimeout(meldungEnde);
   meldungEnde = setTimeout(() => { m.hidden = true; }, dauer);
 }
@@ -165,12 +166,35 @@ export function steinBild(buchstabe, punkte, nr = buchstabe.codePointAt(0) + pun
     el("i", {}, joker ? (buchstabe === "_" ? "Joker" : "") : String(punkte)));
 }
 
-// Ersetzt den Inhalt nur, wenn er sich geändert hat, damit kein Tipp auf einen Knopf verloren geht.
+// Ersetzt den Inhalt nur, wenn er sich geändert hat. Knöpfe und Links, die es danach noch gibt, bleiben dabei dieselben
+// Elemente: Kommt genau zwischen Drücken und Loslassen etwas Neues an, ginge der Tipp sonst verloren.
 // Knöpfe tragen deshalb data-tun statt eigener Ereignisse, siehe beiTun().
 export function einsetzen(ziel, ...kinder) {
   const neu = ziel.cloneNode(false);
   neu.append(...kinder.filter(k => k !== null && k !== undefined));
-  if (!neu.isEqualNode(ziel)) ziel.replaceChildren(...neu.childNodes);
+  if (!neu.isEqualNode(ziel)) angleichen(ziel, neu);
+}
+
+const TASTE = "[data-tun], a[href]", EIGENSINNIG = "form, input:not(.tastfeld *), button:not([data-tun])"; // hören selbst zu
+const tasten = e => [e, ...e.querySelectorAll(TASTE)].filter(t => t.matches(TASTE))
+  .map(t => [t.dataset.tun ?? t.getAttribute("href"), t.getAttribute("aria-label"), t.textContent].join("|")); // steht etwas anderes darauf, ist es ein anderer
+const dasselbe = (alt, neu) => alt.nodeType === 1 && alt.tagName === neu.tagName && alt.matches(TASTE) === neu.matches(TASTE)
+  && ![alt, neu].some(e => e.matches(EIGENSINNIG) || e.querySelector(EIGENSINNIG)) && tasten(neu).some(t => tasten(alt).includes(t));
+function angleichen(ziel, neu) {
+  let stelle = ziel.firstChild;
+  const weiter = () => { const weg = stelle; stelle = stelle.nextSibling; weg.remove(); };
+  for (const n of [...neu.childNodes]) {
+    let alt = stelle;
+    while (alt && !dasselbe(alt, n)) alt = alt.nextSibling;
+    if (!alt) { ziel.insertBefore(n, stelle); continue; }
+    while (stelle !== alt) weiter();
+    stelle = alt.nextSibling;
+    if (alt.isEqualNode(n)) continue;
+    for (const { name } of [...alt.attributes]) if (!n.hasAttribute(name)) alt.removeAttribute(name);
+    for (const { name, value } of n.attributes) if (alt.getAttribute(name) !== value) alt.setAttribute(name, value);
+    angleichen(alt, n);
+  }
+  while (stelle) weiter();
 }
 
 export function beiTun(ziel, tun) {
