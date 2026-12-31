@@ -57,8 +57,8 @@ const los = ziel => { if (ziel.weg !== "brett") history.pushState(null, "", `#${
 
 function aufbauen() {
   const bild = (id, ...inhalt) => $(`#start-${id} .bild`).replaceChildren(...inhalt);
-  bild("zusammen", otterBild("paar"), el("i", { klasse: "wellen" }));
-  bild("einladung", otterBild("flasche"), el("i", { klasse: "wellen" }));
+  bild("zusammen", otterBild("paar"));
+  bild("einladung", otterBild("flasche"));
   bild("ueben", otterBild("heft"));
   bild("raetsel", otterBild("denker"));
 

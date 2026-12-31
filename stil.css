@@ -745,8 +745,17 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .karte.zusammen, .karte.netz { --grund: var(--b2b); }
 .karte.einladung, .karte.code { --grund: var(--b2w); }
 .karte.ueben, .karte.brett { --grund: var(--b3b); color: #fff; }
-.karte .wellen { position: absolute; left: -10px; right: -10px; bottom: -3px; height: 34%; background: url(bilder/otter/welle.webp) 50% 0 / auto 130% repeat-x; }
-.karte.zusammen .otter { padding-bottom: 5%; } .karte.einladung .otter { height: 135%; align-self: start; object-position: 50% 0; }
+/* Das Wasser füllt die Karte bis zum Rand, der Name schwimmt darin. Es hängt am Namen, so passt es bei einer und bei zwei Zeilen. */
+:is(.zusammen, .einladung) > b { position: relative; isolation: isolate; color: #fff; }
+:is(.zusammen, .einladung) > b::before {
+  --w: 150px; --filz: url(bilder/otter/welle.webp); --x: 50%;
+  content: ""; position: absolute; z-index: -1; inset: 0 0 -1px; margin-top: -17%;
+  /* Unten wird es tief und dunkel, damit der Name gut lesbar bleibt. Darunter derselbe Filz dreimal: Die obere Lage verdeckt die Wellen der unteren. */
+  background: linear-gradient(transparent calc(var(--w) * .1), rgb(12 52 84 / .82) calc(var(--w) * .26)), var(--filz) var(--x) 0, var(--filz) var(--x) calc(var(--w) * .2), var(--filz) var(--x) calc(var(--w) * .4);
+  background-size: auto, var(--w) auto, var(--w) auto, var(--w) auto; background-repeat: repeat-x;
+}
+.einladung > b::before { --x: calc(50% + var(--w) * .15); } /* ein Wellental vor der Flaschenpost */
+.karte.zusammen .otter { height: 112%; align-self: start; } .karte.einladung .otter { height: 135%; align-self: start; object-position: 50% 0; }
 /* Das Rätsel: Vor lauter Grübeln steht ihm der Kopf offen. */
 .karte.raetsel { --grund: var(--b3w); color: #fff; }
 .karte.raetsel .otter { padding-top: 6px; }
@@ -786,6 +795,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 /* Breite Bildschirme: links der Name, rechts die Karten */
 @media (min-width: 700px) {
   .karte > b { padding-bottom: 18px; font-size: 23px; }
+  :is(.zusammen, .einladung) > b::before { --w: 230px; }
   .karten { gap: 18px; }
   .laeuft .weiter { grid-template-columns: 150px minmax(0, 1fr); gap: 6px 20px; padding: 16px; } .laeuft .leute { font-size: 22px; } .laeuft .stand { font-size: 17px; }
   #start-haupt { max-width: 640px; } #start-inhalt { gap: 20px; }
