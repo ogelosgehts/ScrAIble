@@ -144,6 +144,8 @@ export function aufzuheben(vorher, jetzt) {
   if (jetzt.phase === "ende") return jetzt.offen ? null : partieAus(jetzt);
   // Kürzer wird der Verlauf auch, wenn jemand das letzte Wort zurücknimmt. Dann geht dieselbe Partie weiter.
   const zurueck = (jetzt.zurueck?.anzahl ?? 0) > (vorher?.zurueck?.anzahl ?? 0);
+  // Übers Internet: Während hier niemand hinsah, ging die Partie zu Ende, und jemand hat schon die Revanche gestartet.
+  if (vorher && !["lobby", "ende"].includes(vorher.phase) && jetzt.vorige && JSON.stringify(jetzt.vorige) !== JSON.stringify(vorher.vorige)) return jetzt.vorige;
   const neue = jetzt.phase === "lobby" || (!zurueck && jetzt.verlauf.length < (vorher?.verlauf.length ?? 0));
   return neue && vorher?.phase === "ende" && vorher.offen ? partieAus(vorher) : null;
 }

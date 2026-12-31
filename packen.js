@@ -3,7 +3,7 @@
 // Ein Stein braucht 7 Bit. Da jeder der 102 Steine genau einmal vorkommt, bleibt der Code die ganze Partie gleich groß.
 
 import { BAENKCHEN, ANZAHL_STEINE, JOKER_BUCHSTABEN, steinInfo, istJoker, feldName, feldPos, werteEntwurf, schlussabrechnung } from "./regeln.js";
-import { KENNUNG, neuerStand, pruefeStand, saubererName } from "./partie.js";
+import { KENNUNG, neuerStand, pruefeStand, saubererName, ausgezaehlt } from "./partie.js";
 import { verlaufNachCode } from "./verlauf.js";
 
 const BEUTEL = "WO:B1:", ZUG = "WO:Z1:";
@@ -203,6 +203,7 @@ export const zugAuspacken = text => versuchen(text, ZUG, l => {
   } else if (ende) {
     const fertig = stand.beutel.length ? -1 : stand.spieler.findIndex(p => !p.steine.length);
     stand.abrechnung = schlussabrechnung(stand.spieler.map(p => p.steine), fertig < 0 ? null : fertig);
+    if (ausgezaehlt(stand)) stand.ausgezaehlt = stand.amZug; // das geht nur im eigenen Zug, deshalb steht es nicht extra im Code
   }
   if (stand.spieler.some(p => p.steine.length > BAENKCHEN) || pruefeStand(stand)) throw new Error("Stand");
   return { kennung, nr, von, urteil, stand };

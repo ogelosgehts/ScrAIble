@@ -6,7 +6,7 @@ import { einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import { brettseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild, ruhig,
-  steineText, aufzaehlen, imWasser, zumStart, verlassenFragen, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
+  steineText, aufzaehlen, imWasser, zumStart, verlassenFragen, auszaehlenSicher, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
@@ -277,7 +277,7 @@ async function siegFeiern() {
   if (stand.phase !== "ende" || stand.zugNr !== zugNr || auftritt) return;
   const vorn = sieger(stand.spieler).map(i => stand.spieler[i].name), aufgegeben = aufgegebenSatz(stand.spieler);
   if (vorn.length === 1) await buehne.siegZeigen(vorn[0], aufgegeben ? `gewinnt. ${aufgegeben}` : "gewinnt");
-  else await buehne.siegZeigen("Remis", vorn.length === dabei(stand).length ? "Gleich viele Punkte" : `${aufzaehlen(vorn)} liegen gleichauf`);
+  else await buehne.siegZeigen("Unentschieden", vorn.length === dabei(stand).length ? "Gleich viele Punkte" : `${aufzaehlen(vorn)} liegen gleichauf`);
   if (feiert !== meine) return;
   feiert = null;
   zeichnen();
@@ -381,7 +381,7 @@ function empfangen(leitung, n) {
 
   if (n.typ === "annehmen") { if (stand.phase === "ende" && darfZweifeln(stand, wer)) vomIpad("annehmen"); return; }
   const e = handeln({ typ: n.typ, wer, stein: n.stein ?? null, buchstabe: n.buchstabe, steine: n.steine });
-  if (e.ok) return;
+  if (e.ok) { if (n.typ === "aufgeben" && stand.phase !== "ende") melden(`${stand.spieler[wer].name} hat aufgegeben.`, 6000); return; }
   if (e.fehler) leitung.senden({ typ: "fehler", text: e.fehler });
   begruessen(leitung);
 }
@@ -612,14 +612,14 @@ function ablageZeichnen() {
       stand.offline ? knopf("zurueckziehen", "Doch nicht anzweifeln", "leise") : null);
   } else if (stand.offline && stand.phase === "legen") {
     mitte = el("div", { klasse: "zugknoepfe" },
-      stand.offen ? knopf("anzweifeln", stand.offen.woerter.length === 1 ? `${stand.offen.woerter[0].wort} anzweifeln` : "Zug anzweifeln", "breit") : null,
+      stand.offen ? knopf("anzweifeln", "Anzweifeln", "breit") : null,
       stand.beutel.length >= 7 ? knopf("tauschen", "Tauschen") : null, knopf("passen", "Passen"));
   } else if (stand.phase === "ende" && !auftritt) {
     // Wer allein gespielt hat, will danach eher in die Lobby als noch einmal gegen sich selbst antreten.
     const allein = spieltAllein(stand);
     mitte = allein ? knopf("lobby", "Zur Lobby", "haupt") : knopf("revanche", "Revanche", "haupt");
     zweit = allein ? knopf("revanche", "Noch mal", "zweit") : knopf("lobby", "Zur Lobby", "zweit");
-    if (stand.offline && stand.offen) mitte = el("div", { klasse: "zugknoepfe" }, knopf("anzweifeln", "Letzten Zug anzweifeln", "breit"), knopf("revanche", "Revanche", "haupt breit"));
+    if (stand.offline && stand.offen) mitte = el("div", { klasse: "zugknoepfe" }, knopf("anzweifeln", "Anzweifeln", "breit"), knopf("revanche", "Revanche", "haupt breit"));
   }
   einsetzen($("#ablage-rest"), mitte, zweit);
 }
@@ -884,7 +884,7 @@ async function verlassen() {
   const wahl = await verlassenFragen({ aufgeben: dabei(stand).length > 2 ? "Die anderen spielen weiter." : "Die andere Person gewinnt.", auszaehlen: stand.phase === "legen" ? "Übrige Steine werden abgezogen." : null });
   if (wahl === "pause") zumStart();
   if (wahl === "aufgeben") aufgebenFragen();
-  if (wahl === "auszaehlen" && mitten()) vomIpad("beenden");
+  if (wahl === "auszaehlen" && await auszaehlenSicher(stand.offen?.woerter.map(w => w.wort)) && mitten()) vomIpad("beenden");
 }
 
 async function aufgebenFragen() {

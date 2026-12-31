@@ -476,6 +476,16 @@ dialog button { background: #54463A; }
 .karopapier .eselsohr > span { right: 34px; bottom: 12px; font-size: 16px; } .karopapier .eselsohr b { font-size: 24px; } .karopapier .eselsohr svg { display: none; }
 .karopapier:has(.endstand:nth-child(4)) .eselsohr > span { right: 28px; font-size: 13px; } .karopapier:has(.endstand:nth-child(4)) .eselsohr b { font-size: 21px; }
 @media (max-width: 350px) { .karopapier:has(.endstand:nth-child(3)) .eselsohr > span { right: 28px; font-size: 13px; } .karopapier:has(.endstand:nth-child(3)) .eselsohr b { font-size: 21px; } }
+/* Solange das letzte Wort noch angezweifelt werden kann, ist die Ecke nicht umgeknickt, und der Otter lugt nur halb hervor. */
+.wartezeile { grid-column: 1 / -1; grid-row: 1; padding: 0 6px 5px 0; font-size: min(21px, 5.5vw); font-weight: 700; line-height: 1.1; color: var(--b3w); text-align: center; }
+.noch-zu .eselsohr::before { display: none; }
+.noch-zu .eselsohr > span { right: 12px; opacity: .5; }
+.nachlesezettel.noch-zu { padding-top: 30px; }
+.noch-zu .lugt { clip-path: inset(0 0 45%); }
+.geht-auf .karopapier { animation: aufwachen .6s .25s cubic-bezier(.3, 1.4, .5, 1); }
+.geht-auf .eselsohr::before { animation: umknicken .45s .45s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+@keyframes aufwachen { 35% { transform: scale(1.05) rotate(-1.2deg); } }
+@keyframes umknicken { from { border-width: 0; } }
 
 /* ---------- Ablage: Beutel, Urteil, Menü ---------- */
 

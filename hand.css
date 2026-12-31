@@ -101,3 +101,28 @@
   .hand #spiel-lage > .k-code { grid-area: 1 / 1 / 6 / 2; width: min(100dvh - 82px, 46vw); }
   .hand #spiel-lage:has(> .k-code) > h1 { grid-area: 3 / 2; } .hand #spiel-lage:has(> .k-code) > p { grid-area: 4 / 2; justify-self: center; }
 }
+
+/* ---------- Am Ende ---------- */
+
+/* Der Otter feiert neben dem Ergebnis, nicht darüber: So bleibt für Brett, Zettel und Knöpfe derselbe Platz. */
+.hand #spiel-lage:has(> .feiert) { display: grid; grid-template: 1fr auto auto 1fr / auto minmax(0, auto); justify-content: center; gap: 0; }
+.hand #spiel-lage > .feiert { grid-area: 1 / 1 / -1 / 2; align-self: center; height: 84px; margin-right: 12px; }
+.hand #spiel-lage > .feiert ~ h1 { grid-area: 2 / 2; } .hand #spiel-lage > .feiert ~ .k-zuletzt { grid-area: 3 / 2; margin-top: 4px; }
+@media (max-width: 350px) { .hand #spiel-lage > .feiert { height: 66px; margin-right: 6px; } .hand #spiel-lage:has(button) > .feiert { display: none; } }
+
+/* Auf dem iPad ist der Zettel so hoch wie sonst Tisch und Bänkchen, damit ihn niemand übersieht. */
+@media (min-width: 700px) and (min-height: 700px) {
+  .hand #spiel-lage > .feiert { height: 112px; }
+  .hand #bank-spiel > #spiel-papier { max-width: 640px; margin-top: 0; padding-top: 58px; }
+  .hand #bank-spiel > #spiel-papier.noch-zu { padding-top: 40px; }
+  .hand #spiel-papier .lugt { right: 18px; height: 168px; }
+  .hand #spiel-papier .karopapier { grid-template-columns: repeat(2, minmax(0, 1fr)) 190px; min-height: 124px; }
+  .hand #spiel-papier .karopapier:has(.endstand:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)) 190px; }
+  .hand #spiel-papier .karopapier:has(.endstand:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)) 190px; }
+  .hand #spiel-papier .karopapier .endstand b { font-size: 26px; }
+  .hand #spiel-papier .karopapier .endstand svg { height: 50px; }
+  .hand #spiel-papier .eselsohr { --ohr: 30px; width: 200px; height: 120px; }
+  .hand #spiel-papier .eselsohr > span { right: 50px; bottom: 20px; font-size: 21px; }
+  .hand #spiel-papier .eselsohr b { font-size: 34px; }
+  .hand .wartezeile { font-size: 25px; }
+}

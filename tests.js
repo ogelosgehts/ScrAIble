@@ -2439,6 +2439,71 @@ test("Rückgängig", "Dass ein Wort nicht galt, steht noch da, wenn danach jeman
 if (typeof document === "undefined") {
   const { dateienAufDerPlatte, dateienInDerListe } = await import("./werkzeug/fassung.js");
   const { readdirSync } = await import("node:fs");
+  // Wie eine Partie zwischen Handys endet
+  const mitWort = (personen = 2) => { const s = bisZumWort(partie({ personen })); return s.phase === "legen" ? s : mitWort(personen); };
+  const senden = (s, typ, wer, mehr = {}) => post.anwenden(s, { typ, wer, zugNr: s.zugNr, zurueck: p.wieOftZurueck(s), ...mehr });
+  test("Partieende", "Auszählen geht übers Internet nur im eigenen Zug, und alle erfahren, wer es war", () => {
+    for (const personen of [2, 3]) {
+      const s = mitWort(personen);
+      for (const wer of p.dabei(s)) gleich(senden(s, "beenden", wer).ok, wer === s.amZug, `Platz ${wer} von ${personen}:`);
+      const { stand } = senden(s, "beenden", s.amZug);
+      gleich([stand.phase, stand.offen, p.ausgezaehlt(stand)], ["ende", null, { wer: s.amZug }]);
+      gleich(post.briefLesen(JSON.parse(JSON.stringify(post.briefSchreiben({ stand, ids: [] })))).stand, stand);
+      gleich(senden(tu(s, "anzweifeln", p.naechste(s, s.offen.wer)), "beenden", s.amZug).ok, false, "mitten im Zweifel:");
+    }
+  });
+  test("Partieende", "Ein Auszählen, das zu spät kommt, wird verworfen", () => {
+    const s = mitWort(), fach = { nr: 5, stand: s, ids: [], offen: null }, meins = werfen(fach, aktion(fach, "beenden", s.amZug, { zurueck: p.wieOftZurueck(s) }));
+    for (const stand of [senden(s, "zuruecknehmen", s.offen.wer).stand, senden(s, "anzweifeln", s.amZug, { gegen: s.offen.wer }).stand]) {
+      const e = post.zugestellt(meins, { nr: 6, stand, ids: ["x"] });
+      gleich([e.verworfen, e.fach.stand.phase === "ende"], [true, false]);
+    }
+  });
+  test("Partieende", "Nur wer wirklich auszählen ließ, wird genannt", () => {
+    const s = mitWort(), von = s.amZug;
+    let gepasst = s;
+    while (gepasst.phase === "legen") gepasst = tu(gepasst, "passen", gepasst.amZug);
+    gleich([s, gepasst, tu(s, "aufgeben", von)].map(p.ausgezaehlt), [null, null, null]);
+    gleich(p.ausgezaehlt(tu(s, "beenden", "ipad")), { wer: null }, "am iPad weiß es niemand:");
+    const revanche = senden(senden(s, "beenden", von).stand, "neuePartie", 0).stand;
+    gleich([revanche.ausgezaehlt, p.ausgezaehlt(revanche)], [null, null]);
+    // Eine ältere Fassung räumt es beim Start der Revanche nicht weg.
+    gleich(post.briefLesen(post.briefSchreiben({ stand: { ...revanche, ausgezaehlt: 1 }, ids: [] })).stand.ausgezaehlt, null);
+    gleich(post.briefLesen(post.briefSchreiben({ stand: { ...revanche, ausgezaehlt: 7 }, ids: [] })).fehler, "kaputt");
+  });
+  test("Partieende", "Mit Codes weiß auch das andere Handy, wer ausgezählt hat", () => {
+    for (let i = 0; i < 10; i++) {
+      const s = mitWort(), von = s.amZug, { text } = packen.zugAbschicken({ kennung: p.neueKennung(), nr: 3, von, stand: tu(s, "beenden", "ipad", { person: von }) });
+      gleich(p.ausgezaehlt(packen.zugAuspacken(text).stand), { wer: von });
+      const auf = packen.zugAbschicken({ kennung: p.neueKennung(), nr: 3, von, stand: tu(s, "aufgeben", von) }).text;
+      gleich(p.ausgezaehlt(packen.zugAuspacken(auf).stand), null);
+    }
+  });
+  test("Partieende", "Wer das Ende verpasst hat, kann die Partie trotz Revanche nachlesen", () => {
+    const s = mitWort(3), ende = senden(s, "beenden", s.amZug).stand, revanche = senden(ende, "neuePartie", 0).stand;
+    const brief = JSON.parse(JSON.stringify(post.briefSchreiben({ stand: revanche, ids: [] }))), da = post.briefLesen(brief).stand;
+    gleich(da.vorige, JSON.parse(JSON.stringify(v.partieAus(ende))));
+    gleich(v.aufzuheben(s, da), da.vorige, "verpasst:");
+    gleich(v.aufzuheben(da, spieleZug(da, { typ: "passen" })), null, "schon geholt:");
+    gleich(v.aufzuheben(ende, da), null, "schon beim Ende aufgehoben:");
+    gleich(v.aufzuheben(null, da), null, "neues Gerät:");
+    gleich(post.briefLesen({ ...brief, stand: { ...brief.stand, vorige: { namen: ["x"] } } }).stand.vorige, null, "unlesbar:");
+    ja(JSON.stringify(brief).length < 40000, "Der Brief wird zu groß");
+  });
+  test("Partieende", "Gibt zu dritt jemand auf, steht es bis zum nächsten Zug da", () => {
+    const s = mitWort(3), wer = p.dabei(s).find(i => i !== s.amZug), ohne = senden(s, "aufgeben", wer).stand;
+    gleich([p.geradeAusgestiegen(s), p.geradeAusgestiegen(ohne), p.fuerSmartphone(ohne, ohne.amZug).ausgestiegen], [[], [wer], [wer]]);
+    gleich(p.geradeAusgestiegen(tu(ohne, "passen", ohne.amZug)), []);
+  });
+  test("Partieende", "Ohne Strafe eingeladen bleibt es dabei, auch in der Revanche", () => {
+    let f = werfen(post.neuesFach(), { id: "e", typ: "eroeffnen", name: "Anna", strafe: false });
+    f = post.bestaetigt(f, 1);
+    let s = bisZumWort(senden(f.stand, "beitreten", 1, { name: "Ben" }).stand);
+    gleich(s.einstellungen.strafeAnzweifeln, false);
+    if (s.phase === "legen") s = senden(s, "beenden", s.amZug).stand;
+    gleich(senden(s, "neuePartie", s.offen ? 1 - s.offen.wer : 0).stand.einstellungen.strafeAnzweifeln, false);
+  });
+
   test("Wortprüfung", "kennt jede Datei in daten/", () =>
     gleich(readdirSync(new URL("daten/", import.meta.url)).filter(n => !WORTDATEIEN.includes(n)), [], "Neue Wörter bitte in woerterDerApp() in werkzeug/woerter.js aufnehmen:"));
   test("Fassung", "sw.js kennt jede Datei der App in ihrem jetzigen Stand", () => {

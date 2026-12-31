@@ -8,6 +8,7 @@
 //              hier: Sie hat dieses Handy sicher noch nicht verlassen
 
 import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEnde, wieOftZurueck } from "./partie.js";
+import { partieAus, partieLesen } from "./verlauf.js";
 import { steinInfo, PERSONEN_BIS } from "./regeln.js";
 
 export const FASSUNG = 2; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier
@@ -62,10 +63,16 @@ export function anwenden(stand, aktion, zufall) {
   if (aktion.gegen !== undefined && aktion.gegen !== stand.offen?.wer) return nein;
   if (typ === "wort") return wortLegen(stand, wer, aktion.steine, zufall);
   // Wer das letzte Wort gelegt hat, wartet: Die anderen sollen es noch sehen und anzweifeln können.
-  if (typ === "neuePartie") return stand.phase === "ende" && stand.offen?.wer !== wer ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
+  // Die alte reist mit: Wer das Ende noch nicht gesehen hat, kann sie trotzdem nachlesen, siehe aufzuheben() in verlauf.js.
+  if (typ === "neuePartie") {
+    if (stand.phase !== "ende" || stand.offen?.wer === wer) return nein;
+    const e = ausfuehren(stand, { typ, wer: "ipad" }, zufall);
+    return e.ok ? { ...e, stand: { ...e.stand, vorige: partieAus(stand) } } : e;
+  }
   // Nur wer es anzweifeln darf, kann das letzte Wort auch annehmen.
   if (typ === "annehmen") return stand.offen && stand.offen.wer !== wer ? ausfuehren(stand, { typ, wer: "ipad" }, zufall) : nein;
-  if (typ === "beenden") return ausfuehren(stand, { typ, wer: "ipad" }, zufall);
+  // Auszählen beendet die Partie für alle und nimmt das Wort davor an. Deshalb geht es wie Passen nur im eigenen Zug.
+  if (typ === "beenden") return wer === stand.amZug ? ausfuehren(stand, { typ, wer: "ipad", person: wer }, zufall) : { ...nein, fehler: "Auszählen geht nur, wenn du am Zug bist." };
   if (typ === "aufgeben") return ausfuehren(stand, { typ, wer }, zufall);
   if (typ === "aussteigen") return ausfuehren(stand, { typ, wer: "ipad", person: aktion.person }, zufall);
   if (["tauschen", "passen", "zuruecknehmen", "anzweifeln", "zweifelZurueckziehen", "stimmen"].includes(typ)) return ausfuehren(stand, aktion, zufall);
@@ -137,7 +144,9 @@ export function briefLesen(brief) {
   if (new Set(stand.spieler.map(p => p.token)).size < stand.spieler.length) return { fehler: "kaputt" };
   if (!stand.spieler.length || stand.spieler.some(p => p.name !== saubererName(p.name))) return { fehler: "kaputt" };
   if (stand.erwartet !== null && !(Number.isInteger(stand.erwartet) && stand.erwartet >= 2 && stand.erwartet <= PERSONEN_BIS)) return { fehler: "kaputt" };
+  if (stand.ausgezaehlt !== undefined && stand.ausgezaehlt !== null && !stand.spieler[stand.ausgezaehlt]) return { fehler: "kaputt" };
   // Startet eine ältere Fassung die Revanche, steht hier noch etwas aus der Partie davor.
-  const veraltet = stand.zurueck?.laenge > stand.verlauf.length ? { zurueck: null } : {};
+  const veraltet = { ...stand.zurueck?.laenge > stand.verlauf.length ? { zurueck: null } : {}, ...stand.ausgezaehlt != null && stand.phase !== "ende" ? { ausgezaehlt: null } : {},
+    ...stand.vorige && !partieLesen(stand.vorige) ? { vorige: null } : {} };
   return { stand: { ...stand, marke: null, inHand: null, inHandBuchstabe: null, ...veraltet }, ids };
 }

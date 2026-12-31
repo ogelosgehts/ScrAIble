@@ -5,16 +5,16 @@
 // Bänkchen, Ziehen und Tauschen kommen aus baenkchen.js. Regeln und Ablauf bleiben in partie.js.
 
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, pruefeEntwurf, istJoker, STRAFE_ANZWEIFELN } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck } from "./partie.js";
-import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, linkTeilen, istIOS, istApp } from "./hilfen.js";
+import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, ausgezaehlt, geradeAusgestiegen } from "./partie.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken, zumStart, verlassenFragen, aufgebenSicher, auszaehlenSicher, aufgebenFolge, linkTeilen, istIOS, istApp } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
-import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, urteilSatz, zurueckSatz, siegText, aufgegebenSatz } from "./baenkchen.js";
+import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, urteilSatz, zurueckSatz, siegText, siegOtter, aufgegebenSatz, aufgegebenSaetze } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import { zugAbschicken, zugAnnehmen } from "./packen.js";
 import { qrBild } from "./qrbild.js";
 import { scannen } from "./scanner.js";
 import { verstehen } from "./start.js";
-import { partieLesen, partieSichern, netzPartien, netzLesen, netzSichern, netzEntfernen, zuletztMerken, aufheben } from "./wege.js";
+import { partieLesen, partieSichern, netzPartien, netzLesen, netzSichern, netzEntfernen, zuletztMerken, aufheben, letztePartie } from "./wege.js";
 import * as ecke from "./ecke.js";
 import * as post from "./post.js";
 import * as briefkasten from "./briefkasten.js";
@@ -298,8 +298,9 @@ const woerterText = z => `${aufzaehlen(z.woerter.map(w => w.wort))}, ${punkteTex
 const eins = z => z.woerter.length === 1;
 
 const fremdesZurueck = () => { const z = zurueckgenommen(stand); return z && z.wer !== wer() ? z : null; };
-// Was zuletzt geschah, in einem Satz
-function letzterSatz() {
+// Was zuletzt geschah, in einem Satz. Hat seitdem jemand aufgegeben, steht das davor.
+const letzterSatz = () => [aufgegebenSaetze(geradeAusgestiegen(stand).filter(i => i !== ich).map(name)), zugSatz()].filter(Boolean).join(" ");
+function zugSatz() {
   const z = stand.letzterZug, weg = fremdesZurueck();
   if (weg) return zurueckSatz(name(weg.wer), weg.woerter);
   if (!z) return "";
@@ -311,7 +312,8 @@ function letzterSatz() {
 }
 
 const los = i => istJoker(stand.auslosung[i]) ? "den Joker" : steinInfo(stand.auslosung[i]).buchstabe;
-const auslosungsSatz = () => stand.auslosung ? `${stand.auslosung.map((_, i) => zuZweit() || !i ? `${name(i)} zieht ${los(i)}` : `${name(i)} ${los(i)}`).join(", ")}. ${name(stand.amZug)} fängt an.` : `${name(stand.amZug)} fängt an.`;
+const loseSatz = () => stand.auslosung ? `${stand.auslosung.map((_, i) => zuZweit() || !i ? `${name(i)} zieht ${los(i)}` : `${name(i)} ${los(i)}`).join(", ")}.` : "";
+const auslosungsSatz = () => `${loseSatz()} ${name(stand.amZug)} fängt an.`.trim();
 
 // Liefert, was über, neben und unter den Steinen steht. Das Brett bleibt an seinem Platz.
 function ansicht({ auswahl }) {
@@ -320,12 +322,12 @@ function ansicht({ auswahl }) {
   $("#bank-spiel").classList.toggle("ohne-brett", Boolean(seite.ohneBrett));
   // Neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles. Am Ende liegt dort der Zettel mit dem Ergebnis.
   $("#steine").hidden = Boolean(seite.ohneBrett || seite.papier);
-  ecke.papierZeigen($("#spiel-papier"), seite.papier ?? null, nachlesen);
+  ecke.papierZeigen($("#spiel-papier"), seite.papier ?? null, nachlesen, weg === "netz" ? ecke.nochZu(stand, ich) : null);
   return { ...seite, mitte: kopf() };
 }
 
 // Davor steht, was aus dem eigenen Wort wurde. Sonst wäre es weg, und da stünde nur „Toto hat gepasst.“
-const zuletztSatz = () => stand.zugNr === 1 && !fremdesZurueck() ? auslosungsSatz()
+const zuletztSatz = () => stand.zugNr === 1 && !fremdesZurueck() && !geradeAusgestiegen(stand).length ? auslosungsSatz()
   : [stand.phase === "ende" && ich === null ? "" : urteilSatz(vorigesUrteil(stand, wer())), letzterSatz()].filter(Boolean).join(" ");
 
 const titel = text => el("h1", {}, text), satz = (text, klasse = "") => el("p", { klasse }, text);
@@ -363,7 +365,8 @@ function ansichtWaehlen(auswahl) {
   if (liegt) lage.push(satz(pruefung.gueltig ? woerterText(pruefung) : pruefung.grund, pruefung.gueltig ? "vorschau" : "grund"));
   else {
     if (meldung) lage.push(satz(meldung));
-    else if (stand.zugNr > 1) lage.push(el("div", { klasse: "k-zuletzt" }, satz(zuletztSatz()), hilfe));
+    else if (stand.zugNr > 1 || geradeAusgestiegen(stand).length) lage.push(el("div", { klasse: "k-zuletzt" }, satz(zuletztSatz()), hilfe));
+    else if (loseSatz()) lage.push(satz(loseSatz())); // auch wer anfängt, will wissen, warum
     if (!stand.inHand && !zweifel && stand.zugNr < 4 && !vorigesUrteil(stand, wer())) lage.push(satz(stand.marke ? PFEIL_DREHEN : mitMaus ? "Zieh Steine aufs Brett. Oder klicke auf ein Feld und schreib dein Wort." : "Zieh Steine aufs Brett. Oder tippe auf ein Feld, dann auf die Steine.", "hinweis"));
     if (stand.inHand) lage.push(satz(brett.istNah() ? "Jetzt das Feld antippen." : `${TIPPE} dorthin, wo der Stein liegen soll.`, "hinweis"));
   }
@@ -406,47 +409,64 @@ function stimmenSaetze(ja, nein, meine) {
 }
 
 const vorzeichen = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
+// „Max hat ausgezählt.“ oder null. Reihum weiß das Gerät nicht, wer da getippt hat.
+function ausgezaehltSatz() {
+  const z = ausgezaehlt(stand);
+  return !z ? null : ich === null ? "Ihr habt ausgezählt." : z.wer === null ? "Die Partie wurde ausgezählt." : z.wer === ich ? "Du hast ausgezählt." : `${name(z.wer)} hat ausgezählt.`;
+}
+// Das eigene letzte Wort müssen die anderen erst sehen und anzweifeln können. Deshalb startet jemand von ihnen die Revanche.
+// Mit Codes startet immer, wer den letzten gescannt hat. Sonst gäbe es zwei Revanchen mit verschiedenen Steinen.
+const andereStarten = () => weg === "code" ? Boolean(code.letzter) : weg === "netz" && stand.offen?.wer === ich;
 function ende() {
   const { spieler, abrechnung } = stand, zweifel = darfZweifeln(stand, wer()), rueck = rueckKnopf();
-  // Das eigene letzte Wort müssen die anderen erst sehen und anzweifeln können. Deshalb startet jemand von ihnen die Revanche.
-  const wartet = weg !== "reihum" && stand.offen?.wer === ich, warten = zuZweit() ? name(naechste(stand, ich ?? 0)) : "jemand von den anderen";
-  const uebrig = spieler.flatMap((p, i) => p.raus ? [] : [`${p.name} ${vorzeichen(abrechnung[i])}`]).join(", "), schluss = aufgegebenSatz(spieler, ich) ?? `${zuletztSatz().replace(/[^.]$/, "$&.")} Übrige Steine: ${uebrig}.`;
+  const wartet = andereStarten(), warten = zuZweit() ? name(naechste(stand, ich ?? 0)) : "jemand von den anderen";
+  const uebrig = spieler.flatMap((p, i) => p.raus ? [] : [`${p.name} ${vorzeichen(abrechnung[i])}`]).join(", "), schluss = aufgegebenSatz(spieler, ich) ?? `${(ausgezaehltSatz() ?? zuletztSatz()).replace(/[^.]$/, "$&.")} Übrige Steine: ${uebrig}.`;
   return {
     papier: ecke.nachzulesen(stand),
-    lage: [titel(siegText(spieler, { ich })),
+    lage: [siegOtter(spieler, ich), titel(siegText(spieler, { ich })),
       el("div", { klasse: "k-zuletzt" }, satz(netzSatz() ?? `${schluss}${wartet ? ` Die Revanche startet ${warten}.` : ""}`), zweifel ? knopf("anzweifeln", "Anzweifeln") : null)],
-    neben: weg === "code" && !wartet ? [knopf("scannen", "Code scannen")] : [rueck].filter(Boolean),
+    neben: [rueck].filter(Boolean),
     haupt: binRaus() ? null : !wartet ? knopf("revanche", "Revanche", { klasse: "haupt" }) : weg === "code" ? knopf("scannen", "Code scannen", { klasse: "haupt" }) : rueck ? luft() : null // wo eben noch „Legen“ war, bleibt es leer
   };
 }
 
 // ---------- Nachlese ----------
 
-let nachlese = null, wortfrage = null; // offene Nachlese, offene Frage nach dem letzten Wort
+let nachlese = null, wortfrage = null; // offene Nachlese, offene Frage nach dem letzten Wort: { offen, abbruch }
+let gelesen = false; // Die Partie, die gerade zu Ende ist, hat hier schon jemand nachgelesen.
 
 async function nachlesen() {
   if (nachlese || wortfrage) return;
   const { zugNr } = stand, nochDa = () => stand?.phase === "ende" && stand.zugNr === zugNr;
-  if (stand.offen && binRaus()) return melden("Erst schauen die anderen noch auf das letzte Wort.");
   if (stand.offen) {
-    wortfrage = new AbortController();
-    const ja = await ecke.wortAnnehmen(stand, { ich, fern: weg === "netz", abbruch: wortfrage.signal });
+    const abbruch = new AbortController();
+    wortfrage = { offen: stand.offen, abbruch };
+    const ja = await ecke.wortAnnehmen(stand, { ich, fern: weg === "netz", abbruch: abbruch.signal });
     wortfrage = null;
     if (!ja || !nochDa()) return;
     if (stand.offen && !handeln({ typ: "annehmen", wer: weg === "netz" ? ich : "ipad" })) return;
   }
   const partie = ecke.nachzulesen(stand);
   if (!partie) return;
-  nachlese = await ecke.nachleseOeffnen(partie, { revanche, zu() { nachlese = null; } }) ?? null;
+  gelesen = true;
+  nachlese = await ecke.nachleseOeffnen(partie, { revanche: binRaus() || andereStarten() ? null : revanche, zu() { nachlese = null; } }) ?? null;
   if (!nochDa()) nachleseAufraeumen();
 }
-const revanche = () => { if (stand.phase === "ende") handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" }); };
+const letzteNachlesen = () => { const partie = letztePartie(); if (partie) ecke.nachleseOeffnen(partie, { zurueck: "Zum Spiel" }); };
+const revanche = () => { if (stand.phase === "ende" && !andereStarten()) handeln({ typ: "neuePartie", wer: weg === "netz" ? ich : "ipad" }); };
 
 // Geht die Partie weiter oder fängt eine neue an, bleibt von der alten nichts stehen. Nur wer übers Internet gerade noch
 // blättert, während jemand anderes die Revanche startet, darf in Ruhe zu Ende lesen.
 function nachleseAufraeumen() {
-  if (stand?.phase === "ende") return;
-  wortfrage?.abort();
+  if (stand?.phase === "ende") {
+    if (!wortfrage || stand.offen) return;
+    // Zu dritt hat jemand anderes Ja gesagt, während hier noch die Frage stand. Das gilt für alle, wie wenn jemand weiterlegt.
+    const { offen, abbruch } = wortfrage, da = dabei(stand).filter(i => i !== offen.wer && i !== ich);
+    abbruch.abort();
+    if (stand.letzterZug?.geprueft) melden(letzterSatz()); else ecke.schonGeklaert(offen.woerter, da.length === 1 ? name(da[0]) : null);
+    return;
+  }
+  wortfrage?.abbruch.abort();
   if (weg === "netz" && stand?.phase === "legen") nachlese?.revancheLaeuft(stand.amZug === ich); else nachlese?.schliessen();
 }
 
@@ -519,15 +539,15 @@ function netzFragen() {
   const feld = namensFeld("Dein Name", lesen("name"), { required: true });
   const zahlen = Array.from({ length: PERSONEN_BIS - 1 }, (_, i) => i + 2);
   const anzahl = el("fieldset", { klasse: "anzahl" }, el("legend", {}, "Wie viele spielen mit?"),
-    ...zahlen.map(n => el("label", {}, el("input", { type: "radio", name: "anzahl", value: String(n), checked: n === 2 }), el("span", {}, String(n)))));
-  const form = el("form", { klasse: "stapel" }, feld, anzahl, el("button", { klasse: "haupt" }, "Weiter"));
+    ...zahlen.map(n => el("label", {}, el("input", { type: "radio", name: "anzahl", value: String(n), checked: n === 2 }), el("span", {}, String(n))))), strafe = strafeSchalter();
+  const form = el("form", { klasse: "stapel" }, feld, anzahl, strafe, el("button", { klasse: "haupt" }, "Weiter"));
   form.addEventListener("submit", e => {
     e.preventDefault();
     const sauber = saubererName(feld.value);
     if (!sauber) return;
     schreiben("name", sauber);
     document.activeElement?.blur();
-    const neu = post.einwerfen(post.neuesFach(), { id: zufallsId(16), typ: "eroeffnen", name: sauber, personen: Number(new FormData(form).get("anzahl")) });
+    const neu = post.einwerfen(post.neuesFach(), { id: zufallsId(16), typ: "eroeffnen", name: sauber, personen: Number(new FormData(form).get("anzahl")), strafe: strafe.firstChild.checked });
     netzOeffnen({ ...briefkasten.neueEinladung(), ich: 0, name: sauber, fach: neu.fach });
   });
   bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Wie heißt du?"), form] });
@@ -574,14 +594,27 @@ function netzPost(p) {
   if (meine?.typ === "beitreten") { netz.name = netz.ich = stand = null; } // jemand anderes hat den Namen oder den letzten Platz bekommen
   fachSetzen(e.fach);
   if (meine?.typ === "beitreten" && (warte || p.stand.spieler.length > 2)) melden(warte ? "Den Namen hat gerade jemand anderes genommen." : "Die Partie hat schon ohne dich angefangen.");
-  else if (meine && meine.typ !== "starten") melden(`${p.stand.spieler.length > 2 ? "Jemand" : "Das andere Handy"} war schneller. Schau noch mal.`);
+  else if (meine && meine.typ !== "starten" && !(meine.typ === "annehmen" && p.stand.phase === "ende" && !p.stand.offen)) melden(`${p.stand.spieler.length > 2 ? "Jemand" : "Das andere Handy"} war schneller. Schau noch mal.`);
   if (meine?.typ === "wort") entwurfMerken(meine.zugNr, meine.steine, null, meine.zurueck);
   gesendet = null;
   sichern();
   const jetzt = netz.fach.stand;
-  aufheben(vorher, jetzt);
+  revancheMelden(vorher, jetzt, aufheben(vorher, jetzt));
+  if (vorher && jetzt !== vorher && jetzt?.phase === "ende" && vorher.phase !== "ende") ton.klopfen(0.9);
   if (vorher && jetzt !== vorher && jetzt?.phase === "legen" && jetzt.amZug === ich && jetzt.zugNr !== vorher.zugNr) { ton.klopfen(0.9); ticken(30); }
   netzZeigen();
+}
+
+// Jemand anderes hat die Revanche gestartet. Wer die letzte Partie noch nicht nachgelesen hat, erfährt, wo sie jetzt steht.
+// verpasst: Sie ging zu Ende, während hier niemand hinsah.
+function revancheMelden(vorher, jetzt, gehoben) {
+  if (!vorher || jetzt?.phase !== "legen" || ich === null) return;
+  const verpasst = vorher.phase !== "ende" && gehoben, neue = verpasst || (vorher.phase === "ende" && jetzt.verlauf.length < vorher.verlauf.length && wieOftZurueck(jetzt) <= wieOftZurueck(vorher));
+  if (!neue) return;
+  const partie = letztePartie(), schon = gelesen || nachlese;
+  gelesen = false;
+  if (verpasst && partie) melden(`Die letzte Partie ist zu Ende: ${partie.namen.map((n, i) => `${n} ${zahl(partie.punkte[i])}`).join(", ")}. Nachlesen kannst du sie im Menü. Die Revanche läuft schon.`, 12000);
+  else if (partie && !schon) melden("Die Revanche läuft. Die letzte Partie kannst du im Menü nachlesen.", 7000);
 }
 
 let netzStoerung = null;
@@ -638,7 +671,7 @@ function netzZeigen() {
   if (ich === null) {
     const [erste, ...weitere] = da.spieler.map(p => p.name);
     // Ausgestiegen, und die anderen haben schon die Revanche begonnen.
-    if (netz.name) return bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Die anderen spielen weiter"), satz("In dieser Partie bist du nicht mehr dabei.")] });
+    if (netz.name) return bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Die anderen spielen weiter"), satz("In dieser Partie bist du nicht mehr dabei."), ...letztePartie() ? [el("button", { type: "button", "data-tun": "letzteNachlesen" }, "Letzte Partie nachlesen")] : []] });
     // Neues Handy: entweder ist noch ein Platz frei, oder jemand wechselt das Gerät.
     if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", dazu: vielleichtInDerApp(), text: `${erste} lädt dich zu einer Partie ein.${weitere.length ? ` ${aufzaehlen(weitere)} ${weitere.length > 1 ? "sind" : "ist"} schon dabei.` : ""}` });
     return bank.zeigen({ typ: "werBistDu", namen: da.spieler.filter(p => !p.raus).map(p => p.name) });
@@ -704,7 +737,7 @@ function netzNachZug(typ) {
   const vorher = stand;
   stand = null;
   netzUebernehmen();
-  if (typ === "neuePartie") frisch = true;
+  if (typ === "neuePartie") { frisch = true; gelesen = false; }
   if (typ === "zuruecknehmen") frisch = false; // auch nach dem allerersten Wort
   klingen(vorher, stand);
   brett.weit();
@@ -763,6 +796,7 @@ function tun(was) {
     codeFertig() { code.zeigen = null; sichern(); zeigen(); },
     codeZeigen() { code.zeigen = code.letzter; sichern(); zeigen(); },
     einladen: einladungTeilen,
+    letzteNachlesen,
     losgehen() { if (netzEinwerfen({ typ: "starten", wer: ich })) netzZeigen(); },
     ...weg === "reihum" && stand?.offen && dabei(stand).length > 2 ? { anzweifeln: werZweifelt } : {},
     async neuLaden() { await (await import("./fassung.js")).neueFassungHolen(); location.reload(); }
@@ -785,19 +819,29 @@ async function werZweifelt() {
 const spielt = () => stand && ["legen", "nachschlagen"].includes(stand.phase) && !binRaus();
 // Mit Codes erfährt das andere Handy nur dann davon, wenn dieses hier gerade am Zug ist und danach einen Code zeigt.
 const amCode = () => weg !== "code" || (stand.amZug === ich && !codeOffen());
+// Auszählen beendet die Partie für alle und nimmt das Wort davor an. Deshalb geht es überall nur im eigenen Zug.
+const darfAuszaehlen = () => spielt() && stand.phase === "legen" && amCode() && (ich === null || stand.amZug === ich);
 
 async function verlassen() {
   if (!spielt()) return zumStart();
   const andere = dabei(stand).filter(i => i !== ich).map(name);
   const wahl = await verlassenFragen({
-    pause: weg === "netz" ? "Dein Zug wartet auf dich." : undefined,
+    pause: weg === "netz" && stand.phase === "legen" && stand.amZug === ich ? "Dein Zug wartet auf dich." : undefined,
     aufgeben: !amCode() ? null : ich !== null ? aufgebenFolge(andere) : zuZweit() ? "Die andere Person gewinnt." : "Die anderen spielen weiter.",
-    hinweis: amCode() ? "" : "Aufgeben geht, wenn du am Zug bist.",
-    auszaehlen: amCode() && stand.phase === "legen" ? "Übrige Steine werden abgezogen." : null
+    hinweis: !amCode() ? "Aufgeben und auszählen geht, wenn du am Zug bist." : stand.phase === "legen" && !darfAuszaehlen() ? "Auszählen geht, wenn du am Zug bist." : "",
+    auszaehlen: darfAuszaehlen() ? "Übrige Steine werden abgezogen." : null
   });
   if (wahl === "pause") zumStart();
   if (wahl === "aufgeben") aufgebenFragen();
-  if (wahl === "auszaehlen" && spielt() && amCode()) handeln({ typ: "beenden", wer: "ipad" });
+  if (wahl === "auszaehlen") auszaehlenFragen();
+}
+
+async function auszaehlenFragen() {
+  if (!darfAuszaehlen()) return;
+  const { zugNr } = stand, zurueck = wieOftZurueck(stand);
+  if (!await auszaehlenSicher(stand.offen?.woerter.map(w => w.wort))) return;
+  if (!stand || !darfAuszaehlen() || stand.zugNr !== zugNr || wieOftZurueck(stand) !== zurueck) return melden("Zu spät, es ging schon weiter.");
+  handeln({ typ: "beenden", wer: "ipad", person: ich });
 }
 
 // Auf einem gemeinsamen Gerät ist nicht zu sehen, wer da tippt.
@@ -822,15 +866,19 @@ function urteilen(gueltig) {
 const einladungTeilen = () => linkTeilen("Lust auf eine Partie Wortotter? 🦦 Wir legen abwechselnd Wörter, wann immer es gerade passt. Tippe auf den Link und gib deinen Namen ein, dann geht es los. Du brauchst keine App und keine Anmeldung.", briefkasten.netzEinladung(netz));
 
 async function menueZeigen() {
-  const toene = lesen("toene") ?? true;
+  const toene = lesen("toene") ?? true, letzte = stand?.phase === "ende" ? null : letztePartie(); // am Ende liegt der Zettel mit der Ecke da
   const wahl = await fragen("Menü", "", [
     ["hilfe", "So geht’s"],
+    ...letzte ? [["nachlesen", "Letzte Partie nachlesen", "", letzte.namen.map((n, i) => `${n} ${zahl(letzte.punkte[i])}`).join(", ")]] : [],
     ...weg === "code" && code.letzter && !code.zeigen ? [["code", "Letzten Code zeigen"]] : [],
+    ...weg === "code" && stand?.phase === "ende" && !andereStarten() ? [["scannen", "Code scannen"]] : [], // falls das andere Handy doch schon angefangen hat
     ...weg === "netz" ? [["einladen", "Einladung noch einmal schicken"]] : [],
     ["toene", toene ? "Töne ausschalten" : "Töne einschalten"]
   ]);
   if (wahl === "hilfe") hilfeZeigen();
+  if (wahl === "nachlesen") letzteNachlesen();
   if (wahl === "code") tun("codeZeigen");
+  if (wahl === "scannen") codeScannen();
   if (wahl === "einladen") einladungTeilen();
   if (wahl === "toene") { schreiben("toene", !toene); zeigen(); }
 }

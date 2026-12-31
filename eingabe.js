@@ -94,7 +94,7 @@ export function codeZeichnen(s, offen) {
     neu && s.auslosung ? el("p", {}, `${a.name} zieht ${los(0)}, ${b.name} zieht ${los(1)}. ${s.spieler[s.amZug].name} fängt an.`) : null,
     el("div", { klasse: "stapel" },
       el("button", { type: "button", klasse: "haupt", "data-tun": "gescannt" }, faellig ? "Beide haben gescannt" : "Fertig"),
-      faellig && s.offen ? el("button", { type: "button", "data-tun": "anzweifeln" }, "Erst den Zug anzweifeln") : null));
+      faellig && s.offen ? el("button", { type: "button", "data-tun": "anzweifeln" }, "Erst anzweifeln") : null));
   const text = beutelPacken(s);
   if (text === codeText) return;
   codeText = text;

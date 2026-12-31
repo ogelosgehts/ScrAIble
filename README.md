@@ -21,7 +21,7 @@ Die Steine vom Schriftzug darüber liegen lose: Man kann sie schieben, anstupsen
 ## Hinaus und zurück
 
 - **Oben links** geht es auf jeder Seite zurück, meistens steht dort „Start“.
-- **Mitten in einer Partie** fragt die App nach: „Pause“ legt sie auf die Startseite. „Aufgeben“ beendet sie, und die andere Person gewinnt, ganz gleich, wie es nach Punkten steht. Ab drei Personen spielen die anderen weiter. „Jetzt auszählen“ zieht die übrigen Steine ab, und wer vorn liegt, gewinnt. Das geht nur dort, wo das Brett liegt.
+- **Mitten in einer Partie** fragt die App nach: „Pause“ legt sie auf die Startseite. „Aufgeben“ beendet sie, und die andere Person gewinnt, ganz gleich, wie es nach Punkten steht. Ab drei Personen spielen die anderen weiter. „Jetzt auszählen“ fragt noch einmal nach und beendet die Partie dann für alle: Die übrigen Steine werden abgezogen, und wer vorn liegt, gewinnt. Das geht nur dort, wo das Brett liegt, und auf dem eigenen Handy nur, wenn du am Zug bist. Das Wort davor gilt damit, wie beim Passen. Die anderen lesen, wer ausgezählt hat.
 - **Laufende Partien** stehen oben auf der Startseite. Das ✕ nimmt sie weg, nach einer Rückfrage.
 - **App später wieder geöffnet?** Bis zu 45 Minuten geht es dort weiter, wo ihr wart. Danach kommt die Startseite.
 - **Bewegungen überspringen:** Auslosung, Zählen, Aufschreiben und Aufdecken enden sofort, wenn man irgendwohin tippt.
@@ -46,7 +46,7 @@ Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu
 - **Anzweifeln** dürfen alle, die das Wort nicht gelegt haben, bis die nächste Person ihren ersten Stein legt. Gilt es doch, zahlt nur, wer gezweifelt hat.
 - **Abstimmen** übers Internet: Es gilt, was mehr als die Hälfte sagt, zu dritt also zwei, zu viert drei.
 - **Schluss** ist, wenn alle zweimal hintereinander gepasst haben oder jemand mit dem letzten Stein fertig wird. Diese Person bekommt dann die Restpunkte von allen anderen.
-- **Jemand muss weg?** Oben links auf „Start“ und dann auf „Aufgeben“ tippen. Die Steine kommen in den Beutel, die Punkte bleiben auf dem Zettel, und die anderen spielen weiter. Gewinnen kann nur, wer bis zum Ende dabei ist. Bei der Revanche fehlt diese Person dann. Am iPad kann sie nach der Partie über „Zur Lobby“ wieder einsteigen.
+- **Jemand muss weg?** Oben links auf „Start“ und dann auf „Aufgeben“ tippen. Die Steine kommen in den Beutel, die Punkte bleiben auf dem Zettel, und die anderen spielen weiter. Bis zum nächsten Zug lesen sie, wer aufgegeben hat. Gewinnen kann nur, wer bis zum Ende dabei ist. Bei der Revanche fehlt diese Person dann. Am iPad kann sie nach der Partie über „Zur Lobby“ wieder einsteigen.
 
 ## iPad und zwei bis vier Handys
 
@@ -71,7 +71,7 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 
 **Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt.
 
-**Anzweifeln:** Ein gelegtes Wort zählt sofort. [Zurücknehmen](#verlegt-gepasst-nicht-gegolten) kann es nur, wer es gelegt hat. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
+**Anzweifeln:** Ein gelegtes Wort zählt sofort. [Zurücknehmen](#verlegt-gepasst-nicht-gegolten) kann es nur, wer es gelegt hat. Wer es nicht glaubt, tippt auf dem eigenen Handy „Anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
 
 **Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine verrutschen beim Kippen“ aus und wieder ein.
 
@@ -104,7 +104,7 @@ Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie,
 - **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
 - Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
 - Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
-- Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Wer dran ist und schon Steine liegen hat, findet sie danach wieder vor.
+- Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Ob falsches Zweifeln 5 Punkte kostet, legt fest, wer einlädt. Vor dem Anzweifeln steht es noch einmal da. Wer dran ist und schon Steine liegen hat, findet sie danach wieder vor.
 - Es gibt keine Mitteilungen. Ob du dran bist, siehst du beim Öffnen.
 - Partien ohne Zug verschwinden nach 30 Tagen vom Server.
 
@@ -112,7 +112,7 @@ Dieser Weg erscheint erst, wenn der [Briefkasten eingerichtet](#briefkasten-einr
 
 ## Zwei Handys ohne Internet
 
-Nur zu zweit. Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das andere Handy scannt ihn. Eine Person startet mit „Zwei Handys ohne Netz“, die andere tippt auf „Einladung annehmen“. Alte Codes und Codes aus einer anderen Partie weist die App zurück. Ist der Code schon weg, steht er im Menü unter „Letzten Code zeigen“.
+Nur zu zweit. Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-Code, und das andere Handy scannt ihn. Eine Person startet mit „Zwei Handys ohne Netz“, die andere tippt auf „Einladung annehmen“. Alte Codes und Codes aus einer anderen Partie weist die App zurück. Ist der Code schon weg, steht er im Menü unter „Letzten Code zeigen“. Die Revanche startet, wer den letzten Code gescannt hat.
 
 ## Nachlese
 
@@ -123,9 +123,9 @@ Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahint
 - **Nur Wörter, die man kennt:** Der Otter schlägt nichts vor, was kaum jemand kennt. Was ihr abgelehnt habt, schlägt er auch nicht vor.
 - **Merkzettel:** Bei ungewohnten Zweiern steht „Was heißt SÄ?“ neben der Zugnummer. Am Ende kleben ein paar Zettel zum Mitnehmen.
 - **Der Otterbot** benotet niemanden. Er nimmt immer den Satz, der am längsten nicht dran war, auch über mehrere Abende.
-- **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt. Am Handy fragt sie nur, wer es anzweifeln darf. Sagt eine Person ja, gilt es für alle.
+- **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt. Am Handy fragt sie nur, wer es anzweifeln darf. Sagt eine Person ja, gilt es für alle, und wer die Frage noch offen hatte, liest das. Wer das Wort gelegt hat, sieht auf dem Zettel, auf wen es noch wartet. Danach knickt die Ecke um, und es klopft.
 - **Mit dem iPad:** Nach dem Ende schickt es die Partie an alle Handys. Ab da braucht ihr es nicht mehr. Vorher kennt jedes Handy nur die eigenen Steine. Startet jemand die Revanche, während ihr noch blättert, steht das oben, und ihr könnt trotzdem zu Ende lesen. Hat das iPad kein Internet, gibt es die Nachlese nur dort.
-- **Später:** Die letzte Partie bleibt auf dem Gerät. Ihr findet sie auf der Startseite am Handy und im Menü auf dem iPad, bis die nächste zu Ende ist.
+- **Später:** Die letzte Partie bleibt auf dem Gerät. Ihr findet sie auf der Startseite am Handy und im Menü der nächsten Partie, bis die zu Ende ist. Übers Internet gilt das auch, wenn jemand die Revanche startet, bevor du das Ende gesehen hast.
 
 Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassung angefangen haben, haben keine Nachlese.
 

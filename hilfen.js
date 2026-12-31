@@ -150,6 +150,8 @@ export const verlassenFragen = ({ aufgeben = null, auszaehlen = null, pause = "D
   ...auszaehlen ? [["auszaehlen", "Jetzt auszählen", "", auszaehlen]] : []
 ]);
 export const aufgebenSicher = async folge => await fragen("Wirklich aufgeben?", folge, [["ja", "Ja, aufgeben", "haupt"], ["nein", "Weiterspielen"]]) === "ja";
+// woerter: was noch angezweifelt werden könnte. Damit gilt es, wie beim Passen.
+export const auszaehlenSicher = async (woerter = []) => await fragen("Wirklich auszählen?", `${woerter.length ? `${aufzaehlen(woerter)} ${woerter.length > 1 ? "gelten" : "gilt"} damit. ` : ""}Die Partie ist dann für alle zu Ende, und übrige Steine werden abgezogen.`, [["ja", "Ja, auszählen", "haupt"], ["nein", "Weiterspielen"]]) === "ja";
 // "Jonas gewinnt." oder ab drei Personen "Ada und Jonas spielen weiter."
 export const aufgebenFolge = andere => andere.length > 1 ? `${aufzaehlen(andere)} spielen weiter.` : `${andere[0]} gewinnt.`;
 

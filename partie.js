@@ -47,6 +47,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     erwartet: null,       // übers Internet: Sind so viele da, geht es von allein los
     offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
+    ausgezaehlt: null,    // wer die Partie mit „Jetzt auszählen“ beendet hat, siehe ausgezaehlt()
     verlauf: []           // jeder Zug, für den Punktezettel und die Nachlese, siehe verlauf.js
   };
 }
@@ -79,6 +80,16 @@ export function naechste(s, person) {
 
 // So oft hintereinander gepasst ist Schluss: alle zweimal
 export const passenBisEnde = s => 2 * dabei(s).length;
+
+// Endete die Partie mit „Jetzt auszählen“? Liefert { wer } oder null. wer: null, wenn der Stand es nicht sagt, etwa aus einer älteren Fassung
+export function ausgezaehlt(s) {
+  const fertig = !s.beutel.length && dabei(s).some(i => !s.spieler[i].steine.length);
+  return s.phase !== "ende" || fertig || s.passenInFolge >= passenBisEnde(s) || s.spieler.some(p => p.aufgegeben) ? null : { wer: s.ausgezaehlt ?? null };
+}
+
+// Wer seit dem letzten Zug aufgegeben hat, während die anderen weiterspielen, als Liste von Plätzen
+export const geradeAusgestiegen = s => s.verlauf.slice(s.verlauf.findLastIndex(z => ["gelegt", "getauscht", "gepasst"].includes(z.art)) + 1)
+  .filter(z => z.art === "ausgestiegen").map(z => z.wer);
 
 // Alle außer der Person, die es gelegt hat, dürfen das offene Wort anzweifeln.
 export const darfZweifeln = (s, wer) => Boolean(s.offen) && s.offen.wer !== wer && Boolean(s.spieler[wer]) && !s.spieler[wer].raus;
@@ -252,7 +263,7 @@ function starten(s, zufall) {
   s.beutel = alleSteine();
   s.brett = {};
   s.entwurf = [];
-  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.zweifler = s.stimmen = s.abrechnung = s.zurueck = null;
+  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.zweifler = s.stimmen = s.abrechnung = s.zurueck = s.ausgezaehlt = null;
   s.passenInFolge = 0;
   s.verlauf = [];
 
@@ -524,9 +535,10 @@ const AKTIONEN = {
       if (s.passenInFolge >= passenBisEnde(s)) beenden(s); else weitergeben(s);
     }
   },
+  // Gleich auszählen, ohne zu Ende zu spielen. person: wer das wollte, falls das Gerät es weiß
   beenden: {
     phasen: ["legen"], wer: "ipad",
-    tun(s) { s.offen = null; beenden(s); }
+    tun(s, { person = null }) { s.offen = null; beenden(s); s.ausgezaehlt = person; }
   },
   // Das letzte Wort gilt. Bis dahin bleibt die Nachlese zu, sonst verrät sie, ob es gilt.
   annehmen: {
@@ -674,6 +686,7 @@ export function fuerSmartphone(stand, ich, verbunden = stand.spieler.map(() => t
     zweifler: zweiflerVon(stand),
     zuruecknehmbar: darfZuruecknehmen(stand, ich),
     zurueckNr: wieOftZurueck(stand),
+    ausgestiegen: geradeAusgestiegen(stand),
     zurueckgenommen: weg && weg.wer !== ich ? { wer: weg.wer, woerter: weg.woerter } : null, // nur für die anderen
     vorigesUrteil: vorigesUrteil(stand, ich),
     tauschenErlaubt: stand.beutel.length >= BAENKCHEN,

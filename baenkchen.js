@@ -185,6 +185,7 @@ function fertigAnnehmen(partie) {
   if (!mit) return;
   partieMerken(partie);
   if (stand?.phase !== "ende") return; // die Revanche läuft schon, dann steht sie auf der Startseite
+  if (wortfrage) { wortfrage.abort(); ecke.schonGeklaert(stand.letzterZug?.woerter ?? []); }
   fertig = mit;
   zeichnen();
   if (nachleseWill) nachlesen();
@@ -194,7 +195,6 @@ async function nachlesen() {
   if (nachlese || wortfrage || stand?.phase !== "ende") return;
   if (!fertig) {
     if (!verbunden) return melden("Dafür braucht das Handy kurz das iPad.");
-    if (stand.raus && stand.offenVon !== null) return melden("Erst schauen die anderen noch auf das letzte Wort.");
     // Noch steht das letzte Wort zur Debatte. Wer es anzweifeln dürfte, nimmt es hier an.
     const { sitz, zugNr, letzterZug: z } = stand;
     wortfrage = new AbortController();
@@ -221,7 +221,8 @@ function papierZeichnen() {
   if (antrieb) return;
   const { leute } = stand, da = stand.phase === "ende" && (stand.nachzulesen || Boolean(fertig));
   $("#steine").hidden = da;
-  ecke.papierZeigen($("#spiel-papier"), da ? { namen: leute.map(p => p.name), punkte: leute.map(p => p.punkte), raus: leute.map(p => p.raus), aufgegeben: leute.findIndex(p => p.aufgegeben) } : null, nachlesen);
+  ecke.papierZeigen($("#spiel-papier"), da ? { namen: leute.map(p => p.name), punkte: leute.map(p => p.punkte), raus: leute.map(p => p.raus), aufgegeben: leute.findIndex(p => p.aufgegeben) } : null, nachlesen,
+    fertig || stand.allein || stand.offenVon === null ? null : ecke.nochZu({ offen: { wer: stand.offenVon }, spieler: leute }, stand.sitz));
 }
 
 // Merkt sich, was schon einmal geklappt hat. Danach verschwindet die Erklärung dazu.
@@ -321,9 +322,16 @@ export function aufgegebenSatz(leute, ich = null) {
 // Wer gewonnen hat, in wenigen Worten. leute: [{ name, punkte, raus, aufgegeben }], ich: die Person an diesem Gerät, sonst null
 export function siegText(leute, { ich = null } = {}) {
   const vorn = sieger(leute), zuZweit = leute.length === 2;
-  if (vorn.length > 1) return zuZweit || vorn.length === leute.length ? "Unentschieden" : `Gleichstand: ${aufzaehlen(vorn.map(i => leute[i].name))}`;
+  if (vorn.length > 1) return zuZweit || vorn.length === leute.length ? "Unentschieden" : `Unentschieden: ${aufzaehlen(vorn.map(i => leute[i].name))}`;
   return vorn[0] === ich ? "Gewonnen" : zuZweit && ich !== null ? "Gut gespielt" : `${leute[vorn[0]].name} gewinnt`;
 }
+
+// Der Otter dazu: Wer gewonnen hat, sieht ihn jubeln, wer nicht, klatschen, und teilen sich mehrere den Sieg, halten sie sich an der Pfote.
+export function siegOtter(leute, ich = null) {
+  const vorn = sieger(leute), gewonnen = ich === null || vorn.includes(ich);
+  return otterBild(!gewonnen ? "klatscht" : vorn.length > 1 ? "paar" : "jubelt", "feiert");
+}
+export const aufgegebenSaetze = namen => namen.map(n => `${n} hat aufgegeben.`).join(" ");
 
 // „CIS gilt nicht, die Steine sind zurück im Beutel.“ urteil: siehe vorigesUrteil() in partie.js
 export function urteilSatz(urteil) {
@@ -379,6 +387,7 @@ function spielZeichnen(lange) {
   } else if (legen) {
     if (s.allein) titel(s.zugNr === 1 ? `${s.name} fängt an` : `${s.name} ist dran`);
     else titel(s.zugNr === 1 ? "Du fängst an" : "Du bist dran");
+    if (s.ausgestiegen?.length) satz(aufgegebenSaetze(s.ausgestiegen.map(wieHeisst)));
     if (s.vorigesUrteil && !s.vorigesUrteil.gilt) satz(urteilSatz(s.vorigesUrteil));
     letzterZug();
     if (s.marke) { if (!geuebt.reihe) satz("Tippe deine Steine der Reihe nach an. Noch mal aufs Feld tippen dreht den Pfeil.", "hinweis"); }
@@ -388,6 +397,7 @@ function spielZeichnen(lange) {
     haupt = liegt && !s.entwurf.gueltig ? el("p", { klasse: "grund" }, s.entwurf.grund) : knopf("zugLegen", "Legen", { klasse: "haupt", aus: !liegt });
   } else if (s.phase === "legen") {
     titel(s.zugNr === 1 ? `${dran} fängt an` : `${dran} ist dran`);
+    if (s.ausgestiegen?.length) satz(aufgegebenSaetze(s.ausgestiegen.map(wieHeisst)));
     if (s.zurueckgenommen) satz(zurueckSatz(wieHeisst(s.zurueckgenommen.wer), s.zurueckgenommen.woerter));
     else if (z?.ich && z.art === "abgelehnt") { abgelehnt(); }
     else if (z?.ich && z.geprueft) satz(gilt());
@@ -405,10 +415,9 @@ function spielZeichnen(lange) {
     satz(`${s.allein ? "Entscheide" : "Entscheidet"} dann auf dem iPad. Bei „${woerter.length === 1 ? "Gilt nicht" : "Eins gilt nicht"}“ wird der Zug zurückgenommen.`);
     if (duZweifelst) haupt = knopf("zweifelZurueckziehen", "Doch nicht anzweifeln");
   } else if (s.phase === "ende") {
-    const vorn = sieger(s.leute), geteilt = vorn.length > 1, gewonnen = vorn.includes(s.sitz);
-    lage.push(otterBild(geteilt && gewonnen ? "paar" : s.allein || gewonnen ? "jubelt" : "klatscht", "feiert"));
+    lage.push(siegOtter(s.leute, s.allein ? null : s.sitz));
     titel(siegText(s.leute, { ich: s.allein ? null : s.sitz }));
-    if (s.anzweifelbar) { letzterZug(); haupt = knopf("anzweifeln", "Zug anzweifeln"); } // unten ist er auch auf kleinen Handys zu sehen
+    if (s.anzweifelbar) { letzterZug(); haupt = knopf("anzweifeln", "Anzweifeln"); } // unten ist er auch auf kleinen Handys zu sehen
     else satz(aufgegebenSatz(s.leute, s.allein ? null : s.sitz) ?? (s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad."));
     neben = [uebenKnopf(), zurueck].filter(Boolean);
   }
@@ -432,7 +441,7 @@ function spielZeichnen(lange) {
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
     if (s.phase === "ende") return;
-    const zweifeln = knopf("anzweifeln", "Zug anzweifeln");
+    const zweifeln = knopf("anzweifeln", "Anzweifeln");
     lage.push(zurueck ? el("div", { klasse: "nebeneinander" }, zweifeln, zurueck) : zweifeln); // allein: Unten stehen schon die Knöpfe der anderen Seite
   }
 
