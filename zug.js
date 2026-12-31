@@ -49,7 +49,7 @@ const lageText = m => m.th === "endspiel"
 const antippbar = (woerter, tun) => woerter.flatMap((w, i) => [...(i ? [i === woerter.length - 1 ? " und " : ", "] : []), wortImText(w, tun)]);
 
 // geloest(nr): der Zug war gut. aufgeloest(nr): Die Lösung war zu sehen. weiter(): nächste Aufgabe.
-// teilen(punkte): den eigenen Zug verschicken, dazu den ersten Versuch. vorEinerWoche(): nur beim Zug des Tages
+// teilen(zug): den eigenen Zug verschicken, siehe bildTeilen(). punkte: erster Versuch und dieser, oder nur dieser. vorEinerWoche(): nur beim Zug des Tages
 export function zug(z, m, mehr) {
   const { geloest, aufgeloest, weiter, teilen, vorEinerWoche } = mehr;
   const nochDa = z.beginnen(), belegt = brettVon(m.brett), brett = brettBauen(m.brett, feldTippen);
@@ -395,7 +395,7 @@ export function zug(z, m, mehr) {
     }));
     z.zeigen({ unten: [warum, vergleich, el("div", { klasse: "u-knoepfe" },
       vorEinerWoche ? knopf("Rätsel von vor einer Woche", vorEinerWoche) : knopf("Noch einmal", () => zug(z, m, mehr)),
-      ...(du ? [knopf("Teilen", () => teilen(du === versuche[0] ? [du.punkte] : [versuche[0].punkte, du.punkte]))] : []),
+      ...(du ? [knopf("Teilen", () => teilen({ ...du, art: u.art, punkte: du === versuche[0] ? [du.punkte] : [versuche[0].punkte, du.punkte], versuch: versuche.indexOf(du) + 1, tipps }))] : []),
       knopf("Neues Rätsel", weiter, { klasse: "haupt" }))] });
     waehlen(reihen.findIndex(([, gelegt]) => gelegt === loesung)); // Danach fragt der Satz darunter.
   }

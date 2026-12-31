@@ -169,6 +169,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`, `#ueben-teuer`), Tafeln, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `teuer.js`, `uebteile.js` | Oberfläche für einen Turnierzug, für die fünf Übungen mit Zweiern und die vier mit teuren Steinen, gemeinsame Teile |
+| `teilbild.js` | Das Bild zum Teilen nach einem Rätsel: Plakat im Format 4 zu 5, jedes Mal mit einem anderen Otter. Verrät den Zug nur, wenn man es will |
 | `aufgabe.js`, `kurzaufgaben.js`, `uebstand.js` | Zug bewerten, Rückmeldung und Denkanstöße, kurze Aufgaben würfeln, Fortschritt als Text, Zug des Tages. Reine Funktionen |
 | `zuggenerator.js` | Findet zu einer Stellung alle erlaubten Züge. Reine Funktionen |
 | `woerterbuch.js`, `woerterbuch-helfer.js` | Lädt das Wörterbuch erst bei Bedarf und rechnet nebenan in einem Worker |

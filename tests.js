@@ -14,7 +14,7 @@ import { ZWEIER, UNGEWOHNT, GRUPPEN, TAFEL, FALSCHE, gilt } from "./daten/zweier
 import { DREIER, TEUER, GELAEUFIG, TAFEL_TEUER, FALSCHE_DREIER, gilt as giltKurz, wert, sinn, auskunft as auskunftKurz } from "./daten/dreier.js";
 import { THEMEN, brettVon, entwurfVon, pruefen, rest, schluessel, urteil, rueckmeldung, warumFrage, endstand, platzUnter, woerterDurch } from "./aufgabe.js";
 import { WOERTER, MUSTER, mauerAufgabe, luecke, stapel, stapelMitFalschen, wegAufgabe, wegMit, mehrAufgabe, passt, zweierIn } from "./kurzaufgaben.js";
-import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText } from "./uebstand.js";
+import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText, bildText } from "./uebstand.js";
 import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as post from "./post.js";
@@ -2234,6 +2234,15 @@ test("Zug des Tages", "der geteilte Text", () => {
   gleich(teilText(34, tag, [36, 92]), "Rätsel 34 vom 24. November: erst 36, dann 92 Punkte");
   gleich(teilText(34, tag, [92]), "Rätsel 34 vom 24. November: 92 Punkte");
   gleich(teilText(12, null, [1]), "Rätsel 12: 1 Punkt");
+});
+
+test("Zug des Tages", "was auf dem Bild zum Teilen steht", () => {
+  const m = { nr: 34, th: "mauer", zuege: 312 }, zug = { punkte: [36, 57], art: "genau", gut: true, platz: 1, versuch: 1, tipps: 0 };
+  gleich(bildText(m, new Date(2026, 11, 31), zug), { oben: "Rätsel des Tages, 31. Dezember", kopf: "Auf Anhieb!", zahl: "57", einheit: "Punkte", satz: "Der beste von 312 Zügen, ohne Tipp" });
+  gleich(bildText(m, null, { ...zug, versuch: 3, tipps: 1 }).kopf, "Im 3. Anlauf!");
+  gleich(bildText(m, null, { ...zug, tipps: 2 }).satz, "Der beste von 312 Zügen, mit 2 Tipps");
+  gleich(bildText(m, null, { ...zug, art: "mehr", gut: false, platz: 4, punkte: [1] }), { oben: "Rätsel 34", kopf: "Knapp daneben!", zahl: "1", einheit: "Punkt", satz: "Platz 4 von 312 Zügen" });
+  gleich(bildText({ ...m, th: "endspiel" }, null, { ...zug, art: "verliert", gut: false, platz: 1 }).kopf, "Da ging noch was!");
 });
 
 // ---------- Offline-Start ----------

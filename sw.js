@@ -9,7 +9,7 @@
 
 /* Liste */
 const DATEIEN = {
-  "app.js": "48b1999677a24963",
+  "app.js": "df26c6cecb152d5f",
   "aufgabe.js": "de3a5df0726e3cfc",
   "baenkchen.js": "ce575666f5bb34f0",
   "beutel.js": "526b0a259aab4c93",
@@ -67,7 +67,7 @@ const DATEIEN = {
   "ecke.js": "ca264828427d1987",
   "eingabe.js": "6974119e14390f00",
   "fassung.js": "c7d819b72e5fe35d",
-  "hand.css": "5cdfade6afe36f7b",
+  "hand.css": "92e522d02e06c5a4",
   "handpartie.js": "82aeb51c1d5f86a6",
   "hilfen.js": "28cabfd4c6477168",
   "icons/apple-touch-icon.png": "806bd31e668c6af3",
@@ -90,7 +90,7 @@ const DATEIEN = {
   "lib/peerjs-1.5.5.min.js": "7604d8c31bec4f13",
   "lib/qrcode-generator-2.0.4.js": "79ec86f82856005b",
   "manifest.webmanifest": "637860922a38d821",
-  "nachlese.css": "27baa54737ec3f24",
+  "nachlese.css": "dbaf29edd89a28a3",
   "nachlese.js": "dcd10a9ea3424dd8",
   "nachlesekurve.js": "eba01e231a221a85",
   "nachleseschluss.js": "d83ef8b440c6cb4f",
@@ -111,14 +111,15 @@ const DATEIEN = {
   "schieben.js": "b75f3bc4b9397785",
   "spielhilfe.js": "bc6d331e041f32f9",
   "start.js": "d345e1ef661454db",
-  "stil.css": "19d14b62c557d20c",
+  "stil.css": "36cc53e6685c5590",
+  "teilbild.js": "891ec94cd9e78942",
   "teuer.js": "20fec93ebcae745b",
   "tischphysik.js": "c57574f04fc1dadc",
   "ton.js": "c92a5fbe7e75c50c",
-  "ueben.css": "ca5a2e3b1ffda7ba",
-  "ueben.js": "d1e643beb0c4ea31",
+  "ueben.css": "aff734c573f96083",
+  "ueben.js": "2bc3dd55b7251b4f",
   "ueber.js": "b1c01d3cb1636516",
-  "uebstand.js": "7cc994ca458017f0",
+  "uebstand.js": "78444a4d61d5d7ee",
   "uebteile.js": "6702830f8ea337ab",
   "verbindung.js": "c475d967de5a9a88",
   "verlauf.js": "8a24a9c818cc6284",
@@ -127,7 +128,7 @@ const DATEIEN = {
   "woerterbuch.js": "786830a6a8dd64dd",
   "wortschatz.js": "3733e81c6fca4499",
   "zettel.js": "fcf3002651aa2237",
-  "zug.js": "fe1e9443df743139",
+  "zug.js": "288b9d9b3a27aa7e",
   "zuggenerator.js": "2531defb543007c6"
 };
 /* Ende der Liste */
