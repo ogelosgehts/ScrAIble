@@ -901,7 +901,7 @@ async function neuFragen() {
 async function linkTeilen() {
   const url = einladung({ raum: stand.raum, vermittler });
   try {
-    if (navigator.share) await navigator.share({ url });
+    if (navigator.share) await navigator.share({ title: "Wortotter", text: "Spiel mit uns Wortotter. In der App geht der Link über „Einladung annehmen“.", url });
     else { await navigator.clipboard.writeText(url); melden("Link kopiert"); }
   } catch (e) { if (e.name !== "AbortError") melden("Teilen hat nicht geklappt"); }
 }

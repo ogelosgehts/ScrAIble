@@ -1,5 +1,7 @@
 # Wortotter
 
+**[wortotter.de](https://wortotter.de)**
+
 Wortlegespiel: allein Rätsel lösen oder zu zweit, zu dritt und zu viert spielen. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
 
 ## Welcher Weg wann?
@@ -199,14 +201,18 @@ Tests: `tests.html` im Browser öffnen oder `node tests.js`. Einzelne Gruppen: `
 
 ## Veröffentlichen
 
-GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
+GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Die eigene Domain steht dort unter „Custom domain“ und in der Datei `CNAME`, die GitHub selbst anlegt. Beim Anbieter der Domain zeigt der A-Eintrag für `@` auf `185.199.108.153`. Die alte Adresse `ogelosgehts.github.io/ScrAIble` leitet weiter, der Speicher im Browser zieht aber nicht mit um.
+
+Bei einer anderen Domain anpassen: die Adressen im Kopf von `index.html`, `HERKUNFT` beim [Briefkasten](#briefkasten-einrichten). Links, QR-Codes und das Bild zum Teilen richten sich von selbst nach der Adresse, unter der die App läuft.
+
+Das Vorschaubild für geteilte Links ist `icons/vorschau.jpg`. Neu bauen: `node werkzeug/vorschaubild.js` (braucht Playwright).
 
 ## Briefkasten einrichten
 
 Nur für Partien übers Internet, einmalig. Der Briefkasten ist ein kleiner [Cloudflare Worker](https://developers.cloudflare.com/workers/) im eigenen Konto, der kostenlose Tarif reicht weit. Er merkt sich je Partie nur den letzten Stand, und der ist verschlüsselt. Den Schlüssel kennt er nicht, er steht nur im Link hinter dem `#`. Zugangsdaten gehören nicht ins Repo und sind dort auch nirgends nötig.
 
 1. Kostenloses Konto bei [Cloudflare](https://dash.cloudflare.com/sign-up) anlegen.
-2. In `briefkasten/wrangler.jsonc` steht bei `HERKUNFT`, von welcher Adresse die App kommen darf. Bei einer eigenen Kopie anpassen, ohne Pfad.
+2. In `briefkasten/wrangler.jsonc` steht bei `HERKUNFT`, von welchen Adressen die App kommen darf, mit Komma getrennt. Bei einer eigenen Kopie anpassen, ohne Pfad.
 3. Auf einem Rechner mit [Node.js](https://nodejs.org):
    ```
    cd briefkasten

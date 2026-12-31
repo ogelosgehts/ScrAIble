@@ -5,7 +5,7 @@
   "workers_dev": true,
   "vars": {
     // Nur von hier darf die App den Briefkasten benutzen. Mehrere Adressen mit Komma trennen.
-    "HERKUNFT": "https://ogelosgehts.github.io"
+    "HERKUNFT": "https://wortotter.de,https://ogelosgehts.github.io"
   },
   "durable_objects": { "bindings": [{ "name": "FACH", "class_name": "Fach" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Fach"] }]
