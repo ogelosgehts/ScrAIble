@@ -965,10 +965,15 @@ globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.screen ??= { width: 390, height: 844 };
 const { netzEinladungLesen } = await import("./briefkasten.js"), { einpacken, fachName } = await import("./umweg.js"), { mitLink } = await import("./hilfen.js");
 
-const { istKurz } = await import("./zurecht.js");
+const { istKurz, gleicheLage } = await import("./zurecht.js");
 test("Seite", "Nur wenn genau die Statusleiste fehlt, ist die Seite zu kurz", () => {
   gleich([istKurz({ seite: 1101, schirm: 1133, oben: 32 }), istKurz({ seite: 812, schirm: 874, oben: 62 })], [true, true], "zu kurz");
   gleich([istKurz({ seite: 1133, schirm: 1133, oben: 32 }), istKurz({ seite: 700, schirm: 1133, oben: 32 }), istKurz({ seite: 1133, schirm: 1133, oben: 0 })], [false, false, false], "volle Höhe, Tastatur, ohne Rand");
+});
+test("Seite", "Der eigene Ruck gilt nicht als neue Höhe, Tastatur und Drehen schon", () => {
+  const vorher = [844, 390, 844, 844];
+  gleich([gleicheLage(vorher, [846, 390, 844, 844]), gleicheLage(vorher, [846, 390, 846, 846])], [true, true], "zwei Pixel vom Ruck");
+  gleich([gleicheLage(vorher, [844, 390, 844, 508]), gleicheLage(vorher, [390, 844, 390, 390]), gleicheLage(vorher, [782, 390, 782, 782])], [false, false, false], "Tastatur, Drehen, Statusleiste");
 });
 
 test("Übers Internet", "Der Link steht im Text der Einladung und lässt sich mitsamt Text einfügen", () => {
