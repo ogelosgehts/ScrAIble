@@ -28,6 +28,8 @@ const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const SCHUETTELN_AB = 9;    // m/s², das Handy ist in der Hand und immer ein wenig in Bewegung
 const UEBER_DEM_FINGER = 34; // so viele Pixel höher schwebt der Stein über dem Brett, sonst verdeckt ihn der Finger
 const HINWEIS_NACH = 7000;
+const RUECK_MS = 20000;     // so lange lässt sich das eigene Wort zurücknehmen
+const RUECK_LUFT_MS = 1500; // danach bleibt der Platz noch kurz leer: Wer gerade darauf zielt, soll nicht den Knopf daneben treffen
 
 let antrieb = null;         // null: Das iPad hält die Partie
 let netz, raum, stand = null, verbunden = false, ansicht = "verbinden";
@@ -159,7 +161,10 @@ function empfangen(n) {
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
     if (n.phase !== "ende") nachleseAufraeumen();
     toeneStellen();
-    if (!antrieb) dranMelden(vorher);
+    if (!antrieb) {
+      dranMelden(vorher);
+      if (n.zuruecknehmbar && vorher && (vorher.offenVon !== n.offenVon || zugVon(vorher) !== zugVon(n))) rueckfristStarten(zugVon(n)); // eben gelegt
+    }
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
     const spielt = !["lobby", "ende"].includes(n.phase) && !n.raus;
     schreiben("bankpartie", { laeuft: !n.allein && spielt, zeit: Date.now(),
@@ -342,11 +347,32 @@ export const knopf = (tun, text, { klasse = "", aus = false } = {}) =>
   el("button", { type: "button", "data-tun": tun, klasse, disabled: aus || !verbunden || wartet }, text, tastfeld());
 export const luft = () => el("span", {});
 // Steht dort, wo sonst „Tauschen“ und „Passen“ sind, nie unter „Legen“: Ein zweiter Tipp nähme sonst das Wort gleich wieder weg.
-export const rueckgaengig = (woerter = [], mehr = {}) => {
-  const k = knopf("zuruecknehmen", "Rückgängig", { klasse: "doppelt", ...mehr });
-  if (woerter.length) k.setAttribute("aria-label", `Rückgängig: ${aufzaehlen(woerter)} zurücknehmen`);
+// zug: woran sich das Wort wiedererkennen lässt, siehe rueckfristStarten(). Ist die Zeit um, kommt null.
+export function rueckgaengig(zug, woerter = [], mehr = {}) {
+  const rest = rueckfrist?.zug === zug ? rueckRest() : -RUECK_LUFT_MS;
+  if (rest <= -RUECK_LUFT_MS || rest > RUECK_MS) return null;
+  const k = knopf("zuruecknehmen", "Zug rückgängig", { klasse: rest > 0 ? "doppelt" : "doppelt abgelaufen", ...mehr });
+  k.dataset.rest = sekunden(rest);
+  if (woerter.length) k.setAttribute("aria-label", `Zug rückgängig: ${aufzaehlen(woerter)} zurücknehmen`);
+  rueckUhrStellen();
   return k;
-};
+}
+
+// Die Uhr dazu läuft auf dem Gerät, das gelegt hat, und nur ab dem Legen. Nach dem Neuladen geht sie weiter, nicht von vorn.
+let rueckfrist = lesen("rueckfrist"), rueckUhr = null; // { zug, seit }
+export function rueckfristStarten(zug) { schreiben("rueckfrist", rueckfrist = { zug, seit: Date.now() }); }
+const rueckRest = () => rueckfrist.seit + RUECK_MS - Date.now(), sekunden = ms => Math.max(0, Math.ceil(ms / 1000));
+// Jede Sekunde ändert sich nur die Zahl. Neu gezeichnet wird erst, wenn der Knopf geht.
+function rueckUhrStellen() {
+  clearTimeout(rueckUhr);
+  const rest = rueckRest();
+  rueckUhr = setTimeout(() => {
+    if (rueckRest() <= 0) return zeichnen();
+    const knoepfe = document.querySelectorAll("[data-tun=zuruecknehmen]");
+    for (const k of knoepfe) k.dataset.rest = sekunden(rueckRest());
+    if (knoepfe.length) rueckUhrStellen();
+  }, (rest > 0 ? rest - (sekunden(rest) - 1) * 1000 : rest + RUECK_LUFT_MS) + 5);
+}
 // Im eigenen Zug stehen hier immer dieselben drei am selben Platz. Ist der Beutel zu leer, wird „Tauschen“ nur blass.
 export const zugKnoepfe = ({ liegt, zurueckholen, tauschen }) => [zurueckholen ? knopf("zurueckholen", "Zurückholen") : knopf("mischen", "Mischen"),
   knopf("tauschen", "Tauschen", { aus: liegt || !tauschen }), knopf("passen", "Passen", { aus: liegt })];
@@ -406,7 +432,7 @@ function spielZeichnen(lange) {
   const lage = [];
   const titel = text => lage.push(el("h1", {}, text));
   const satz = (text, klasse = "") => lage.push(el("p", { klasse }, text));
-  const zurueck = s.zuruecknehmbar ? rueckgaengig(z?.woerter?.map(w => w.wort)) : null;
+  const zurueck = s.zuruecknehmbar ? rueckgaengig(zugVon(s), z?.woerter?.map(w => w.wort)) : null;
   let neben = [knopf("mischen", "Mischen"), ...zurueck && !legen ? [zurueck] : [luft(), luft()]], haupt = null;
 
   if (!verbunden && !(s.phase === "ende" && fertig)) {

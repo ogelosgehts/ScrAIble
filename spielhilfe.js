@@ -15,7 +15,7 @@ const SELBST = () => ["Zieh einen Stein aufs Brett. Oder wähle ein leeres Feld 
   `Der Pfeil zeigt, in welche Richtung es geht. ${PFEIL_DREHEN} Gelegte Steine holst du genauso einzeln zurück.`,
   mitMaus ? "Mit der Tastatur: Feld anklicken und das Wort schreiben. Die Eingabetaste legt es, die Rücktaste nimmt den letzten Stein zurück." : null];
 
-const RUECKGAENGIG = "Verlegt? „Rückgängig“ nimmt dein Wort wieder vom Brett, solange noch niemand anderes etwas getan hat.";
+const RUECKGAENGIG = "Verlegt? „Zug rückgängig“ nimmt dein Wort wieder vom Brett. Das geht 20 Sekunden lang, solange noch niemand anderes etwas getan hat.";
 const VERLEGT = {
   code: "Ein gelegtes Wort lässt sich nicht zurücknehmen, das andere Handy könnte den Code schon haben. Deshalb fragt die App vor dem Legen.",
   offline: "Verlegt? Auf dem Handy lässt sich „gelegt“ rückgängig machen, das Wort auf dem iPad bleibt."

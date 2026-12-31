@@ -142,7 +142,10 @@
 .hand #spiel-neben:empty + #spiel-haupt { grid-column: 1 / -1; }
 .hand #spiel-neben:has(+ #spiel-haupt:empty) { grid-column: 1 / -1; padding-right: 8px; }
 .hand #spiel-haupt:empty { display: none; }
-@media (orientation: portrait) { .hand #bank-spiel:has(#spiel-neben > button:only-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+@media (orientation: portrait) {
+  .hand #bank-spiel:has(#spiel-neben > button:only-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .hand #bank-spiel:has(#spiel-neben > .doppelt:only-child) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } /* „Zug rückgängig“ mit seiner Zahl */
+}
 .hand button.gewaehlt { background: var(--feld); color: var(--stein-text); }
 
 .k-code { width: min(100%, 420px, 62dvh); aspect-ratio: 1; flex: none; border-radius: 12px; overflow: hidden; background: #fff; }

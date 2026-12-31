@@ -972,6 +972,9 @@ button:disabled .tastfeld { pointer-events: none; }
 #spiel-neben:has(> :nth-child(2):last-child:not(.doppelt)) { grid-template-columns: 1fr 1fr; }
 #spiel-neben > .doppelt:not(:only-child) { grid-column: span 2; }
 #spiel-neben button { padding: 8px 2px; font-size: 16px; }
+/* „Zug rückgängig“ zählt seine Sekunden herunter. Die Zahl steht nicht im Text, sonst wäre es jede Sekunde ein neuer Knopf. */
+[data-rest]::after { content: attr(data-rest); display: inline-block; min-width: 2ch; margin-left: .35em; font-variant-numeric: tabular-nums; opacity: .7; }
+.abgelaufen { visibility: hidden; }
 #spiel-haupt { display: grid; min-height: 58px; margin-top: 12px; padding: 0 8px; }
 #spiel-haupt button { font-size: 20px; }
 /* Der Grund kommt mit Verzögerung, sonst meckert er mitten im Bauen. */

@@ -9,7 +9,7 @@ import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saube
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
 import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
-import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze } from "./baenkchen.js";
+import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import { zugAbschicken, zugAnnehmen } from "./packen.js";
 import { qrBild } from "./qrbild.js";
@@ -200,6 +200,7 @@ function nachZug(vorher, aktion) {
   brett.weit();
   const gewechselt = stand.zugNr !== vorher.zugNr, neu = aktion.typ === "neuePartie";
   if (neu) frisch = true;
+  if (aktion.typ === "zugLegen") rueckfristStarten(meinZug());
   if (aktion.typ === "zuruecknehmen") return; // reihum: Das Handy hat noch dieselbe Person in der Hand
   if (weg === "reihum" && stand.phase === "legen" && (gewechselt || neu || vorher.phase === "nachschlagen")) { zu = true; gerade = gewechselt && !neu; weitergereicht = gerade; }
   if (weg === "code") {
@@ -220,9 +221,10 @@ async function legen() {
   handeln({ typ: "zugLegen", wer: wer() });
 }
 
-// Das eigene Wort noch einmal vom Brett nehmen. Reihum geht das, solange die nächste Person noch nicht aufgedeckt hat.
+// Das eigene Wort noch einmal vom Brett nehmen, solange die Uhr am Knopf läuft. Reihum geht das nur, bis die nächste Person aufdeckt.
 const meinWort = () => stand.offen && (ich === null || stand.offen.wer === ich) && darfZuruecknehmen(ich === null ? stand : ohneEntwurf(stand, ich), stand.offen.wer);
-const rueckKnopf = () => meinWort() ? rueckgaengig(stand.offen.woerter.map(w => w.wort), { aus: weg === "netz" && Boolean(netz.fach.offen) && !post.streichbar(netz.fach) }) : null;
+const meinZug = () => `${stand.zugNr}.${wieOftZurueck(stand)} ${wortKennung(stand)}`;
+const rueckKnopf = () => meinWort() ? rueckgaengig(meinZug(), stand.offen.woerter.map(w => w.wort), { aus: weg === "netz" && Boolean(netz.fach.offen) && !post.streichbar(netz.fach) }) : null;
 function zuruecknehmen() {
   if (!meinWort()) return;
   if (weg === "netz" && post.streichbar(netz.fach)) { // das Wort hat dieses Handy noch gar nicht verlassen
@@ -310,8 +312,11 @@ function zeigen() {
 }
 
 // Einmal je Gerät, und nur solange noch niemand selbst darauf gekommen ist
+let erklaerenSpaeter = null;
 function wartenErklaeren() {
-  if (GROSS.matches || !probiert() || stand.zugNr < 2 || lesen("warteninfo")) return;
+  clearTimeout(erklaerenSpaeter);
+  if (GROSS.matches || !stand || !probiert() || stand.zugNr < 2 || lesen("warteninfo")) return;
+  if ($("[data-tun=zuruecknehmen]")) { erklaerenSpaeter = setTimeout(wartenErklaeren, 1000); return; } // die Meldung läge genau auf „Zug rückgängig“
   schreiben("warteninfo", true);
   if (!liegtWas()) melden("Beim Warten kannst du schon Steine aufs Brett legen. Das siehst nur du.", 5000);
 }
@@ -875,6 +880,7 @@ function netzNachZug(typ) {
   netzUebernehmen();
   sichern(); // eben lag der Entwurf noch da
   if (typ === "neuePartie") { frisch = true; gelesen = false; }
+  if (typ === "zugLegen") rueckfristStarten(meinZug());
   if (typ === "zuruecknehmen") frisch = false; // auch nach dem allerersten Wort
   klingen(vorher, stand);
   brett.weit();
