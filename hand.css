@@ -90,7 +90,7 @@
 
 /* Der ganze Punktezettel, siehe punkteblatt.js. Schrift und Zeilen kommen vom großen auf dem iPad, siehe stil.css. */
 .punkteblatt {
-  width: min(94vw, 460px); max-height: 88dvh; padding: 0; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 2px; rotate: .4deg; color: var(--graphit); font-family: var(--hand);
+  width: min(94vw, 460px); max-height: min(88dvh, 100dvh - var(--kopf) - max(12px, var(--unten))); padding: 0; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 2px; rotate: .4deg; color: var(--graphit); font-family: var(--hand);
   background: url(bilder/papier.webp), linear-gradient(rgb(84 120 150 / .2) 1px, transparent 1px) 0 8px / 17px 17px, linear-gradient(90deg, rgb(84 120 150 / .2) 1px, transparent 1px) 8px 0 / 17px 17px, var(--papier);
   box-shadow: 0 1px 0 #CFC6AE, 0 2px 0 #E9E1CC, 0 3px 0 #C5BBA1, 0 12px 30px rgb(0 0 0 / .6);
 }

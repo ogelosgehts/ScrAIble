@@ -2,7 +2,7 @@
 
 #ueben { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: auto; }
 #ueben::before { content: ""; flex: none; height: env(safe-area-inset-top); background: var(--tisch); }
-#ueben > .leiste { padding-top: 6px; } /* die Höhe der Statusleiste steckt schon in dem Streifen darüber */
+#ueben > .leiste { padding-top: calc(6px + var(--schleier)); } /* die Höhe der Statusleiste steckt schon in dem Streifen darüber */
 #ueben > .blatt { flex: 1 0 auto; width: 100%; min-height: 0; gap: 28px; padding-top: 24px; }
 /* Hell heißt auch hier: Du bist dran. */
 #ueben.u-hell {

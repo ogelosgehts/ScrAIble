@@ -7,7 +7,7 @@
   --karo: 22px; --k: 22px; --ox: 0px; --oy: 0px;
   position: fixed; inset: 0; z-index: 8; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); perspective: 1800px; overflow: hidden; outline: none;
   background: var(--tisch) var(--eiche);
-  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, var(--unten)) max(10px, env(safe-area-inset-left));
+  padding: max(10px, var(--kopf)) max(10px, env(safe-area-inset-right)) max(10px, var(--unten)) max(10px, env(safe-area-inset-left));
 }
 .n-band { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 8px 8px; font-size: 18px; font-weight: 600; }
 #nachlese .n-band .n-knopf { flex: none; min-height: 44px; background: var(--papier); color: var(--graphit); }
