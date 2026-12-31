@@ -11,6 +11,25 @@
 .hand #spiel-lage .hinweis { margin: 0; font-size: 15px; }
 .hand #spiel-lage .vorschau { margin-top: 4px; font-size: 20px; font-weight: 700; }
 .hand #spiel-lage .grund { margin-top: 4px; font-size: 17px; }
+/* Letzter Zug und eigener Entwurf stehen zusammen da. Damit das Brett dabei bleibt, wo es ist, rückt alles etwas enger. */
+.hand #spiel-lage p > small { font-size: 14px; font-weight: 400; }
+.hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) { gap: 1px; }
+.hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) :is(.vorschau, .grund) { margin: 0; font-size: 18px; }
+.hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) .grund { font-size: 16px; }
+@media (max-width: 350px) { .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) :is(.vorschau, .grund) { font-size: 16px; } .hand #spiel-lage p > small { font-size: 13px; } }
+@media (max-width: 699px), (max-height: 480px) {
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; place-items: center; column-gap: 8px; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) > .k-zuletzt { display: contents; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) h1 { font-size: 20px; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) .k-zuletzt > p { grid-area: 2 / 1; font-size: 16px; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) .k-zuletzt > button { grid-area: 1 / 2 / 3 / 3; }
+  .hand #spiel-lage:has(.k-zuletzt > button) > :is(.vorschau, .grund) { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) { padding-bottom: 0; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) h1 { font-size: 19px; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) p { font-size: 16px; line-height: 1.15; }
+}
 .hand .ohne-brett { grid-template-rows: minmax(0, 1fr) 0 auto auto !important; }
 .hand .ohne-brett #spiel-lage { gap: 12px; }
 .hand .ohne-brett #spiel-lage > .stapel { margin-top: 4px; }
@@ -192,6 +211,9 @@
   .hand #spiel-lage .hinweis { font-size: 18px; font-weight: 400; }
   .hand #spiel-lage .vorschau { font-size: 27px; }
   .hand #spiel-lage .grund { font-size: 20px; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) h1 { font-size: 24px; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) :is(.vorschau, .grund) { font-size: 22px; }
+  .hand #spiel-lage p > small { font-size: 17px; }
   .k-zuletzt { flex-wrap: wrap; gap: 6px 16px; }
   .k-zuletzt button { font-size: 17px; padding-inline: 18px; }
   .k-wort > span { display: none; }

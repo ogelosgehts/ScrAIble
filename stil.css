@@ -274,6 +274,8 @@ dialog button { background: #54463A; }
 }
 .k-brett .feld { background-size: 160px; }
 .k-brett .stein.neu { animation: landen .16s ease-in; }
+/* Nur ausprobiert, solange jemand anderes dran ist: Das Feld scheint noch durch. */
+.k-brett .stein.probe { opacity: .8; --schatten: none; outline: max(1px, calc(var(--mass) * .05)) dashed var(--graphit); outline-offset: -1px; }
 /* Die Zahlen bleiben auch auf dem ganzen Brett zu lesen, auf kleinen Steinen rückt der Buchstabe dafür nach oben links. */
 .k-brett .stein i { right: 5%; bottom: 8%; font-size: max(clamp(7px, calc(var(--mass) * .36), 8px), calc(var(--mass) * .25)); letter-spacing: -.05em; }
 .k-brett .stein b { font-size: calc(var(--mass) * .66); transform: translate(-13%, -13%); }

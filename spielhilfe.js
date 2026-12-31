@@ -40,6 +40,7 @@ export function hilfeZeigen({ raetsel = false, weg = null } = {}) {
       `Wer alle ${BAENKCHEN} Steine auf einmal legt, bekommt ${BONUS_ALLE_STEINE} Punkte dazu. Der Joker steht für jeden Buchstaben und zählt selbst nichts, auf dem Brett ist er rot.`),
     raetsel ? null : teil("Zu zweit, zu dritt, zu viert", "Ihr legt reihum. Statt zu legen, kannst du Steine tauschen oder passen. Haben alle zweimal hintereinander gepasst, ist die Partie vorbei.",
       "Ob ein Wort gilt, entscheidet ihr selbst: Wer es nicht glaubt, wählt „Anzweifeln“, dann schlagt ihr nach. Das geht, bis die nächste Person legt.",
+      !weg || weg === "netz" || weg === "code" ? `${weg ? "Beim Warten kannst du" : "Hast du dein eigenes Brett vor dir, kannst du beim Warten"} schon Steine auf dem Brett ausprobieren. Das siehst nur du, und wenn du dran bist, liegen sie noch da.` : null,
       VERLEGT[weg] ?? RUECKGAENGIG + (weg ? "" : " Bei zwei Handys mit Codes und am iPad ohne Internet geht das nicht."),
       ["reihum", "code", "netz"].includes(weg) ? "Tippe oben auf die Namen, dann kommt der Punktezettel mit allen Zügen." : null,
       weg === "offline" ? "Oben links geht es jederzeit hinaus, die Partie wartet auf der Startseite."
