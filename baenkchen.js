@@ -434,7 +434,7 @@ const verdeckt = new Set();   // liegen schon da, aber mit der Rückseite nach o
 const unterwegs = new Set();  // gezogen, aber noch nicht angekommen
 let ziehenAb = null, ziehenLauf = 0;
 // Wer allein spielt oder das Handy herumreicht, hat mehrere Bänkchen darauf. Die anderen warten hier, bis sie wieder dran sind.
-const leereBaenke = bekannt => Array.from({ length: PERSONEN_BIS }, () => ({ plaetze: [...LEER], bekannt: bekannt && new Set() }));
+const leereBaenke = bekannt => Array.from({ length: PERSONEN_BIS }, () => ({ plaetze: [...LEER], bekannt: bekannt ? new Set() : null }));
 let sitz = null, baenke = leereBaenke(false);
 
 const tischSteine = () => plaetze.slice(BAENKCHEN).filter(nr => nr !== null);
