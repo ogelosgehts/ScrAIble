@@ -399,7 +399,7 @@ const leuteImKopf = () => { const kurz = kurzeNamen(stand.spieler.map(p => p.nam
 // Steht in der Leiste oben: ein Streifen vom Punktezettel. Antippen holt den ganzen hervor.
 const kopf = () => [el("button", { type: "button", "data-tun": "punktezettel", klasse: `k-leute zu${stand.spieler.length}`, "aria-label": `Punktezettel: ${stand.spieler.map((p, i) => `${p.name} ${punkteJetzt(p, i)}`).join(", ")}. Alle Züge ansehen` }, ...leuteImKopf())];
 
-const woerterText = z => `${aufzaehlen(z.woerter.map(w => w.wort))}, ${punkteText(z.punkte)}`;
+const woerterText = z => `${aufzaehlen(z.woerter.map(w => w.wort))}, ${punkteText(z.punkte).replace(" ", "\u00a0")}`;
 const eins = z => z.woerter.length === 1;
 
 const fremdesZurueck = () => { const z = zurueckgenommen(stand); return z && z.wer !== wer() ? z : null; };
@@ -425,6 +425,7 @@ function ansicht({ auswahl }) {
   const seite = ansichtWaehlen(auswahl);
   $("#spiel-brett").hidden = Boolean(seite.ohneBrett);
   $("#bank-spiel").classList.toggle("beim-pruefen", stand.phase === "nachschlagen" && !seite.ohneBrett);
+  $("#bank-spiel").classList.toggle("im-zug", stand.phase === "legen" && !seite.ohneBrett);
   $("#bank-spiel").classList.toggle("ohne-brett", Boolean(seite.ohneBrett));
   // Neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles. Am Ende liegt dort der Zettel mit dem Ergebnis.
   $("#steine").hidden = Boolean(seite.ohneBrett || seite.papier || stand.phase === "nachschlagen");
@@ -436,7 +437,7 @@ function ansicht({ auswahl }) {
 
 // Davor steht, was aus dem eigenen Wort wurde. Sonst wäre es weg, und da stünde nur „Toto hat gepasst.“
 const zuletztSatz = () => stand.zugNr === 1 && !fremdesZurueck() && !geradeAusgestiegen(stand).length ? auslosungsSatz()
-  : [stand.phase === "ende" && ich === null ? "" : urteilSatz(vorigesUrteil(stand, wer())), letzterSatz()].filter(Boolean).join(" ");
+  : [stand.phase === "ende" && ich === null ? "" : urteilSatz(vorigesUrteil(stand, wer()), { knapp: true }), letzterSatz()].filter(Boolean).join("\n"); // auf dem Handy eine neue Zeile, sonst ein Leerzeichen, siehe hand.css
 
 // Wo Platz ist, stehen die Wörter vom letzten Zug als kleine Steine im Satz, wie neben dem iPad. Auf dem Handy bleibt es Schrift, siehe hand.css.
 function steineImSatz(p, woerter) {

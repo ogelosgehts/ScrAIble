@@ -399,11 +399,12 @@ export function siegOtter(leute, ich = null) {
 export const aufgegebenSaetze = namen => namen.map(n => `${n} hat aufgegeben.`).join(" ");
 
 // „CIS gilt nicht, die Steine sind zurück im Beutel.“ urteil: siehe vorigesUrteil() in partie.js
-export function urteilSatz(urteil) {
+// knapp: Wo gleich noch der nächste Zug dahinter steht, reicht, dass es nicht gilt. Wohin die Steine gingen, stand schon nach dem Urteil da.
+export function urteilSatz(urteil, { knapp = false } = {}) {
   if (!urteil) return "";
   const { gilt, woerter } = urteil, alle = aufzaehlen(woerter), eins = woerter.length === 1;
   if (gilt) return `${alle} ${eins ? "gilt" : "gelten"}.`;
-  return `${eins ? alle : woerter.length ? `Eins der Wörter ${alle}` : "Dein Wort"} gilt nicht, die Steine sind zurück im Beutel.`;
+  return `${eins ? alle : woerter.length ? `Eins der Wörter ${alle}` : "Dein Wort"} gilt nicht${knapp ? "" : ", die Steine sind zurück im Beutel"}.`;
 }
 export const zurueckSatz = (name, woerter) => `${name} hat ${aufzaehlen(woerter)} zurückgenommen.`;
 

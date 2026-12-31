@@ -7,39 +7,44 @@ import { kurzeNamen } from "./regeln.js";
 import { rechnungVon } from "./partie.js";
 import { reihe } from "./zettel.js";
 
-let offen = null; // { blatt, spalten, leer, inhalt }, solange er zu sehen ist
+let offen = null; // { blatt, namen, linien, spalten, leer, inhalt }, solange er zu sehen ist
 
 // Beide Fassungen eines Namens. Welche zu sehen ist, entscheidet der Platz, siehe hand.css.
 export const nameBauen = (name, kurz) => kurz === name ? [name] : [el("span", { klasse: "lang" }, name), el("span", { klasse: "kurz" }, kurz)];
 
 const zeileBauen = (z, i, platz) => {
   const r = z.art === "ohne" ? el("div", { klasse: "reihe ohne" }) : reihe(z, i, platz);
-  if (z.was) r.prepend(el("span", { klasse: "was" }, z.was, z.weg ? el("span", { klasse: "nur-vorlesen" }, " gilt nicht") : z.haken ? el("span", { klasse: "nur-vorlesen" }, " gilt") : null));
+  if (z.was) r.prepend(el("span", { klasse: "was" }, z.was, z.weg ? el("span", { klasse: "nur-vorlesen" }, " gilt nicht") : z.haken ? el("span", { klasse: "nur-vorlesen" }, " gilt") : null, r.querySelector(".notiz"))); // „alle 7!“ gehört hier zum Wort
   return r;
 };
 
-const spalte = (stand, p, i, kurz) => el("section", { klasse: `spalte ${p.raus ? "raus" : stand.phase !== "ende" && stand.amZug === i ? "dran" : ""}`.trim(), "aria-label": `${p.name}: ${p.punkte} Punkte${p.raus ? ", hat aufgegeben" : ""}` },
-  el("h3", { klasse: "name" }, ...nameBauen(p.name, kurz)), el("div", { klasse: "reihen" }, ...rechnungVon(stand, i, true, true).map((z, nr) => zeileBauen(z, nr, i))));
+const klasse = (stand, p, i) => `spalte ${p.raus ? "raus" : stand.phase !== "ende" && stand.amZug === i ? "dran" : ""}`.trim();
+const namensschild = (stand, p, i, kurz) => el("div", { klasse: klasse(stand, p, i) }, el("div", { klasse: "name" }, ...nameBauen(p.name, kurz)));
+const spalte = (stand, p, i) => el("section", { klasse: klasse(stand, p, i), "aria-label": `${p.name}: ${p.punkte} Punkte${p.raus ? ", hat aufgegeben" : ""}` },
+  el("div", { klasse: "reihen" }, ...rechnungVon(stand, i, true, true).map((z, nr) => zeileBauen(z, nr, i))));
 
 // Nach jedem Zug aufrufen: Liegt der Zettel gerade da, schreibt er mit. Eine neue Partie fängt einen neuen an.
 export function mitschreiben(stand) {
   if (!offen) return;
-  const kurz = kurzeNamen(stand.spieler.map(p => p.name)), spalten = stand.spieler.map((p, i) => spalte(stand, p, i, kurz[i])), leer = !stand.verlauf.length, inhalt = JSON.stringify([stand.spieler.map(p => [p.name, p.punkte, p.raus]), stand.amZug, stand.phase, stand.verlauf.length]);
+  const kurz = kurzeNamen(stand.spieler.map(p => p.name)), personen = stand.spieler.length, leer = !stand.verlauf.length, inhalt = JSON.stringify([stand.spieler.map(p => [p.name, p.punkte, p.raus]), stand.amZug, stand.phase, stand.verlauf.length]);
   if (offen.inhalt === inhalt) return;
   offen.inhalt = inhalt;
-  offen.spalten.replaceChildren(...spalten);
+  offen.namen.replaceChildren(...stand.spieler.map((p, i) => namensschild(stand, p, i, kurz[i])));
+  offen.spalten.replaceChildren(...stand.spieler.map((p, i) => spalte(stand, p, i)));
+  offen.linien.replaceChildren(...stand.spieler.slice(1).map((_, i) => el("i", { klasse: "linie", style: `left:${(i + 1) / personen * 100}%` })));
   offen.leer.hidden = !leer;
   offen.spalten.scrollTop = offen.spalten.scrollHeight; // das Neueste steht unten
 }
 
 export function zettelZeigen(stand) {
   if (offen) return;
-  const spalten = el("div", { klasse: "spalten", tabindex: "0" }), leer = el("p", {}, "Hier steht noch nichts."), blatt = el("dialog", { klasse: "punkteblatt", "aria-labelledby": "punkteblatt-titel" },
-    el("div", { klasse: "menue-kopf" }, el("h2", { id: "punkteblatt-titel" }, "Punktezettel"), schliessKnopf(() => blatt.close())), spalten, leer);
+  // Der Fokus geht auf die Züge. Sonst bekäme ihn das ✕, und das iPhone malt einen dicken Rahmen darum.
+  const spalten = el("div", { klasse: "spalten", tabindex: "0", autofocus: true }), namen = el("div", { klasse: "namen", "aria-hidden": "true" }), linien = el("div", { "aria-hidden": "true" }), leer = el("p", {}, "Hier steht noch nichts."), blatt = el("dialog", { klasse: "punkteblatt", "aria-labelledby": "punkteblatt-titel" },
+    el("div", { klasse: "menue-kopf" }, el("h2", { id: "punkteblatt-titel" }, "Punktezettel"), schliessKnopf(() => blatt.close())), el("div", { klasse: "rechnungen" }, linien, namen, spalten), leer);
   blatt.addEventListener("close", () => { blatt.remove(); offen = null; });
   danebenSchliesst(blatt);
   document.body.append(blatt);
   blatt.showModal();
-  offen = { blatt, spalten, leer, inhalt: null };
+  offen = { blatt, namen, linien, spalten, leer, inhalt: null };
   mitschreiben(stand);
 }
