@@ -47,6 +47,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     erwartet: null,       // übers Internet: Sind so viele da, geht es von allein los
     offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
+    gepokt: [],           // wer in dieser Partie schon den Poke-Otter geschickt hat: { id, wer, an, zugNr }, siehe pokeotter.js
     ausgezaehlt: null,    // wer die Partie mit „Jetzt auszählen“ beendet hat, siehe ausgezaehlt()
     verlauf: []           // jeder Zug, für den Punktezettel und die Nachlese, siehe verlauf.js
   };
@@ -124,6 +125,10 @@ export function vorigesUrteil(s, wer) {
   if (eigener?.art !== "gelegt" || !["abgelehnt", "zuUnrechtAngezweifelt"].includes(urteil?.art) || !danach.some(zug)) return null;
   return { gilt: urteil.art !== "abgelehnt", woerter: (eigener.woerter ?? []).map(w => String(w?.wort)) };
 }
+
+// Den Poke-Otter gibt es für jede Person einmal je Partie. Er braucht eine Leitung und jemand anderen, der ihn wegklickt.
+// Ob schon lange genug überlegt wird, weiß nur das Gerät, das wartet.
+export const darfPoken = (s, wer) => s.phase === "legen" && wer !== s.amZug && !s.offline && !spieltAllein(s) && !s.spieler[wer].raus && !s.gepokt?.some(g => g.wer === wer);
 
 // Sich selbst anzuzweifeln ist nur ein Nachschlagen und kostet nichts.
 const strafeFuer = s => s.einstellungen.strafeAnzweifeln && !spieltAllein(s) ? STRAFE_ANZWEIFELN : 0;
@@ -269,6 +274,7 @@ function starten(s, zufall) {
   s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.zweifler = s.stimmen = s.abrechnung = s.zurueck = s.ausgezaehlt = null;
   s.passenInFolge = 0;
   s.verlauf = [];
+  s.gepokt = [];
 
   // Alle ziehen einen Stein. Teilen sich mehrere das beste Los, wird neu gezogen.
   let lose, raenge, bester;
@@ -538,6 +544,14 @@ const AKTIONEN = {
       if (s.passenInFolge >= passenBisEnde(s)) beenden(s); else weitergeben(s);
     }
   },
+  // Ändert nichts am Spiel, siehe pokeotter.js.
+  poken: {
+    phasen: ["legen"], wer: "alle",
+    tun(s, { wer, id }) {
+      if (!darfPoken(s, wer) || !istText(id, 64)) ablehnen();
+      s.gepokt = [...s.gepokt ?? [], { id, wer, an: s.amZug, zugNr: s.zugNr }];
+    }
+  },
   // Gleich auszählen, ohne zu Ende zu spielen. person: wer das wollte, falls das Gerät es weiß
   beenden: {
     phasen: ["legen"], wer: "ipad",
@@ -698,6 +712,8 @@ export function fuerSmartphone(stand, ich, verbunden = stand.spieler.map(() => t
     zurueckNr: wieOftZurueck(stand),
     ausgestiegen: geradeAusgestiegen(stand),
     zurueckgenommen: weg && weg.wer !== ich ? { wer: weg.wer, woerter: weg.woerter } : null, // nur für die anderen
+    pokbar: darfPoken(stand, ich),
+    gepokt: dran && stand.phase === "legen" ? (stand.gepokt ?? []).filter(g => g.an === ich && g.zugNr === stand.zugNr).map(({ id, wer }) => ({ id, name: stand.spieler[wer].name })) : [],
     vorigesUrteil: vorigesUrteil(stand, ich),
     tauschenErlaubt: stand.beutel.length >= BAENKCHEN,
     passenBeendet: stand.passenInFolge === passenBisEnde(stand) - 1,
@@ -745,7 +761,7 @@ function offenPasst(s) {
 export function anheben(s) {
   if (!istObjekt(s) || !istObjekt(s.einstellungen)) return s;
   const wartet = s.phase === "pruefen" || (s.phase === "nachschlagen" && !s.offen);
-  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, zweifler: s.zweifler ?? null, stimmen: s.stimmen ?? null, erwartet: s.erwartet ?? null, offline: s.offline ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
+  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, zweifler: s.zweifler ?? null, stimmen: s.stimmen ?? null, erwartet: s.erwartet ?? null, offline: s.offline ?? null, gepokt: s.gepokt ?? [], einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
 }
 
 // Prüft einen gespeicherten Stand. Liefert null oder eine verständliche Fehlermeldung.
@@ -780,6 +796,7 @@ export function pruefeStand(s) {
   if (s.phase === "ende" && s.abrechnung?.length !== personen) return kaputt;
   if (!offenPasst(s)) return kaputt;
   if (s.stimmen && !(Array.isArray(s.stimmen) && s.stimmen.length === personen && s.stimmen.every(w => w === null || typeof w === "boolean"))) return kaputt;
+  if (s.gepokt !== undefined && !(Array.isArray(s.gepokt) && s.gepokt.length <= personen && s.gepokt.every(g => istObjekt(g) && istText(g.id, 64) && [g.zugNr, g.wer, g.an].every(istZahl) && s.spieler[g.wer] && s.spieler[g.an]))) return kaputt;
   if (s.offline && personen > 2) return kaputt;
   if (s.offline && !(KENNUNG.test(s.offline.kennung) && istZahl(s.offline.nr))) return kaputt;
   if (!bestandStimmt(s)) return kaputt;
@@ -823,7 +840,7 @@ export function ausDatei(text, { raum, vermittlerToken, kennung = neueKennung() 
   // Nur bekannte, geprüfte Felder übernehmen. Reine Anzeigedaten wie der letzte Zug entfallen, und mit ihm das Zurücknehmen.
   if (roh.offen) delete roh.offen.davor;
   const stand = neuerStand({ raum, vermittlerToken });
-  for (const feld of ["phase", "zugNr", "amZug", "passenInFolge", "beutel", "brett", "offen", "zweifler", "verlauf"]) stand[feld] = roh[feld];
+  for (const feld of ["phase", "zugNr", "amZug", "passenInFolge", "beutel", "brett", "offen", "zweifler", "verlauf", "gepokt"]) stand[feld] = roh[feld];
   for (const name of Object.keys(stand.einstellungen)) {
     if (typeof roh.einstellungen[name] === "boolean") stand.einstellungen[name] = roh.einstellungen[name];
   }

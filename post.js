@@ -75,7 +75,7 @@ export function anwenden(stand, aktion, zufall) {
   if (typ === "beenden") return wer === stand.amZug ? ausfuehren(stand, { typ, wer: "ipad", person: wer }, zufall) : { ...nein, fehler: "Auszählen geht nur, wenn du am Zug bist." };
   if (typ === "aufgeben") return ausfuehren(stand, { typ, wer }, zufall);
   if (typ === "aussteigen") return ausfuehren(stand, { typ, wer: "ipad", person: aktion.person }, zufall);
-  if (["tauschen", "passen", "zuruecknehmen", "anzweifeln", "zweifelZurueckziehen", "stimmen"].includes(typ)) return ausfuehren(stand, aktion, zufall);
+  if (["tauschen", "passen", "zuruecknehmen", "anzweifeln", "zweifelZurueckziehen", "stimmen", "poken"].includes(typ)) return ausfuehren(stand, aktion, zufall);
   return nein;
 }
 
@@ -147,6 +147,7 @@ export function briefLesen(brief) {
   if (stand.ausgezaehlt !== undefined && stand.ausgezaehlt !== null && !stand.spieler[stand.ausgezaehlt]) return { fehler: "kaputt" };
   // Startet eine ältere Fassung die Revanche, steht hier noch etwas aus der Partie davor.
   const veraltet = { ...stand.zurueck?.laenge > stand.verlauf.length ? { zurueck: null } : {}, ...stand.ausgezaehlt != null && stand.phase !== "ende" ? { ausgezaehlt: null } : {},
+    ...stand.gepokt.some(g => g.zugNr > stand.zugNr + 1) ? { gepokt: [] } : {}, // nach „Rückgängig“ darf es einer mehr sein
     ...stand.vorige && !partieLesen(stand.vorige) ? { vorige: null } : {} };
   return { stand: { ...stand, marke: null, inHand: null, inHandBuchstabe: null, ...veraltet }, ids };
 }

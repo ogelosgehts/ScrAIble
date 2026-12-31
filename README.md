@@ -39,6 +39,7 @@ Das ist auf jedem Weg gleich:
 - **Passen** steht neben „Tauschen“ und fragt noch einmal nach. Sind weniger als sieben Steine im Beutel, ist „Tauschen“ blass.
 - **Vorausplanen:** Während jemand anderes dran ist, kannst du deine Steine schon aufs Brett legen und siehst, was dein Wort bringt oder was noch nicht passt. Das sieht nur dein Gerät. Kommst du dran, liegt alles noch da, und du tippst auf „Legen“. Liegt auf einem Feld inzwischen ein Wort, kommt der Stein zurück aufs Bänkchen. Auch nach dem Neuladen ist der Entwurf noch da. Das geht übers Internet und bei zwei Handys mit Codes, dort nach „Brett zeigen“. Beim Herumreichen hat, wer wartet, kein Gerät, und neben dem iPad ist dafür der Platz über dem Bänkchen da.
 - **Der Otter erzählt:** Überlegt jemand länger als eine Minute, setzt sich bei allen, die warten, ein Otter aufs Bänkchen und erzählt etwas: über Otter, Wörter, Spiele, Tiere und das Weltall. Ein Stups, er grübelt kurz, und der nächste Fakt kommt. Jedes Gerät merkt sich, was es schon kennt, erst nach allen über 400 geht es von vorn los. Das ✕ schickt ihn bis zum nächsten Zug weg. Wer Brett oder Steine anfasst, hat eine halbe Minute Ruhe vor ihm. Kommt man selbst dran, ist er weg. Beim Herumreichen kommt er nur, solange die Steine verdeckt liegen. Am iPad ohne Internet kommt er nicht, dort weiß das Handy nicht, wer dran ist.
+- **Der Poke-Otter:** Überlegt jemand länger als zwei Minuten, haben alle, die warten, neben „Mischen“ den Knopf „Poke-Otter“. Dann kommt bei der Person am Zug ein ungeduldiger Otter groß auf den Bildschirm und quengelt, bis er weggeklickt wird. Jede Person hat ihn einmal je Partie. Er kommt nur, wo ihn eine Leitung hinbringt: am iPad mit verbundenen Handys und übers Internet. Die zwei Minuten zählt das Gerät, das wartet, ab dem Moment, in dem es den Zug zum ersten Mal zeigt.
 - **Gilt nicht:** Wessen Wort nicht galt, liest das im nächsten eigenen Zug noch einmal, auch wenn inzwischen jemand gepasst oder gelegt hat.
 
 ## Zu dritt und zu viert
@@ -196,6 +197,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js` | Handy: Bänkchen |
 | `garderobe.js` | Welcher Otter wann was trägt: am Tag, ab 18 Uhr, und wer zu welcher Person gehört |
+| `pokeotter.js` | Der ungeduldige Otter bei der Person am Zug, samt seinen Sprüchen. Neue einfach dazuschreiben |
 | `plausch.js` | Der Otter mit der Sprechblase, solange jemand anderes überlegt. Seine Fakten stehen in `daten/fakten.js`, neue einfach dazuschreiben |
 | `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |

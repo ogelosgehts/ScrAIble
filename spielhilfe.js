@@ -49,6 +49,7 @@ const partie = weg => [
   !weg || weg === "netz" || weg === "code" ? ["Vorausplanen", `${weg ? "Leg beim Warten" : "Hast du dein eigenes Brett vor dir, leg beim Warten"} schon Steine hin. Das siehst nur du.`] : null,
   ["reihum", "code", "netz"].includes(weg) ? ["Punktezettel", "Tippe oben auf die Namen, dann siehst du alle Züge."] : null,
   weg === "offline" ? null : ["Der Otter", "Dauert ein Zug länger als eine Minute, erzählt er allen, die warten, etwas. Anstupsen: noch ein Fakt. ✕: Ruhe bis zum nächsten Zug."],
+  !weg || weg === "ipad" || weg === "netz" ? ["Poke-Otter", `Dauert ein Zug länger als zwei Minuten, kannst du einen ungeduldigen Otter schicken. Er quengelt, bis er weggeklickt wird. Jede Person hat ihn einmal je Partie.${weg ? "" : " Das geht am iPad und übers Internet."}`] : null,
   weg === "offline" ? ["Pause", "Oben links geht es hinaus. Die Partie wartet auf der Startseite."]
     : ["Pause oder Aufgeben", "Beides steht oben links. Bei „Pause“ wartet die Partie auf der Startseite, bei „Aufgeben“ gewinnt die andere Person. Ab drei Personen spielen die anderen weiter."],
   ["Schluss", "Alle haben zweimal hintereinander gepasst, oder der Beutel ist leer und jemand hat keine Steine mehr."],

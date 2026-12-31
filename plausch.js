@@ -36,6 +36,9 @@ export function warten(wartet) {
   if (bild) hinsetzen(); else planen();
 }
 
+// Seit wann hier schon auf diesen Zug gewartet wird, oder null. Für den Poke-Otter.
+export const wartetSeit = kennung => { const merk = lesen("plausch"); return kennung && merk?.zug === kennung ? merk.seit : null; };
+
 function planen() {
   clearTimeout(wecker);
   const merk = zug && lesen("plausch");

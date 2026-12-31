@@ -25,6 +25,7 @@ import { steinwelt, neuerStein, antrieb as physikAntrieb } from "./physik.js";
 import * as ton from "./ton.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 import * as plausch from "./plausch.js";
+import * as pokeotter from "./pokeotter.js";
 
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const SCHUETTELN_AB = 9;    // m/s², das Handy ist in der Hand und immer ein wenig in Bewegung
@@ -331,7 +332,36 @@ function zeichnen() {
   }
   if (sicht === "spiel" && stand) spielZeichnen(lange);
   plausch.warten(sicht === "spiel" ? aufWen() : null);
+  pokeotter.zeigen(sicht === "spiel" && stand?.duBistDran ? stand.gepokt ?? [] : []);
+  pokeUhrStellen();
 }
+
+// ---------- Poke-Otter ----------
+
+// Ältere iPads kennen ihn nicht, dann fehlt `pokbar`.
+const pokeRest = () => { const seit = verbunden && stand?.pokbar ? plausch.wartetSeit(aufWen()?.zug) : null; return seit === null ? null : seit + pokeotter.POKE_AB_MS - Date.now(); };
+let pokeUhr = null;
+function pokeUhrStellen() {
+  clearTimeout(pokeUhr);
+  const rest = pokeRest();
+  if (rest > 0) pokeUhr = setTimeout(zeichnen, rest + 50);
+}
+// Steht beim Warten dort, wo am Anfang „Zug rückgängig“ war. null: noch nicht, oder schon geschickt
+export function pokeKnopf(mehr = {}) {
+  const rest = pokeRest();
+  if (rest === null || rest > 0) return null;
+  const k = knopf("poken", "Poke-Otter", { klasse: "doppelt poken", ...mehr });
+  k.prepend(otterBild("stupst"));
+  k.setAttribute("aria-label", "Poke-Otter schicken");
+  return k;
+}
+async function poken() {
+  const zug = zugVon(stand), name = stand.leute[stand.amZug].name;
+  if (await fragen(`${name} den Poke-Otter schicken?`, "Er quengelt, bis er weggeklickt wird. Du hast ihn nur einmal je Partie.", [["ja", "Los, Otter!", "haupt"], ["nein", "Lieber nicht"]]) !== "ja") return;
+  if (!stand?.pokbar || zugVon(stand) !== zug) return melden("Zu spät, es ging schon weiter. Deinen Poke-Otter hast du noch.");
+  if (senden("poken")) melden(`Der Poke-Otter ist unterwegs zu ${name}.`);
+}
+document.addEventListener("poke-weg", () => zeichnen());
 
 // Auf wessen Zug dieses Gerät wartet, für den Otter. Beim Herumreichen, solange die Steine verdeckt liegen.
 // Neben dem iPad ohne Verbindung weiß das Handy nicht, wer dran ist.
@@ -444,7 +474,7 @@ function spielZeichnen(lange) {
   const titel = text => lage.push(el("h1", {}, text));
   const satz = (text, klasse = "") => lage.push(el("p", { klasse }, text));
   const zurueck = s.zuruecknehmbar ? rueckgaengig(zugVon(s), z?.woerter?.map(w => w.wort)) : null;
-  let neben = [knopf("mischen", "Mischen"), ...zurueck && !legen ? [zurueck] : [luft(), luft()]], haupt = null;
+  let neben = [knopf("mischen", "Mischen"), ...zurueck && !legen ? [zurueck] : [pokeKnopf() ?? [luft(), luft()]].flat()], haupt = null;
 
   if (!verbunden && !(s.phase === "ende" && fertig)) {
     titel(lange ? rat().titel : "Verbinde neu …");
@@ -1091,6 +1121,7 @@ function anschliessen() {
     if (tun === "start") return zumStart();
     if (tun === "ueben") { location.hash = "#ueben"; return; }
     if (tun === "mischen") return durchmischen();
+    if (tun === "poken") return poken();
     if (tun === "tauschen") {
       if (stand.inHand || stand.marke) senden("zurueckholen");
       for (const nr of [...verdeckt]) umdrehen(nr);

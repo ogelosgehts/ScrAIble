@@ -2424,6 +2424,50 @@ test("Rückgängig", "40 Partien zu zweit bis zu viert: Nachlese und Punktezette
   }
   ja(male, "nie zurückgenommen"); // in einer kurzen Partie kommt es manchmal nicht vor
 });
+// ---------- Poke-Otter ----------
+
+const pokt = (s, wer, id = `p${wer}`) => tu(s, "poken", wer, { id });
+test("Poke-Otter", "Jede Person hat ihn einmal je Partie, und nur, wer wartet", () => {
+  let s = zuMehrt(3).faecher[0].stand;
+  const dran = s.amZug, [b, c] = [p.naechste(s, dran), p.naechste(s, p.naechste(s, dran))], sicht = wer => p.fuerSmartphone(s, wer);
+  gleich([dran, b, c].map(wer => sicht(wer).pokbar), [false, true, true]);
+  abgelehnt(s, "poken", dran, { id: "x" });
+  abgelehnt(s, "poken", b);
+  const vorher = s;
+  s = pokt(s, b);
+  gleich({ ...s, gepokt: [] }, vorher, "ändert sonst nichts:");
+  abgelehnt(s, "poken", b, { id: "y" });
+  s = pokt(s, c);
+  gleich([dran, b, c].map(wer => sicht(wer).gepokt), [[{ id: `p${b}`, name: s.spieler[b].name }, { id: `p${c}`, name: s.spieler[c].name }], [], []]);
+  gleich(p.pruefeStand(s), null);
+  s = tu(s, "passen", dran);
+  gleich([sicht(b).gepokt, sicht(dran).pokbar, sicht(c).pokbar], [[], true, false], "im nächsten Zug:");
+  s = tu(s, "neuePartie", "ipad");
+  gleich(s.gepokt, [], "Revanche:");
+});
+test("Poke-Otter", "Übersteht Datei und ältere Stände, Unsinn fällt auf", () => {
+  let s = zuZweit().a.stand;
+  const { gepokt, ...alt } = s;
+  gleich(p.anheben(alt).gepokt, []);
+  s = pokt(s, 1 - s.amZug);
+  gleich(p.ausDatei(p.alsDatei(s).text, { raum: "r", vermittlerToken: "t" }).stand.gepokt, s.gepokt);
+  for (const falsch of ["x", [1], [{ ...s.gepokt[0], wer: 7 }], [{ ...s.gepokt[0], id: "" }], Array(3).fill(s.gepokt[0])]) ja(p.pruefeStand({ ...s, gepokt: falsch }), "Unsinn");
+});
+test("Poke-Otter", "Übers Internet stört er keinen Zug, der gleichzeitig unterwegs ist", () => {
+  // Der Otter war schneller: Der Zug gilt trotzdem.
+  const { s, a, b } = zuZweit(), dran = a.stand.amZug, [vorn, hinten] = dran ? [b, a] : [a, b];
+  const poke = werfen(hinten, aktion(hinten, "poken", 1 - dran, { zurueck: 0 })), zug = werfen(vorn, aktion(vorn, "passen", dran, { zurueck: 0 }));
+  ja(s.ablegen(poke.offen), "ablegen");
+  const e = post.zugestellt(zug, s.holen());
+  gleich([e.verworfen, e.fach.offen.stand.letzterZug.art, e.fach.offen.stand.gepokt.length], [false, "gepasst", 1]);
+  // Der Zug war schneller: Der Otter bleibt da.
+  const n = zuZweit(), wer = n.a.stand.amZug, [vor, hin] = wer ? [n.b, n.a] : [n.a, n.b];
+  const zu = werfen(hin, aktion(hin, "poken", 1 - wer, { zurueck: 0 }));
+  ja(n.s.ablegen(werfen(vor, aktion(vor, "passen", wer, { zurueck: 0 })).offen), "ablegen");
+  const f = post.zugestellt(zu, n.s.holen());
+  gleich([f.verworfen, f.fach.stand.gepokt], [true, []]);
+});
+
 // Anna hat gerade gelegt, beide wissen es. vorn: wer gelegt hat
 function wortLiegt() {
   let { s, a, b } = zuZweit();
