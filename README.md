@@ -69,7 +69,7 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 - Stein auf dem Handy antippen, dann das Feld auf dem iPad.
 - Startfeld auf dem iPad antippen (erneut: senkrecht, noch einmal: aus), dann die Steine auf dem Handy der Reihe nach.
 
-**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt.
+**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt. Das gilt auch, wenn Brett und Bänkchen auf demselben Gerät sind: auf jedem iPad und auf Handys, wenn die App auf dem Home-Bildschirm liegt. Im Browser und auf kleinen Handys reicht der Platz dafür nicht, dort ist das Brett wichtiger.
 
 **Anzweifeln:** Ein gelegtes Wort zählt sofort. [Zurücknehmen](#verlegt-gepasst-nicht-gegolten) kann es nur, wer es gelegt hat. Wer es nicht glaubt, tippt auf dem eigenen Handy „Anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
 
@@ -95,6 +95,8 @@ Nur zu zweit. Das iPad ist das Brett, die Handys halten die Steine. Verbunden si
 ## Ein Handy herumreichen
 
 Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Alle an diesem Gerät“. Für die dritte und vierte Person tippt ihr am Anfang auf „+ Noch jemand“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil. Das Brett geht beim Legen näher heran, „Ganzes Brett“ zeigt wieder alles.
+
+Auf dem iPad füllt das Brett den Bildschirm, hochkant und quer. Legt jemand anderes ein Wort, landen die Steine einer nach dem anderen und werden gezählt. Ein Tipp irgendwohin überspringt das. Hell unterlegt ist immer das letzte Wort. Der Beutel zeigt, wie viele Steine noch drin sind, und lässt sich auch hier schütteln. Das ist übers Internet und mit zwei Handys genauso.
 
 ## Übers Internet
 
@@ -136,6 +138,7 @@ Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassu
 **Rätsel:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was ist der beste Zug?“. Steine aufs Brett ziehen, oder Feld antippen (erneut: Pfeil dreht), dann die Steine. Erst den Stein und dann das Feld geht auch. Am Computer lässt sich das Wort nach einem Klick aufs Feld einfach schreiben. „Hilfe“ erklärt Regeln und bunte Felder. Im Code heißen die Rätsel „Züge“. Oft ist der teuerste Zug nicht der beste.
 
 1. **Prüfen:** Ist es nicht der beste Zug, stehen erst nur Punkte, Platz und manchmal ein Hinweis da, wie nah er liegt. Die Steine bleiben liegen. „Weiter suchen“ geht, so oft man will, „Lösung zeigen“ steht immer daneben. Fast genauso gut gilt auch als gelöst.
+   Fehlt ein Wort in unserer Liste, fragt die App wie in der Partie: Gilt es? Der Duden ist einen Tipp entfernt, entscheiden muss man selbst. Danach zählt der Zug wie jeder andere, auch als gelöst, und bringt er mehr als unsere Lösung, steht das da. Beim Teilen steht „mit eigenem Wort“ dabei. Das Gerät merkt sich das Wort. Auf seinem Zettel lässt es sich mit „Gilt doch nicht“ zurücknehmen. Sicher sagt die App nur bei Wörtern mit zwei und drei Buchstaben und bei Namen nein, denn da ist die Liste vollständig nachgesehen.
 2. **Tipps:** erst die Punkte, dann ein Denkanstoß, dann die Gegend, dann „Lösung zeigen“.
 3. **Auflösung:** Der eigene Zug, die Lösung und oft auch der teuerste Zug stehen nebeneinander, dazu eine Frage. „Warum?“ zeigt Thema und Begründung. Wer die Lösung gesehen hat und denselben Zug gleich noch einmal legt, löst ihn damit nicht mehr.
 
@@ -154,7 +157,7 @@ Die „Liste der teuren Wörter“ zeigt alle nach Stein sortiert, das teuerste 
 
 **Nachschlagen:** Beim Üben auf ein liegendes Wort tippen, dann steht auf einem Zettel, was es heißt, mit einem Link in den Duden. Unterstrichene Wörter im Text gehen genauso. Die Bedeutungen liegen im Gerät, nur der Duden braucht Internet.
 
-**Fortschritt übertragen:** Der Fortschritt liegt nur auf dem Gerät. Als kurzer Text lässt er sich auf ein anderes übertragen, auch von Safari in die App auf dem Home-Bildschirm.
+**Fortschritt übertragen:** Der Fortschritt liegt nur auf dem Gerät. Als kurzer Text lässt er sich auf ein anderes übertragen, auch von Safari in die App auf dem Home-Bildschirm. Wörter, die man selbst gelten ließ, sind nicht dabei.
 
 Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbst. Läuft auf dem Handy gerade eine Partie, fragt die App vor dem Üben nach.
 
@@ -176,7 +179,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `abgleich.js` | Holt für die Startseite den neuesten Stand aller Partien übers Internet |
 | `verlauf.js` | Macht aus dem Verlauf einer Partie wieder alle Züge mit Brett, Bänkchen und Punkten. Reine Funktionen |
 | `sw.js`, `fassung.js` | Start ohne Internet und neue Fassungen: Dateien im Gerät, Seite dazu |
-| `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel |
+| `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel, beides mit und ohne iPad |
 | `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
@@ -201,7 +204,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, welche Züge zeigt der Otter, und wer lag wann wie weit zurück? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
 | `daten/` | 76 Turnierzüge, die Zweier, die teuren Dreier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
-| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
+| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen und rechnet die vorhandenen nach. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
 | `entwuerfe/nachlese/` | Entwurf der Nachlese, getrennt vom Spiel. Was wo eingebaut ist, steht dort in `LIESMICH.md` |
@@ -248,7 +251,9 @@ Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und 
 
 ## Wörter
 
-Der Wortgraph hat 589.877 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/german-wordlist](https://github.com/enz/german-wordlist) (CC0). Bei Zwei- und Dreibuchstabenwörtern ist sie nach dem Spickzettel von Scrabble Deutschland (29. Auflage) berichtigt, siehe `daten/ausnahmen.js`. Bei längeren Wörtern hat die Liste Fehler, sie ersetzt keinen Duden.
+Der Wortgraph hat 589.930 Wörter mit 2 bis 15 Buchstaben. Grundlage ist [enz/german-wordlist](https://github.com/enz/german-wordlist) (CC0). Bei Zwei- und Dreibuchstabenwörtern ist sie nach dem Spickzettel von Scrabble Deutschland (29. Auflage) berichtigt, siehe `daten/ausnahmen.js`. Bei längeren Wörtern hat die Liste Fehler und Lücken, sie ersetzt keinen Duden. KRIECHERIN fehlte zum Beispiel, und auch bis neun Buchstaben fehlen Wörter, die der Turnier-Checker kennt.
+
+**Ein gültiges Wort fehlt:** Im Turnier-Checker oder ab zehn Buchstaben im Duden nachsehen, bei `DAZU` in `daten/ausnahmen.js` eintragen, dann `node werkzeug/graph-bauen.js`. Die ursprüngliche Liste braucht es dafür nicht, `daten/bekannt.bin` kommt mit. Die neue Zahl der Wörter gehört in `tests.js`. Danach sagt `node werkzeug/zuege-suchen.js nachrechnen <Häufigkeitsliste>`, ob ein Rätsel jetzt eine andere Zahl von Zügen, einen teureren Zug oder andere Endstände hat.
 
 **Namen gelten nicht**, also keine Vornamen, Städte, Länder oder Marken. Die Liste enthielt trotzdem Hunderte, sie stehen jetzt bei `NAMEN` in `daten/ausnahmen.js`. Es gelten die [offiziellen Regeln von Scrabble Deutschland](https://scrabble-info.de/orz-offizielle-regeln-zur-zulaessigkeit-von-woertern/) (I.5 und I.6): Ein Name zählt nur, wenn er noch etwas anderes bedeutet oder eine Mehrzahl hat. KURT gilt deshalb als Form von „kuren“ (er kurt), HANS nicht. Alle Wörter der Übungen sind einzeln im [Turnier-Checker](https://scrabble-info.de/wortlisten/turnier-checker/) nachgesehen (Dezember 2026), Wörter ab zehn Buchstaben kennt er nicht.
 

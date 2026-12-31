@@ -455,6 +455,7 @@ KOMET|Himmelskörper mit Schweif
 KÖR|Befehlsform von kören: Tiere für die Zucht auswählen|kören
 KREISEN|sich im Kreis bewegen. Oder Mehrzahl von Kreis, dritter Fall
 KRIECH|Befehlsform von kriechen|kriechen
+KRIECHERIN|Frau, die vor Höhergestellten buckelt
 KRIEGE|Mehrzahl von Krieg. Oder ich-Form von kriegen
 KUFE|Schiene unter Schlitten und Schlittschuh
 KUH|gibt Milch
@@ -498,7 +499,6 @@ LOGE|abgeteilter Platz im Theater, auch Bund der Freimaurer
 LÖS|Befehlsform von lösen|lösen
 LOSE|locker. Oder Mehrzahl von Los
 LÖSE|Befehlsform oder ich-Form von lösen|lösen
-LÖSEN|losmachen, ein Rätsel knacken
 LOSER|umgangssprachlich für Verlierer
 LÖT|Befehlsform von löten|löten
 LUD|Vergangenheit von laden|laden
@@ -603,7 +603,6 @@ NEUEN|gebeugte Form von neu|neu
 NEUN|die Zahl 9
 NEUNZEHN|die Zahl 19
 NICK|Benutzername im Internet, kurz für Nickname. Oder Befehlsform von nicken
-NIE|zu keiner Zeit
 NIX|umgangssprachlich für nichts. Auch ein Wassergeist
 NIXE|Wassergeist mit Fischschwanz
 NOCH|weiterhin, zusätzlich

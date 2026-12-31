@@ -106,8 +106,9 @@
 .n-feld[data-bonus="d"] { --farbe: #6FB4CF; } .n-feld[data-bonus="t"] { --farbe: var(--blau); } .n-feld[data-bonus="D"] { --farbe: #DE8AA3; } .n-feld[data-bonus="T"] { --farbe: var(--rot); }
 .n-feld .stern { width: 70%; fill: none; stroke: var(--graphit); stroke-width: 7; stroke-linejoin: round; opacity: .7; }
 .n-feld .stein { position: relative; transition: opacity .3s, translate .3s, scale .3s; }
-.n-brett.klein .stein i { display: none; }
-.n-brett.klein .stein b { font-size: calc(var(--mass) * .74); transform: translateY(-4%); }
+/* wie auf dem kleinen Brett, siehe stil.css */
+.n-brett.klein .stein i { right: 5%; bottom: 8%; font-size: max(clamp(7px, calc(var(--mass) * .36), 8px), calc(var(--mass) * .25)); letter-spacing: -.05em; }
+.n-brett.klein .stein b { font-size: calc(var(--mass) * .66); transform: translate(-13%, -13%); }
 .n-feld.deins { z-index: 2; }
 .n-feld.deins .stein { background-image: linear-gradient(rgb(255 249 230 / .72) 0 0), url(bilder/stein.webp); background-size: auto, 340px; --schatten: 0 0 0 2px rgb(61 59 58 / .85), 0 3px 5px rgb(41 28 12 / .45); }
 .n-brett.anders .deins .stein, .n-feld.zurueck .stein { opacity: .3; scale: .9; }

@@ -209,6 +209,20 @@ export function oeffnung() {
   return { x: r.left + r.width * hals.x, y: r.top + r.height * hals.y };
 }
 
+// In Partien ohne iPad steht er neben dem Bänkchen. Zum Ziehen nimmt ihn jemand hoch und dreht ihn um, siehe baenkchen.js.
+// Liefert, wo er stand, oder null, wenn hier keiner zu sehen ist.
+export function hochnehmen() {
+  const r = teile?.bild.getBoundingClientRect();
+  if (!r?.width) return null;
+  $("#beutel").classList.add("hochgenommen");
+  return r;
+}
+export function abstellen() {
+  if (!$("#beutel").classList.contains("hochgenommen")) return;
+  $("#beutel").classList.remove("hochgenommen");
+  anstossen(2, -4);
+}
+
 // ---------- Umgedreht über dem Handy ----------
 
 // Jemand hält den Beutel über das Bänkchen und schüttet Steine heraus. Bewegt wird er in baenkchen.js.

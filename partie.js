@@ -91,6 +91,9 @@ export function ausgezaehlt(s) {
 export const geradeAusgestiegen = s => s.verlauf.slice(s.verlauf.findLastIndex(z => ["gelegt", "getauscht", "gepasst"].includes(z.art)) + 1)
   .filter(z => z.art === "ausgestiegen").map(z => z.wer);
 
+// Woran sich das zuletzt gelegte Wort wiedererkennen lässt, auch nach dem Neuladen. null: Zuletzt wurde nichts gelegt.
+export const wortKennung = s => s.letzterZug?.art === "gelegt" ? s.letzterZug.felder.map(f => `${f}${s.brett[f]?.stein}`).join(" ") : null;
+
 // Alle außer der Person, die es gelegt hat, dürfen das offene Wort anzweifeln.
 export const darfZweifeln = (s, wer) => Boolean(s.offen) && s.offen.wer !== wer && Boolean(s.spieler[wer]) && !s.spieler[wer].raus;
 

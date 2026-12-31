@@ -274,11 +274,16 @@ dialog button { background: #54463A; }
 }
 .k-brett .feld { background-size: 160px; }
 .k-brett .stein.neu { animation: landen .16s ease-in; }
-.k-brett .stein i { display: none; }
-.k-brett .stein b { font-size: calc(var(--mass) * .74); transform: translateY(-4%); }
+/* Die Zahlen bleiben auch auf dem ganzen Brett zu lesen, auf kleinen Steinen rückt der Buchstabe dafür nach oben links. */
+.k-brett .stein i { right: 5%; bottom: 8%; font-size: max(clamp(7px, calc(var(--mass) * .36), 8px), calc(var(--mass) * .25)); letter-spacing: -.05em; }
+.k-brett .stein b { font-size: calc(var(--mass) * .66); transform: translate(-13%, -13%); }
+@container (min-width: 480px) and (min-height: 480px) { .k-brett .stein b { font-size: calc(var(--mass) * .62); transform: translate(-6%, -5%); } .k-brett .stein i { right: 8%; bottom: 11%; } }
 .k-brett .bonus-d .kuerzel, .k-brett .bonus-t .kuerzel, .k-brett .bonus-D .kuerzel, .k-brett .bonus-T .kuerzel { font-size: max(8px, calc(var(--mass) * .36)); }
-.k-brett.nah .stein i { display: block; }
-.k-brett.nah .stein b { font-size: calc(var(--mass) * .62); transform: translate(-6%, -5%); }
+/* Das zuletzt gelegte Wort: hellgelb wie frisches Holz, dazu die dunkle Kante. */
+.k-brett .stein.letzter { background-image: linear-gradient(rgb(255 214 110 / .62) 0 0), url(bilder/stein.webp); background-size: auto, 340px; --schatten: 0 0 0 max(1px, calc(var(--mass) * .04)) var(--rand), calc(var(--mass) * .015) calc(var(--mass) * .06) calc(var(--mass) * .07) rgb(41 28 12 / .55); }
+/* So viel hat das Wort gebracht */
+.punktschild { padding: 2px 9px 1px; rotate: -4deg; border-radius: 4px; background: url(bilder/papier.webp), #DCCDA9; color: var(--graphit); font: 700 max(23px, calc(var(--mass) * .85))/1.1 var(--hand); box-shadow: 0 2px 5px rgb(0 0 0 / .45); animation: landen .25s ease-in; }
+#buehne .punktschild { position: absolute; }
 
 /* ---------- Bühne über dem Brett ---------- */
 
@@ -492,7 +497,7 @@ dialog button { background: #54463A; }
 #ablage { grid-area: ablage; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 14px; min-width: 0; padding: 0 0 12px 18px; }
 #ablage-rest { display: contents; }
 #beutel { --breite: 148px; position: relative; justify-self: start; padding: 26px 8px 0; cursor: grab; touch-action: none; }
-#beutel.weg { visibility: hidden; }
+#beutel.weg, #beutel.hochgenommen { visibility: hidden; }
 /* Pappschildchen an der Schnur: so viele Steine sind noch drin. */
 #beutel b {
   position: absolute; left: 76%; top: 26%; padding: 3px 12px 2px 20px; rotate: 5deg; transform-origin: 6px 50%;
@@ -877,7 +882,8 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 #bank-leiste { padding-top: 6px; } /* die Höhe der Statusleiste steckt schon in dem Streifen darüber */
 #bank > .blatt { padding-top: 10px; }
 #bank.dran button.haupt:not(:disabled) { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }
-#bank.dran button:active:not(:disabled) { background: #DCCBA3; }
+/* Steine und Felder sind auch Knöpfe, haben aber ihren eigenen Grund. Sonst läge beim Ziehen ein Kasten hinter dem Stein. */
+#bank.dran button:not(.platz, .feld, .leise):active:not(:disabled) { background: #DCCBA3; }
 #bank.dran button.haupt:active:not(:disabled) { background: #4A4238; }
 
 /* Klemmt die Verbindung: das Bild mit der kaputten Stelle, darunter große Zeilen zum Abhaken */

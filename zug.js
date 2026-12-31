@@ -3,8 +3,8 @@
 
 import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, bonusAuf, feldName, feldPos, naechstesFreiesFeld, mischen, umlegen } from "./regeln.js";
 import { THEMEN, brettVon, pruefen, urteil, rueckmeldung, warumFrage, endstand, platzUnter, schluessel, gegend, woerterDurch } from "./aufgabe.js";
-import { $, el, ruhig, fragen, ticken, tastfeld, mitMaus, TIPPE, PFEIL_DREHEN, punkteText, aufzaehlen } from "./hilfen.js";
-import { knopf, stein, titel, wortImText } from "./uebteile.js";
+import { $, el, ruhig, fragen, ticken, tastfeld, mitMaus, TIPPE, PFEIL_DREHEN, punkteText, aufzaehlen, dudenAdresse } from "./hilfen.js";
+import { knopf, stein, titel, wortImText, istEigen, eigenesWort } from "./uebteile.js";
 import { kleinesBrett, FELDNAME } from "./kleinbrett.js";
 import * as woerterbuch from "./woerterbuch.js";
 import * as ton from "./ton.js";
@@ -57,10 +57,10 @@ export function zug(z, m, mehr) {
   let marke = null;     // hier kommt der nächste angetippte Stein hin
   let gewaehlt = null;  // andersherum: Platz des Steins, der schon angetippt ist und noch sein Feld sucht
   let satz = null, tipps = 0, zu = false;
-  const versuche = [];  // jeder andere gelegte Zug: { gelegt, punkte, platz, gut }
+  const versuche = [];  // jeder andere gelegte Zug: { gelegt, punkte, platz, gut, eigen }
   let du = null;        // der Versuch, der neben der Lösung stehen wird: der letzte, aber ein guter bleibt
   let aufgedeckt = false; // Die Lösung liegt da. Auflösen geht auch, während noch nachgeschlagen wird.
-  let antwort = null;   // die Rückmeldung, solange sie dasteht. Wer etwas anfasst, sucht weiter.
+  let antwort = null;   // die Rückmeldung oder die Frage nach einem Wort, solange sie dasteht. Wer etwas anfasst, sucht weiter.
   let liegt = new Map(Object.entries(belegt).map(([feld, s]) => [feld, s.buchstabe])); // was sich nachschlagen lässt: Feld → Buchstabe
 
   woerterbuch.laden().catch(() => {}); // schon mal holen, gebraucht wird es erst beim Legen
@@ -313,11 +313,13 @@ export function zug(z, m, mehr) {
     zu = true;
     satz = "Schlage nach …";
     const warten = setTimeout(zeichnen, 200); // meistens ist die Antwort schneller
-    let ungueltig, alle;
+    let niemals, eigene, offen, alle;
     try {
-      const gelten = await Promise.all(woerter.map(w => woerterbuch.gilt(w.wort)));
-      ungueltig = [...new Set(woerter.filter((_, i) => !gelten[i]).map(w => w.wort))];
-      if (!ungueltig.length) alle = await woerterbuch.zuege(m.brett, m.bank);
+      const was = await Promise.all(woerter.map(w => woerterbuch.auskunft(w.wort))), sind = art => [...new Set(woerter.filter((_, i) => was[i] === art).map(w => w.wort))];
+      niemals = sind("niemals");
+      eigene = sind("fehlt").filter(istEigen);
+      offen = sind("fehlt").filter(w => !istEigen(w));
+      if (!niemals.length && !offen.length) alle = await woerterbuch.zuege(m.brett, m.bank);
     } catch {
       clearTimeout(warten);
       if (!nochDa() || aufgedeckt) return;
@@ -328,25 +330,41 @@ export function zug(z, m, mehr) {
     }
     clearTimeout(warten);
     if (!nochDa() || aufgedeckt) return;
-    if (ungueltig.length) {
+    if (niemals.length) {
       zu = false;
-      satz = [...antippbar(ungueltig, z.nachschlagen), ` ${ungueltig.length > 1 ? "stehen" : "steht"} nicht im Wörterbuch.`];
+      satz = [...antippbar(niemals, z.nachschlagen), ` ${niemals.length > 1 ? "gelten" : "gilt"} nicht.${niemals.some(w => w.length <= 3) ? " Kurze Wörter kennen wir alle." : ""}`];
       return zeichnen();
     }
+    if (offen.length) return entscheiden(offen);
     const platz = platzUnter(alle, punkte), r = rueckmeldung(m, mein, platz), gleich = v => [...v.gelegt].sort().join() === [...mein].sort().join();
     let versuch = versuche.find(gleich); // Derselbe Zug noch einmal ist kein neuer Versuch.
-    if (!versuch) versuche.push(versuch = { gelegt: mein, punkte, platz, gut: r.gut });
+    if (!versuch) versuche.push(versuch = { gelegt: mein, punkte, platz, gut: r.gut, eigen: eigene.length > 0 });
     if (r.gut || !du?.gut) du = versuch;
     if (r.gut) { geloest(m.nr); ton.klopfen(0.8); }
     if (r.art === "genau") return aufloesen();
     zu = false;
     satz = null;
-    antwort = r;
+    antwort = eigene.length ? { ...r, satz: [`${r.satz} `, ...antippbar(eigene, z.nachschlagen), ` ${eigene.length > 1 ? "gelten" : "gilt"}, weil du es sagst.`] } : r;
     // Die Plätze der Knöpfe bleiben gleich, nur der wichtigere wechselt. Links war eben noch „Zurückholen“, dort darf nichts verraten werden.
     const lieberAufloesen = r.gut || versuche.filter(v => !v.gut).length > 1;
     z.zeigen({ unten: [bank, el("div", { klasse: "u-knoepfe" },
       knopf("Weiter suchen", () => { weiterSuchen(); zeichnen(); }, { klasse: lieberAufloesen ? "" : "haupt" }),
       knopf("Lösung zeigen", aufloesen, { klasse: lieberAufloesen ? "haupt" : "" }))] });
+    zeichnen();
+  }
+
+  // Das Wort fehlt nur in unserer Liste. Wie in der Partie entscheidet man selbst mit dem Duden, mit denselben Worten wie dort.
+  // Der Duden liegt da, wo eben noch „Prüfen“ stand: Ein Tipp zu viel lässt so nichts aus Versehen gelten.
+  function entscheiden(offen) {
+    const eins = offen.length === 1;
+    zu = false;
+    satz = null;
+    antwort = { kopf: `${eins ? "Gilt" : "Gelten"} ${aufzaehlen(offen)}?`,
+      satz: `${eins ? "Das Wort fehlt" : "Diese Wörter fehlen"} in unserer Liste, aber die hat Lücken. Schau im Duden nach und entscheide selbst. Namen zählen nicht.` };
+    z.zeigen({ unten: [bank, el("div", { klasse: "u-knoepfe" },
+      knopf(eins ? "Gilt" : "Alle gelten", () => { for (const w of offen) eigenesWort(w, true); weiterSuchen(); festlegen(); }),
+      knopf(eins ? "Gilt nicht" : "Eins gilt nicht", () => { weiterSuchen(); satz = "Dann such weiter. Deine Steine liegen noch da."; zeichnen(); }),
+      eins ? el("a", { klasse: "knopf haupt", target: "_blank", rel: "noopener noreferrer", href: dudenAdresse(offen[0]) }, "Im Duden") : knopf("Im Duden", () => z.nachschlagen(offen), { klasse: "haupt" }))] });
     zeichnen();
   }
 

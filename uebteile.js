@@ -3,7 +3,7 @@
 import { STEINE } from "./regeln.js";
 import { ZWEIER, alsSatz } from "./daten/zweier.js";
 import { BEDEUTUNGEN } from "./daten/bedeutungen.js";
-import { el, steinBild, schief, tastfeld, ticken, dudenAdresse } from "./hilfen.js";
+import { el, steinBild, schief, tastfeld, ticken, dudenAdresse, lesen, schreiben } from "./hilfen.js";
 
 export const knopf = (text, tun, { klasse = "", aus = false, ...mehr } = {}) =>
   el("button", { type: "button", klasse, disabled: aus, onclick: () => { ticken(); tun(); }, ...mehr }, text, tastfeld());
@@ -21,6 +21,16 @@ export const wort = (w, klasse = "") => el("span", { klasse: `wort ${klasse}`, r
     return s;
   }));
 
+// ---------- Eigene Wörter ----------
+
+// Keine freie Liste ist vollständig. Was darin fehlt, lässt man wie in der Partie selbst gelten, und das Gerät merkt es sich.
+const eigene = new Set([lesen("eigenewoerter") ?? []].flat());
+export const istEigen = w => eigene.has(w);
+export function eigenesWort(w, gilt) {
+  if (gilt) eigene.add(w); else eigene.delete(w);
+  schreiben("eigenewoerter", [...eigene]);
+}
+
 // ---------- Nachschlagen ----------
 
 export const imDuden = w => el("a", { klasse: "u-duden", target: "_blank", rel: "noopener noreferrer", href: dudenAdresse(BEDEUTUNGEN[w]?.[1] ?? w), "aria-label": `${w} im Duden nachschlagen` }, "Im Duden");
@@ -30,7 +40,9 @@ export const wortImText = (w, tun) => el("button", { type: "button", klasse: "u-
 
 const eintrag = w => {
   const sinn = ZWEIER[w] ?? BEDEUTUNGEN[w]?.[0];
-  return el("div", { klasse: "u-eintrag" }, el("b", {}, w), imDuden(w), el("p", {}, sinn ? alsSatz(sinn) : "Dazu steht hier nichts. Schau im Duden nach."));
+  const text = el("p", {}, sinn ? alsSatz(sinn) : istEigen(w) ? "Fehlt in unserer Liste. Es gilt, weil du es so entschieden hast." : "Dazu steht hier nichts. Schau im Duden nach.");
+  return el("div", { klasse: "u-eintrag" }, el("b", {}, w), imDuden(w), text,
+    istEigen(w) ? knopf("Gilt doch nicht", () => { eigenesWort(w, false); text.nextSibling.remove(); text.textContent = "Gilt nicht mehr. Beim nächsten Prüfen fragen wir dich wieder."; }) : null);
 };
 
 // ---------- Zonen ----------
