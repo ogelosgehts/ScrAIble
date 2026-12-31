@@ -213,7 +213,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, welche Züge zeigt der Otter, und wer lag wann wie weit zurück? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
 | `daten/` | 76 Turnierzüge, die Zweier, die teuren Dreier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
-| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen und rechnet die vorhandenen nach. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
+| `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen und rechnet die vorhandenen nach. `luecken-suchen.js` sieht nach, ob unserer Liste ein Wort fehlt, das ein Rätsel besser löst. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
 | `entwuerfe/nachlese/` | Entwurf der Nachlese, getrennt vom Spiel. Was wo eingebaut ist, steht dort in `LIESMICH.md` |
@@ -273,6 +273,15 @@ Welche Wörter in der Nachlese als bekannt gelten, steht in `daten/bekannt.bin`.
 1. `node werkzeug/woerter-pruefen.js` fragt den Turnier-Checker und vergleicht unsere Bedeutungen mit dem [Wiktionary](https://de.wiktionary.org). Braucht Internet und fragt nur, was noch nicht im Prüfbuch steht.
 2. Beugungen wie „er-Form von kuren“ prüft es selbst. Die übrigen Bedeutungen stellt es nebeneinander, die muss jemand lesen. Was stimmt, bestätigt `node werkzeug/woerter-pruefen.js --stimmt FAN WUST`.
 3. Kommt eine neue Übung oder Wortliste dazu, gehört sie in `woerterDerApp()` in `werkzeug/woerter.js`. Für neue Dateien in `daten/` erinnert der Test daran.
+
+**Neue Rätsel auf Lücken prüfen:** Unsere Liste kennt nicht jedes Wort. Ein Rätsel ist deshalb erst fertig, wenn auch kein *fehlendes* Wort die Lösung schlägt. `tests.js` wird sonst rot.
+
+1. `node werkzeug/luecken-suchen.js` sammelt Wörter, die fehlen könnten: alle Titel aus dem Wiktionary (die Liste erscheint jeden Monat neu), Formen wie KRIECHER → KRIECHERIN und übliche Beugungen. Es legt sie probeweise mit und schlägt nach, was der Lösung nahe kommt, bis neun Buchstaben selbst im Turnier-Checker. Längere schaut jemand im Duden nach.
+2. Gilt ein Wort, gehört es in die Liste (siehe oben). Danach das Rätsel nachrechnen, berichtigen oder weglassen und noch einmal prüfen.
+3. Rohmaterial aus `zuege-suchen.js` lässt sich vorab prüfen: `node werkzeug/luecken-suchen.js treffer.jsonl`.
+4. Etwa einmal im Jahr und bei jeder neuen Auflage des Dudens: `node werkzeug/luecken-suchen.js --alle`, vorher bei einer neuen Auflage die Adresse in `werkzeug/checker.js` anpassen.
+
+Alles findet auch diese Suche nicht: Wörter, die in keiner der Quellen stehen, und im Endspiel Züge, die erst später möglich werden. Dafür fragt das Rätsel bei unbekannten Wörtern nach.
 
 Neue Dreier kommen in `daten/dreier.js` immer hinten an und brauchen eine neue Kennung in `uebstand.js`.
 

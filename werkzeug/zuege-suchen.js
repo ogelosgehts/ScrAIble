@@ -9,6 +9,7 @@
 //
 // Die Treffer sind Rohmaterial. Auswählen, begründen (satz), eine nr vergeben und bei Endspielen einen rueckstand
 // festlegen, bei dem nur gute Züge gewinnen: Das bleibt Handarbeit, denn viele Treffer sind korrekt, aber langweilig.
+// Vorher node werkzeug/luecken-suchen.js treffer.jsonl: Es sortiert aus, wo ein Wort besser wäre, das unserer Liste fehlt.
 
 import fs from "node:fs";
 import { alleSteine, steinInfo, STEINE, BAENKCHEN, bonusAuf, feldPos, mischen } from "../regeln.js";

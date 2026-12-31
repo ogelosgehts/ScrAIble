@@ -25,6 +25,8 @@ import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./r
 import { LIEBLINGE } from "./daten/lieblinge.js";
 import { MOMENTE, sagen, momentVon, mitnehmen, schlusssatz } from "./otterbot.js";
 import { GEPRUEFT } from "./werkzeug/geprueft.js";
+import { OHNE_LUECKE } from "./werkzeug/lueckenbuch.js";
+import { vermutungen, gefahren, ueberholt, stellungsAbdruck, lueckenLesen } from "./werkzeug/luecken.js";
 import { woerterDerApp, falscheDerApp, bedeutungenDerApp, abdruck, buchLesen, klingtNachName, WORTDATEIEN } from "./werkzeug/woerter.js";
 import { ZUEGE as ENTWURF } from "./entwuerfe/nachlese/beispiel.js";
 
@@ -2027,6 +2029,21 @@ test("Wortprüfung", "was die Übungen als falsch zeigen, gilt wirklich nicht", 
 });
 test("Wortprüfung", "jede Bedeutung ist verglichen und seitdem unverändert", () =>
   gleich([...bedeutungenDerApp()].filter(([w, sinn]) => BUCH.get(w)?.sinn !== abdruck(sinn)).map(([w]) => w), [], ERST_PRUEFEN));
+test("Wortprüfung", "bei jedem Rätsel ist nachgesehen, ob ein fehlendes Wort besser wäre", () => {
+  const buch = lueckenLesen(OHNE_LUECKE);
+  gleich(AUFGABEN.filter(m => !buch.has(stellungsAbdruck(m))).map(m => m.nr), [], "Bitte node werkzeug/luecken-suchen.js ausführen:");
+});
+test("Wortprüfung", "die Suche nach Lücken hätte KRIECHERIN gefunden", () => {
+  const da = new Set(["KRIECHER", "KRIECHERS", "KOLLEGE", "KOLLEGEN", "MAUER"]), neu = vermutungen(da, ["Straße", "zu_Hause", "Mauer", "Berlin"], new Set(["BERLIN"]));
+  gleich(["KRIECHERIN", "KRIECHERINNEN", "KOLLEGIN", "STRASSE", "BERLIN", "MAUER", "ZU_HAUSE"].map(w => neu.has(w)), [true, true, true, true, false, false, false]);
+  const heute = AUFGABEN.find(m => m.nr === 17), damals = { ...heute, ent: "J5N,J7E", wort: "NIE" };
+  gleich(gefahren(heute, GRAPH, w => w === "KRIECHERIN").map(z => [z.fehlen, z.punkte])[0], [["KRIECHERIN"], 51]);
+  gleich(gefahren(heute, GRAPH, () => false), []);
+  gleich(ueberholt(heute, GRAPH), "");
+  gleich(stellungsAbdruck(heute) === stellungsAbdruck(damals), false, "andere Lösung, neuer Abdruck:");
+  const schwaecher = zugliste(GRAPH, heute.brett, [...heute.bank]).find(z => z.punkte < 40);
+  gleich(ueberholt({ ...heute, ent: schwaecher.gelegt.join(), wort: schwaecher.wort, p: schwaecher.punkte }, GRAPH), `KRIECHERIN (51) ist besser als ${schwaecher.wort} (${schwaecher.punkte})`);
+});
 test("Wortprüfung", "keine Bedeutung erklärt nur einen Namen", () => {
   gleich([...bedeutungenDerApp()].filter(([, [sinn]]) => klingtNachName(sinn)).map(([w, [sinn]]) => `${w}: ${sinn}`), []);
   gleich(["männlicher Vorname", "Automarke aus Ingolstadt", "Hauptstadt von Italien. Auch ein Mann", "Land in Europa. Mehrzahl von Pole"].map(klingtNachName), [true, true, true, true]);

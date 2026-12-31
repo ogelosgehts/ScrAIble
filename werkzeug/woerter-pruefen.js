@@ -10,12 +10,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { entpacken } from "../zuggenerator.js";
+import { giltImTurnier, holen, nebeneinander, warten, LAENGSTES } from "./checker.js";
 import { GEPRUEFT } from "./geprueft.js";
 import { woerterDerApp, falscheDerApp, bedeutungenDerApp, abdruck, buchLesen, buchText, klingtNachName } from "./woerter.js";
 
-const CHECKER = "https://scrabble-info.de/scripts/checker29/checker9.php", LAENGSTES = 9;
 const WIKTIONARY = "https://de.wiktionary.org/w/api.php";
-const KENNUNG = { "User-Agent": "wortpruefung/1.0" };
 
 const graph = await entpacken(fs.readFileSync(new URL("../daten/woerter.bin", import.meta.url)));
 const orte = woerterDerApp(graph), falsche = falscheDerApp(), sinne = bedeutungenDerApp();
@@ -24,32 +23,9 @@ const eintrag = w => { if (!buch.has(w)) buch.set(w, { gilt: "?", sinn: "" }); r
 const speichern = () => fs.writeFileSync(new URL("geprueft.js", import.meta.url),
   `// Prüfbuch, geschrieben von werkzeug/woerter-pruefen.js. Bitte nicht von Hand ändern.\nexport const GEPRUEFT = \`\n${buchText(buch)}\n\`;\n`);
 
-const warten = sekunden => new Promise(weiter => setTimeout(weiter, sekunden * 1000));
-
-async function holen(adresse, angaben, versuche = 5) {
-  const antwort = await fetch(adresse, { ...angaben, headers: KENNUNG, signal: AbortSignal.timeout(20000) });
-  if (antwort.status === 429 && versuche > 1) { // zu schnell gefragt
-    await warten(Math.min(Number(antwort.headers.get("retry-after")) || 5, 30));
-    return holen(adresse, angaben, versuche - 1);
-  }
-  if (!antwort.ok) throw new Error(`${new URL(adresse).host} antwortet mit ${antwort.status}`);
-  return antwort;
-}
-
-// Höchstens vier Anfragen zugleich, der Checker gehört einem Verein.
-async function nebeneinander(liste, tun) {
-  const rest = [...liste];
-  await Promise.all(Array.from({ length: 4 }, async () => { while (rest.length) await tun(rest.shift()); }));
-}
-
 // ---------- Gilt es? ----------
 
-async function nachsehen(wort) {
-  const seite = await (await holen(CHECKER, { method: "POST", body: new URLSearchParams({ Testwort: wort }) })).text();
-  const gilt = seite.includes('class="no-valid"') ? "nein" : seite.includes('class="valid"') ? "ja" : null;
-  if (!gilt) throw new Error(`Der Turnier-Checker antwortet anders als erwartet (${wort})`);
-  eintrag(wort).gilt = gilt;
-}
+const nachsehen = async wort => { eintrag(wort).gilt = await giltImTurnier(wort); };
 
 // ---------- Stimmt die Bedeutung? ----------
 
