@@ -50,7 +50,8 @@ export function endstand(m, gelegt) {
 
 // Vergleicht nicht nur, ob es derselbe Zug ist, sondern wie viel fehlt.
 // genau: derselbe Zug. gut: zählt als gelöst. kopf: Überschrift der Auflösung, deshalb in der Vergangenheit.
-// art: genau, fast, gewinnt, remis, verliert, offen (nicht durchgerechnet), teuerster, rest (viele Punkte, schwacher Rest), mehr, vielMehr
+// besser: nur mit einem Wort, das unserer Liste fehlt, sonst wäre es ja die Lösung.
+// art: genau, besser, fast, gewinnt, remis, verliert, offen (nicht durchgerechnet), teuerster, rest (viele Punkte, schwacher Rest), mehr, vielMehr
 export function urteil(m, gelegt) {
   const loesung = m.ent.split(","), { punkte } = pruefen(m, gelegt), behalten = rest(m.bank, gelegt);
   const gleich = (a, b) => schluessel(a) === schluessel(b);
@@ -63,8 +64,10 @@ export function urteil(m, gelegt) {
     if (ende === null) return nein("offen", "Nicht durchgerechnet");
     return ende > 0 ? ja("gewinnt", "Gewinnt auch") : ende ? nein("verliert", "Das reicht nicht") : nein("remis", "Nur unentschieden");
   }
+  const vorsprung = punkte - m.p + (m.gier ? restwert(behalten) - restwert(rest(m.bank, loesung)) : 0);
+  if (vorsprung > 0.05) return ja("besser", "Besser als unsere Lösung"); // etwas Luft, Kommazahlen runden
   if (m.gier) {
-    if (punkte + restwert(behalten) >= m.p + restwert(rest(m.bank, loesung)) - 3) return ja("fast", "Fast genauso gut");
+    if (vorsprung >= -3) return ja("fast", "Fast genauso gut");
     if (punkte >= m.max) return nein("teuerster", "Der teuerste, nicht der beste");
     if (punkte >= m.p) return nein("rest", "Viele Punkte, schwacher Rest");
   } else if (punkte >= 0.85 * m.p) return ja("fast", "Fast genauso gut");
@@ -86,6 +89,7 @@ export function rueckmeldung(m, gelegt, platz) {
   const zug = `${woerter[0].wort}: ${punkteText(punkte)}`, mitPlatz = `${zug}. ${platz === 1 ? "Mehr bringt keiner." : platz === 2 ? "Ein Zug bringt mehr." : `${platz - 1} Züge bringen mehr.`}`;
   const [kopf, ...saetze] = {
     genau: ["Gefunden", mitPlatz],
+    besser: ["Besser als unsere Lösung", `${zug}. ${m.gier ? "Samt dem Rest auf dem Bänkchen ist das mehr" : `Das sind ${punkte - m.p} mehr`} als bei uns. Gilt als gelöst.`],
     fast: ["Fast genauso gut", `${mitPlatz} Gilt als gelöst.`],
     gewinnt: ["Damit gewinnst du", `${zug}. Gilt als gelöst, aber es geht noch besser.`],
     remis: ["Das reicht nicht", `${zug}. Damit endet es unentschieden.`],
@@ -96,7 +100,7 @@ export function rueckmeldung(m, gelegt, platz) {
     mehr: ["Da liegt mehr", mitPlatz],
     vielMehr: ["Da liegt viel mehr", mitPlatz]
   }[art];
-  return { art, gut, kopf, satz: [...saetze, art !== "genau" && naehe(m, gelegt)].filter(Boolean).join(" ") };
+  return { art, gut, kopf, satz: [...saetze, art !== "genau" && art !== "besser" && naehe(m, gelegt)].filter(Boolean).join(" ") };
 }
 
 // Die Frage unter der Lösung, bevor die Begründung kommt

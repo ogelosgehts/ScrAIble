@@ -7,7 +7,7 @@ import { steinwelt, neuerStein } from "./physik.js";
 import { tischwelt, freierStein, festes, beruehrung, KANTE } from "./tischphysik.js";
 import { entpacken, hat, alleWoerter, zugliste } from "./zuggenerator.js";
 import { wortschatzPacken, wortschatzLesen } from "./wortschatz.js";
-import { DAZU, NAMEN, WEG } from "./daten/ausnahmen.js";
+import { DAZU, NAMEN, WEG, niemals } from "./daten/ausnahmen.js";
 import { AUFGABEN } from "./daten/aufgaben.js";
 import { BEDEUTUNGEN } from "./daten/bedeutungen.js";
 import { ZWEIER, UNGEWOHNT, GRUPPEN, TAFEL, FALSCHE, gilt } from "./daten/zweier.js";
@@ -1686,7 +1686,7 @@ const kurzeWoerter = [];
 let anzahlWoerter = 0;
 for (const w of alleWoerter(GRAPH)) { anzahlWoerter++; if (w.length <= 4) kurzeWoerter.push(w); }
 
-test("Wörterbuch", "ist vollständig geladen", () => gleich(anzahlWoerter, 589877));
+test("Wörterbuch", "ist vollständig geladen", () => gleich(anzahlWoerter, 589930));
 test("Wörterbuch", "kennt genau die 78 Zweier", () => gleich(kurzeWoerter.filter(w => w.length === 2).sort(), Object.keys(ZWEIER).sort()));
 test("Wörterbuch", "Berichtigungen sind drin", () => {
   gleich(DAZU.filter(w => !hat(GRAPH, w)), []);
@@ -1699,11 +1699,17 @@ test("Wörterbuch", "Namen gelten nicht, gleich geschriebene Wörter schon", () 
   gleich(["KURT", "AXEL", "KAI", "POLEN", "AUDI"].filter(w => !hat(GRAPH, w)), [], "gelten laut Turnierliste");
 });
 
+test("Wörterbuch", "nur bei kurzen Wörtern und Namen ist sicher, dass etwas nicht gilt", () => {
+  gleich(["KRIECHERIN", "KRIECHERINNEN", "GAMER"].map(w => hat(GRAPH, w)), [true, true, true]);
+  gleich(["XYZ", "QU", "STOCKHOLM", "HANS"].map(niemals), [true, true, true, true]);
+  gleich(["HAUSX", "KRIECHERINX"].map(niemals), [false, false]); // fehlen nur, entscheiden muss man selbst
+});
+
 const WORTSCHATZ = wortschatzLesen(GRAPH, BEKANNT);
 test("Wortschatz", "kennt Alltagswörter und alle Zweier", () => {
   gleich(["AUSTERN", "FISCH", "ENDET", "CLOQUE", "HAUSX"].map(w => WORTSCHATZ.has(w)), [true, true, true, false, false]);
   gleich(Object.keys(ZWEIER).filter(w => !WORTSCHATZ.has(w)), []);
-  gleich(WORTSCHATZ.size, 23567);
+  gleich(WORTSCHATZ.size, 23568);
 });
 test("Wortschatz", "gehört zu genau diesem Wortgraphen", () => {
   const scheitert = tun => { try { tun(); return false; } catch { return true; } };
@@ -2039,7 +2045,7 @@ test("Nachschlagen", "findet beide Wörter durch ein Feld", () => {
 test("Übungszüge", "die Lösung ist der teuerste Zug, außer wo weniger mehr ist", () => jeAufgabe((m, loesung) => {
   const alle = zugliste(GRAPH, m.brett, m.bank);
   ja(alle.some(z => schluessel(z.gelegt) === schluessel(loesung)), "Lösung nicht gefunden");
-  gleich(alle[0].punkte, m.max);
+  gleich([alle.length, alle[0].punkte], [m.zuege, m.max], "Zahl der Züge und teuerster, siehe zuege-suchen.js nachrechnen");
   if (m.werte) {
     gleich(alle.filter(z => endstand(m, z.gelegt) === null).map(z => z.gelegt.join()), [], "ohne Endstand");
     gleich(Math.max(...Object.values(m.werte)), m.werte[schluessel(loesung)], "bester Endstand");
@@ -2079,6 +2085,14 @@ test("Rückmeldung", "die Lösung ist gefunden, der teuerste Zug nicht das Ende"
   if (m.gier) gleich([e.art, e.kopf], ["teuerster", "Mehr Punkte bringt kein Zug"]);
   else gleich([e.art, e.satz], ["verliert", `${pruefen(m, teurer.ent.split(",")).woerter[0].wort}: ${r.punkteText(teurer.p)}. Damit verlierst du um ${r.punkteText(-endstand(m, teurer.ent.split(",")))}.`]);
 }));
+// Was unserer Liste fehlt, kann mehr bringen als die Lösung. Rätsel 17 kannte KRIECHERIN erst nicht, deshalb steht es hier noch wie damals.
+const FRUEHER = { ...AUFGABEN[16], th: "rest", ent: "O6N,O7I,O8E", wort: "NIE", p: 31, max: 39, gier: { wort: "EINIg", p: 39, ent: "O4E,O5I,O6N,O7I,O8g", rest: "OO" } };
+test("Rückmeldung", "besser als die Lösung geht nur mit Wörtern, die unserer Liste fehlen", () => {
+  jeAufgabe(m => { for (const { gelegt } of alleZuege(m)) if (urteil(m, gelegt).art === "besser") throw new Error(gelegt.join()); });
+  gleich(melde(FRUEHER, ["L1E", "M1r", "N1I", "O1N"], 1), { art: "besser", gut: true, kopf: "Besser als unsere Lösung", satz: "KRIECHERIN: 51 Punkte. Samt dem Rest auf dem Bänkchen ist das mehr als bei uns. Gilt als gelöst." });
+  const billiger = { ...AUFGABEN[16], p: 39, max: 39, ent: "O4E,O5I,O6N,O7I,O8g", wort: "EINIg" };
+  gleich(melde(billiger, ["L1E", "M1r", "N1I", "O1N"], 1).satz, "KRIECHERIN: 51 Punkte. Das sind 12 mehr als bei uns. Gilt als gelöst.");
+});
 test("Rückmeldung", "HÖRBAR: Punkte, Platz und Nähe", () => {
   const m = AUFGABEN[33], hoerbar = alleZuege(m).find(z => z.punkte === 36 && pruefen(m, z.gelegt).woerter[0].wort === "HÖRBAR").gelegt;
   gleich(melde(m, hoerbar, platzUnter(alleZuege(m), 36)), { art: "vielMehr", gut: false, kopf: "Da liegt viel mehr", satz: `HÖRBAR: 36 Punkte. 4 Züge bringen mehr. ${STELLE_STIMMT}` });
@@ -2264,6 +2278,7 @@ test("Zug des Tages", "der geteilte Text", () => {
   gleich(teilText(34, tag, [36, 92]), "Rätsel 34 vom 24. November: erst 36, dann 92 Punkte");
   gleich(teilText(34, tag, [92]), "Rätsel 34 vom 24. November: 92 Punkte");
   gleich(teilText(12, null, [1]), "Rätsel 12: 1 Punkt");
+  gleich(teilText(17, null, [39, 51], true), "Rätsel 17: erst 39, dann 51 Punkte mit einem eigenen Wort");
 });
 
 test("Zug des Tages", "was auf dem Bild zum Teilen steht", () => {
@@ -2273,6 +2288,7 @@ test("Zug des Tages", "was auf dem Bild zum Teilen steht", () => {
   gleich(bildText(m, null, { ...zug, tipps: 2 }).satz, "Der beste von 312 Zügen, mit 2 Tipps");
   gleich(bildText(m, null, { ...zug, art: "mehr", gut: false, platz: 4, punkte: [1] }), { oben: "Rätsel 34", kopf: "Knapp daneben!", zahl: "1", einheit: "Punkt", satz: "Platz 4 von 312 Zügen" });
   gleich(bildText({ ...m, th: "endspiel" }, null, { ...zug, art: "verliert", gut: false, platz: 1 }).kopf, "Da ging noch was!");
+  gleich(bildText(m, null, { ...zug, art: "besser", eigen: true }), { oben: "Rätsel 34", kopf: "Besser als die Lösung!", zahl: "57", einheit: "Punkte", satz: "Platz 1 von 312 Zügen, ohne Tipp, mit eigenem Wort" });
 });
 
 // ---------- Rückgängig ----------

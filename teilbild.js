@@ -159,7 +159,7 @@ async function malen(m, { text, gelegt, otter, farbe }) {
 
 // ---------- Der Dialog ----------
 
-// zug: { punkte, gelegt, art, gut, platz, versuch, tipps } aus zug.js. tag: Datum, wenn es das Rätsel des Tages war
+// zug: { punkte, gelegt, art, gut, platz, versuch, tipps, eigen } aus zug.js. tag: Datum, wenn es das Rätsel des Tages war
 export function bildTeilen(m, tag, zug) {
   const url = `${location.origin}${location.pathname}#zug-${m.nr}`, name = `wortotter-raetsel-${m.nr}.jpg`;
   const text = { ...bildText(m, tag, zug), adresse: `${location.host}${location.pathname}`.replace(/(index\.html)?$/, "").replace(/\/$/, "") };
@@ -181,7 +181,7 @@ export function bildTeilen(m, tag, zug) {
   }, { klasse: "haupt", aus: true });
   const sichern = knopf("Bild speichern", () => el("a", { href: adresse, download: name }).click(), { klasse: kannBild ? "" : "haupt", aus: true });
   const nurLink = knopf("Nur den Link", async () => {
-    if (await linkTeilen(teilText(m.nr, tag, zug.punkte), url) === "kopiert") nurLink.firstChild.textContent = "Kopiert";
+    if (await linkTeilen(teilText(m.nr, tag, zug.punkte, zug.eigen), url) === "kopiert") nurLink.firstChild.textContent = "Kopiert";
   }, { klasse: "leise" });
 
   // Das Bild muss vor dem Tipp auf „Teilen“ fertig sein, sonst lässt der Browser das Teilen nicht mehr zu.

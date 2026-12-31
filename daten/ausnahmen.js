@@ -1,7 +1,8 @@
 // Berichtigt die freie Wortliste beim Bauen des Wortgraphen, siehe werkzeug/graph-bauen.js.
 // Zweier und Dreier folgen dem Spickzettel von Scrabble Deutschland (Februar 2025, 29. Auflage des Rechtschreibdudens):
 // https://scrabble-info.de/wp-content/uploads/2024/02/Spickzettel.pdf
-// Längere Wörter in DAZU fehlen der freien Liste, gelten aber im Turnier.
+// Längere Wörter in DAZU fehlen der freien Liste, gelten aber im Turnier. Ab zehn Buchstaben stehen sie im Duden (duden.de), denn die kennt der Turnier-Checker nicht.
+// Der letzte Absatz fiel bei den Rätseln auf, wo jemand KRIECHERIN gelegt hatte (Dezember 2026).
 // Einzige Abweichung bei den kurzen: FRA steht in der freien Liste und unter den Turnierwörtern, aber nicht auf dem Spickzettel. Es gilt hier.
 
 export const DAZU = `
@@ -23,6 +24,10 @@ export const DAZU = `
   OEUVRE ÖFTERM ONESIE SEANCE SERACS SUEVIN SUONEN TÜMELE TÜMELN TWERKS UBÖTEN UMKURV UMZONE VEGGIE
   CLOQUES CURLEND CURLENS EDDINGS JEMANDS NICEREN NICERES NICESTE SEIERTE SIDECUT SQUALEN
   AUSMEHRE CREMANTS CURLENDE FANSEITE NICESTEN NICESTER RAUHESTE RAUHSTEN RELEASEN SEIERTEN SQUALENE TAUIGERE
+  EIDAME EIDAMEN EIDAMES EIDAMS GAMER GAMERIN GAMERN GAMERS GEMUST GETACKT GIAURE GREUEL GREUELN GREUELS HEROS
+  SEIER SEIERE SEIERND SEIERNDE SEIERNDEM SEIERNDEN SEIERNDER SEIERNDES SEIERST SEIERT SEIERTEST SEIERTET SEIRE SIGNOR STADE
+  TACKEN TACKEND TACKENDE TACKENDEM TACKENDEN TACKENDER TACKENDES TACKEST TACKET TACKST TACKT TACKTE TACKTEN TACKTEST TACKTET TILLEN WETTEX
+  GAMERINNEN KOPFGESTANDEN KOPFSTEHEN KOPFZUSTEHEN KRIECHERIN KRIECHERINNEN
 `.trim().split(/\s+/);
 
 export const WEG = `
@@ -105,3 +110,8 @@ export const NAMEN = `
   STADTALLENDORF STADTLENGSFELD STADTOLDENDORF STADTPROZELTEN TREUENBRIETZEN BAUMSCHULENWEGS KATZENELNBOGENS
   KORSCHENBROICHS MÜNSTERMAIFELDS TREUENBRIETZENS WASSERTRÜDINGEN
 `.trim().split(/\s+/);
+
+// Steht ein Wort nicht im Wortgraphen, kann trotzdem unsere Liste schuld sein. Nur hier ist es sicher: Alle Wörter mit zwei und
+// drei Buchstaben stehen auf dem Spickzettel, und die Namen sind nachgesehen.
+const NAMENSLISTE = new Set(NAMEN);
+export const niemals = wort => wort.length <= 3 || NAMENSLISTE.has(wort);

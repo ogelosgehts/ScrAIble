@@ -9,9 +9,9 @@
   --text: var(--stein-text); --leise: #6A573C; --linie: #B6A17D; --tisch-hell: #F3E8CC;
   background: var(--feld) var(--birke); color: var(--text); overflow: hidden;
 }
-.u-hell button.haupt:not(:disabled) { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }
+.u-hell button.haupt:not(:disabled), .u-hell .knopf.haupt { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }
 .u-hell button:not(.feld, .u-platz):active:not(:disabled) { background: #DCCBA3; }
-.u-hell button.haupt:active:not(:disabled) { background: #4A4238; }
+.u-hell button.haupt:active:not(:disabled), .u-hell .knopf.haupt:active { background: #4A4238; }
 
 #ueben button b, #ueben button small, .u-auswahl button b, .u-auswahl button small { display: block; }
 .u-begruessung { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: -20px; }
@@ -33,11 +33,11 @@
 .u-oben .u-rechnung { font-weight: 700; }
 .u-mitte { container-type: size; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto; text-align: center; }
 .u-unten { position: relative; flex: none; display: grid; align-content: end; gap: 10px; }
-.u-unten button { min-height: 52px; }
+.u-unten button, .u-unten .knopf { min-height: 52px; }
 .u-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .u-unten .u-zwei button { min-height: 68px; font-size: 20px; }
 .u-knoepfe { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.u-knoepfe button { padding: 4px 2px; font-size: 16px; line-height: 1.15; } /* zwei Zeilen passen, ohne dass die Reihe wächst */
+.u-knoepfe button, .u-knoepfe .knopf { padding: 4px 2px; font-size: 16px; line-height: 1.15; } /* zwei Zeilen passen, ohne dass die Reihe wächst */
 
 /* ---------- Nachschlagen ---------- */
 
@@ -51,6 +51,7 @@
 }
 .u-eintrag { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; }
 .u-eintrag b { font-size: 20px; line-height: 1.3; }
+.u-unten .u-eintrag button { min-height: 44px; margin-top: 8px; padding: 4px 14px; font-size: 16px; }
 .u-eintrag p { flex-basis: 100%; font-size: 17px; line-height: 1.3; }
 #ueben .u-zettel .u-zu { position: absolute; top: 4px; right: 4px; width: 48px; min-height: 48px; padding: 0; border: 0; background: none; box-shadow: none; font-size: 28px; line-height: 1; }
 
@@ -180,7 +181,7 @@
   .u-mitte { grid-area: 1 / 1 / 3 / 2; }
   .u-unten { grid-area: 2 / 2; }
   .u-bank { --mass: min((50vw - 64px) / 7, 44px); }
-  .u-unten button { min-height: 46px; }
+  .u-unten button, .u-unten .knopf { min-height: 46px; }
   .u-mauer { --mass: min(48px, calc((50vw - 60px) / var(--anzahl))); }
 }
 /* Kleine Handys hochkant: Das Brett bekommt, was geht. */
@@ -195,5 +196,5 @@
   .u-warum p { font-size: 15px; line-height: 1.25; }
   .u-warum b { display: inline; }
   .u-warum b::after { content: ":"; }
-  .u-knoepfe button { font-size: 15px; }
+  .u-knoepfe button, .u-knoepfe .knopf { font-size: 15px; }
 }

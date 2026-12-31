@@ -3,6 +3,7 @@
 import { entpacken, hat, zugliste } from "./zuggenerator.js";
 import { wortschatzLesen } from "./wortschatz.js";
 import { blickwinkel } from "./rechnen.js";
+import { niemals } from "./daten/ausnahmen.js";
 
 async function holen(datei) {
   const antwort = await fetch(new URL(datei, import.meta.url));
@@ -17,7 +18,7 @@ const wortschatzHolen = () => wortschatz ??= holen("daten/bekannt.bin").then(lis
 
 const koennen = {
   async laden() { graph = await holen("daten/woerter.bin"); },
-  gilt: wort => hat(graph, wort),
+  auskunft: wort => hat(graph, wort) ? "gilt" : niemals(wort) ? "niemals" : "fehlt",
   bekannt: async wort => (await wortschatzHolen()).has(wort),
   zuege: (zeilen, bank) => zugliste(graph, zeilen, bank),
   async nachlesen(zug, vorwissen) {

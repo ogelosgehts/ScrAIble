@@ -526,7 +526,6 @@ INNEREN ja 1csjkkj
 INS ja t85ik6
 INSEL ja
 INTERNEN ja ulnifd
-ION ja
 IRE ja to8se4
 IRIS ja b74xjy
 IRRST ja ftaxeo
@@ -606,6 +605,7 @@ KREBS ja
 KREBSE ja
 KREISEN ja 2uw30z
 KRIECH ja 178d8e9
+KRIECHERIN ja 15v7fgy
 KRIEGE ja 1oowjc1
 KUFE ja 6tyzgi
 KUH ja 1k4zn5i
@@ -678,7 +678,6 @@ LÖFFEL ja
 LÖG ja 4o06wy
 LÖS ja 102numv
 LÖSE ja 1rynvd6
-LÖSEN ja qy30ic
 LÖT ja yetsc3
 LÖWE ja
 LÜD ja 11x82v3
@@ -803,7 +802,6 @@ NEUEN ja ngz4so
 NEUN ja 1rkzvvh
 NEUNZEHN ja 1f59srd
 NICK ja gyyqrt
-NIE ja b841f8
 NIX ja rd0xok
 NIXE ja 1w5zel7
 NO nein
