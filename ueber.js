@@ -1,9 +1,9 @@
 // „Über Wortotter“: wer es gemacht hat, wem Dank gebührt und unter welchen Lizenzen das Fremde steht. Von der Startseite.
 // Kommt etwas Fremdes dazu, gehört es hierher und in die README. Volle Texte liegen in lib/ und gehen auch ohne Internet.
 
-import { el, schliessKnopf, danebenSchliesst } from "./hilfen.js";
+import { el, link, schliessKnopf, danebenSchliesst } from "./hilfen.js";
+import { datenschutzZeigen } from "./datenschutz.js";
 
-const link = (text, href) => el("a", { href, target: "_blank", rel: "noopener" }, text);
 const FREESOUND = "https://freesound.org/people/";
 
 const DANK = [
@@ -37,6 +37,7 @@ export function ueberZeigen() {
     schliessKnopf(() => d.close()),
     el("img", { src: "bilder/otter/laptop.webp", width: 1000, height: 747, alt: "Ein Otter aus Filz treibt auf dem Rücken im Wasser und tippt auf einem Laptop. Auf dem Bildschirm halten sich drei Pixel-Otter an einer Scholle aus Buchstabensteinen fest." }),
     el("p", { klasse: "von" }, "Made by Max in Berlin"),
+    el("button", { type: "button", klasse: "leise", onclick: datenschutzZeigen }, "Datenschutz"),
     el("section", {}, el("h2", {}, "Danke an"), el("dl", {}, ...DANK.flatMap(([was, ...wer]) => [el("dt", {}, was), el("dd", {}, ...wer)]))),
     el("section", {}, el("h2", {}, "Lizenztexte"), ...TEXTE.map(lizenz)),
     el("p", { klasse: "hinweis" }, "Wortotter ist ein privates Projekt und hat nichts mit den Herstellern von Scrabble zu tun. Scrabble ist eine eingetragene Marke."));

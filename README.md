@@ -168,6 +168,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
 | `spielhilfe.js` | „So geht’s“: Steine legen, Regeln, bunte Felder |
 | `ueber.js` | „Über“: das Bild vom Otter, wer es gemacht hat, Dank und Lizenzen |
+| `datenschutz.js` | „Datenschutz“, aus „Über“: welche Daten wohin gehen und was im Gerät liegt. Ändert sich daran etwas, muss der Text mit |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
 | `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`, `#ueben-teuer`), Tafeln, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `teuer.js`, `uebteile.js` | Oberfläche für einen Turnierzug, für die fünf Übungen mit Zweiern und die vier mit teuren Steinen, gemeinsame Teile |

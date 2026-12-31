@@ -14,6 +14,9 @@ export function el(art, eigenschaften = {}, ...kinder) {
   return e;
 }
 
+// Ein Link nach draußen
+export const link = (text, href) => el("a", { href, target: "_blank", rel: "noopener" }, text);
+
 // ---------- Speicher ----------
 
 const VORSATZ = "wls.";
