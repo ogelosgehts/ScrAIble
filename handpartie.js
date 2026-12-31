@@ -4,11 +4,11 @@
 //   netz:   zwei bis vier Handys übers Internet, siehe post.js und briefkasten.js
 // Bänkchen, Ziehen und Tauschen kommen aus baenkchen.js. Regeln und Ablauf bleiben in partie.js.
 
-import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, STRAFE_ANZWEIFELN } from "./regeln.js";
+import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung } from "./partie.js";
 import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
-import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild } from "./baenkchen.js";
+import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import { zugAbschicken, zugAnnehmen } from "./packen.js";
 import { qrBild } from "./qrbild.js";
@@ -21,6 +21,7 @@ import * as briefkasten from "./briefkasten.js";
 import * as ton from "./ton.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
+import { zettelZeigen, mitschreiben, nameBauen } from "./punkteblatt.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 
 let weg, bank, brett;
@@ -69,6 +70,7 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
   beiTippWeiter(buehne.ueberspringen);
   $("#spiel-brett").replaceChildren(brett.bild, el("button", { id: "ganzes-brett", type: "button", hidden: true, onclick: brett.weit }, "Ganzes Brett"));
   window.addEventListener("keydown", tasteDruecken);
+  GROSS.addEventListener("change", zeigen); // gedreht: Dann ist womöglich Platz für das Brett
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && verpasst) return weg === "netz" ? netzZeigen() : zeigen();
     if (document.hidden && weg === "reihum" && stand && stand.phase === "legen" && !zu) { zu = true; gerade = false; zeigen(); }
@@ -287,10 +289,11 @@ function zeigen() {
   const sitz = wer(), verdeckt = zu || codeOffen() || (weg !== "netz" && stand.phase === "nachschlagen");
   const sicht = fuerSmartphone(stand, sitz);
   brettZeichnen();
-  bank.zeigen({ ...sicht, zurueckNr: sicht.zurueckNr + gestrichen, toene: lesen("toene") ?? true, verdeckt, frisch: frisch && !verdeckt, ...verdeckt ? { steine: [], imEntwurf: [] } : {} });
+  bank.zeigen({ ...sicht, zurueckNr: sicht.zurueckNr + gestrichen, verdeckt, frisch: frisch && !verdeckt, ...verdeckt ? { steine: [], imEntwurf: [] } : {} });
   // Beide Bänkchen sind neu, aber nur das offene ist schon gezeigt.
   if (!verdeckt) frisch = false;
   bewegen();
+  mitschreiben(stand);
 }
 
 // ---------- Bewegung ----------
@@ -361,10 +364,15 @@ function brettZeichnen() {
   brett.zeichnen(steine, legt ? stand.marke : null, new Set(legt && pruefung.code === "luecke" ? pruefung.felder : []));
 }
 
+// So groß, dass das Brett auch neben einem langen Text stehen bleibt, siehe hand.css
+const GROSS = matchMedia("(orientation: portrait) and (min-width: 700px) and (min-height: 760px), (orientation: landscape) and (min-width: 900px) and (min-height: 481px)");
+
 const zahl = n => String(n).replace("-", "−");
-const leuteImKopf = () => stand.spieler.map((p, i) => el("span", { klasse: p.raus ? "raus" : stand.phase !== "ende" && stand.amZug === i ? "dran" : "" }, el("b", {}, p.name), ` ${zahl(p.punkte - (auftritt?.wer === i ? auftritt.punkte : 0))}`));
-// Steht in der Leiste oben.
-const kopf = () => [el("div", { klasse: `k-leute zu${stand.spieler.length}` }, ...leuteImKopf())];
+const punkteJetzt = (p, i) => zahl(p.punkte - (auftritt?.wer === i ? auftritt.punkte : 0));
+const leuteImKopf = () => { const kurz = kurzeNamen(stand.spieler.map(p => p.name)); return stand.spieler.map((p, i) => el("span", { klasse: p.raus ? "raus" : stand.phase !== "ende" && stand.amZug === i ? "dran" : "" },
+  el("b", {}, ...nameBauen(p.name, kurz[i])), ` ${punkteJetzt(p, i)}`)); };
+// Steht in der Leiste oben: ein Streifen vom Punktezettel. Antippen holt den ganzen hervor.
+const kopf = () => [el("button", { type: "button", "data-tun": "punktezettel", klasse: `k-leute zu${stand.spieler.length}`, "aria-label": `Punktezettel: ${stand.spieler.map((p, i) => `${p.name} ${punkteJetzt(p, i)}`).join(", ")}. Alle Züge ansehen` }, ...leuteImKopf())];
 
 const woerterText = z => `${aufzaehlen(z.woerter.map(w => w.wort))}, ${punkteText(z.punkte)}`;
 const eins = z => z.woerter.length === 1;
@@ -389,10 +397,11 @@ const auslosungsSatz = () => stand.auslosung ? `${stand.auslosung.map((_, i) => 
 function ansicht({ auswahl }) {
   const seite = ansichtWaehlen(auswahl);
   $("#spiel-brett").hidden = Boolean(seite.ohneBrett);
+  $("#bank-spiel").classList.toggle("beim-pruefen", stand.phase === "nachschlagen" && !seite.ohneBrett);
   $("#bank-spiel").classList.toggle("ohne-brett", Boolean(seite.ohneBrett));
   // Neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles. Am Ende liegt dort der Zettel mit dem Ergebnis.
-  $("#steine").hidden = Boolean(seite.ohneBrett || seite.papier);
-  $("#beutel").classList.toggle("weg", Boolean(seite.ohneBrett || stand.phase === "ende"));
+  $("#steine").hidden = Boolean(seite.ohneBrett || seite.papier || stand.phase === "nachschlagen");
+  $("#beutel").classList.toggle("weg", Boolean(seite.ohneBrett || stand.phase !== "legen"));
   if (!seite.ohneBrett) for (const e of seite.lage) for (const p of [e, ...e.children]) if (p.matches("p:not(.vorschau, .grund, .hinweis)")) steineImSatz(p, stand.letzterZug?.woerter ?? []);
   ecke.papierZeigen($("#spiel-papier"), seite.papier ?? null, nachlesen);
   return { ...seite, mitte: kopf() };
@@ -463,23 +472,25 @@ function ansichtWaehlen(auswahl) {
   };
 }
 
+// Während ihr nachschlagt, liegen die Wörter als Steine da. Wo Platz ist, bleibt auch das Brett stehen, auf dem Handy reicht er dafür nicht.
 function nachschlagen() {
-  const z = stand.offen, zweifler = zweiflerVon(stand), einzeln = eins(z), zweifelst = ich === null || zweifler === ich;
+  const z = stand.offen, ohneBrett = !GROSS.matches, [erstes, ...weitere] = z.woerter, viele = weitere.length > 1, zweifler = zweiflerVon(stand), einzeln = eins(z), zweifelst = ich === null || zweifler === ich;
   const lage = [otterBild("lupe", "prueft"), titel(`${einzeln ? "Gilt" : "Gelten"} ${aufzaehlen(z.woerter.map(w => w.wort))}?`),
     satz(`${zweifler === ich ? "Du zweifelst" : `${name(zweifler)} zweifelt`} ${z.wer === ich ? "deinen Zug" : `den Zug von ${name(z.wer)}`} an.`),
-    el("div", { klasse: "stapel" }, ...z.woerter.map(w => el("a", { klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
-      href: dudenAdresse(w.wort) }, `${w.wort} im Duden nachschlagen`)))];
+    el("div", { klasse: "weitere" }, wortBild(erstes), ...weitere.map(w => wortBild(w, "klein"))),
+    el("div", { klasse: `stapel${viele ? " zu-zweit" : ""}` }, ...z.woerter.map(w => el("a", { klasse: "knopf", target: "_blank", rel: "noopener noreferrer",
+      href: dudenAdresse(w.wort), "aria-label": `${w.wort} im Duden nachschlagen` }, `${w.wort} im Duden${viele ? "" : " nachschlagen"}`)))];
   const ja = einzeln ? "Gilt" : "Alle gelten", nein = einzeln ? "Gilt nicht" : "Eins gilt nicht", meine = weg === "netz" ? stand.stimmen?.[ich] ?? null : null;
   if (weg === "netz") {
     const meldung = netzSatz();
     for (const text of stimmenSaetze(ja, nein, meine)) lage.push(satz(text));
     if (meldung) lage.push(satz(meldung));
   } else lage.push(satz("Entscheidet zusammen. Gilt es nicht, kommen die Steine zurück in den Beutel."));
-  if (binRaus()) return { lage, ohneBrett: true };
+  if (binRaus()) return { lage, ohneBrett };
   if (zweifelst) lage.push(knopf("zweifelZurueckziehen", "Doch nicht anzweifeln", { klasse: "leise" }));
   const wahl = (tun, text, an) => { const k = knopf(tun, text, { klasse: an ? "gewaehlt" : weg === "netz" ? "" : "haupt" }); k.setAttribute("aria-pressed", String(an)); return k; };
   return {
-    lage, ohneBrett: true,
+    lage, ohneBrett,
     neben: [wahl("gilt", ja, meine === true), wahl("giltNicht", nein, meine === false)]
   };
 }
@@ -854,6 +865,7 @@ function tun(was) {
     codeFertig() { code.zeigen = null; sichern(); zeigen(); },
     codeZeigen() { code.zeigen = code.letzter; sichern(); zeigen(); },
     einladen: einladungTeilen,
+    punktezettel: () => zettelZeigen(stand),
     losgehen() { if (netzEinwerfen({ typ: "starten", wer: ich })) netzZeigen(); },
     ...weg === "reihum" && stand?.offen && dabei(stand).length > 2 ? { anzweifeln: werZweifelt } : {},
     async neuLaden() { await (await import("./fassung.js")).neueFassungHolen(); location.reload(); }
@@ -913,15 +925,14 @@ function urteilen(gueltig) {
 const einladungTeilen = () => linkTeilen("Lust auf eine Partie Wortotter? 🦦 Wir legen abwechselnd Wörter, wann immer es gerade passt. Tippe auf den Link und gib deinen Namen ein, dann geht es los. Du brauchst keine App und keine Anmeldung.", briefkasten.netzEinladung(netz));
 
 async function menueZeigen() {
-  const toene = lesen("toene") ?? true;
   const wahl = await fragen("Menü", "", [
     ["hilfe", "So geht’s"],
     ...weg === "code" && code.letzter && !code.zeigen ? [["code", "Letzten Code zeigen"]] : [],
     ...weg === "netz" ? [["einladen", "Einladung noch einmal schicken"]] : [],
-    ["toene", toene ? "Töne ausschalten" : "Töne einschalten"]
+    ...geraetSchalter()
   ]);
-  if (wahl === "hilfe") hilfeZeigen();
+  if (wahl === "hilfe") hilfeZeigen({ weg });
   if (wahl === "code") tun("codeZeigen");
   if (wahl === "einladen") einladungTeilen();
-  if (wahl === "toene") { schreiben("toene", !toene); zeigen(); }
+  geraetSchalten(wahl);
 }

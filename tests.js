@@ -2464,6 +2464,39 @@ test("Handpartie", "ein neues Wort ist zu erkennen, auch nach dem Neuladen", () 
   gleich(p.wortKennung(tu(eins, "passen", 1)), null, "nach dem Passen");
 });
 
+// ---------- Punkteblatt ----------
+
+// Der Zettel auf dem Handy: „HA 4“, „gepasst“, „~HA 4“ für abgelehnt. Summen ohne Wort stehen als „=4“ da.
+const blatt = (s, wer) => p.rechnungVon(s, wer, true, true).map(z => z.art === "ohne" ? z.was : `${z.weg ? "~" : ""}${z.was ? `${z.was} ` : "="}${z.wert}${z.haken ? "✓" : ""}`);
+
+test("Punkteblatt", "Zu jedem Zug steht dabei, was es war", () => {
+  let s = tu(lege(partie({ steine: ["HAUSENT", "TISCHEN"] }), "HA", "H8", "w"), "zugLegen", 0);
+  const a = s.spieler[0].punkte;
+  s = tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: true });
+  s = tu(s, "tauschen", 1, { steine: s.spieler[1].steine.slice(0, 3) });
+  s = tu(s, "passen", 0);
+  gleich(blatt(s, 0), [`HA ${a}✓`, "gepasst"]);
+  gleich(blatt(s, 1), ["falsch gezweifelt -5", "3 getauscht"]);
+});
+test("Punkteblatt", "Ein abgelehntes Wort bleibt lesbar, aber durchgestrichen", () => {
+  const s = tu(lege(partie({ steine: ["HAUSENT", "TISCHEN"] }), "HA", "H8", "w"), "zugLegen", 0), a = s.spieler[0].punkte;
+  gleich(blatt(tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: false }), 0), [`~HA ${a}`, "=0"]);
+});
+test("Punkteblatt", "Verrät weder Bänkchen noch getauschte Steine", () => {
+  let s = partie({ steine: ["HAUSENT", "QXYCHEN"] });
+  s = tu(s, "tauschen", 0, { steine: s.spieler[0].steine.slice(0, 2) });
+  s = tu(s, "passen", 1);
+  const erlaubt = new Set(["art", "wert", "was", "weg", "haken", "alle"]);
+  for (const i of [0, 1]) for (const z of p.rechnungVon(s, i, true, true)) for (const [k, v] of Object.entries(z)) if (!erlaubt.has(k) || typeof v === "object" && v) throw new Error(`verrät ${k}`);
+  gleich([blatt(s, 0), blatt(s, 1)], [["2 getauscht"], ["gepasst"]]);
+});
+test("Punkteblatt", "Ähnliche Namen bleiben auch gekürzt zu unterscheiden", () => {
+  gleich(r.kurzeNamen(["Anna-Lena", "Anna-Maria", "Max"]), ["A…Lena", "A…Maria", "Max"]);
+  gleich(r.kurzeNamen(["Max", "Maxi", "Mia"]), ["Max", "Maxi", "Mia"]);
+  gleich(r.kurzeNamen(["Johanna", "Johannes"]), ["J…a", "J…es"]);
+  gleich(r.kurzeNamen(["Anna", "Anna 2"]), ["Anna", "A… 2"]);
+});
+
 // ---------- Offline-Start ----------
 
 if (typeof document === "undefined") {
