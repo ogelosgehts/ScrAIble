@@ -69,7 +69,7 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 - Stein auf dem Handy antippen, dann das Feld auf dem iPad.
 - Startfeld auf dem iPad antippen (erneut: senkrecht, noch einmal: aus), dann die Steine auf dem Handy der Reihe nach.
 
-**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt.
+**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt. Das gilt auch, wenn Brett und Bänkchen auf demselben Gerät sind: auf jedem iPad und auf Handys, wenn die App auf dem Home-Bildschirm liegt. Im Browser und auf kleinen Handys reicht der Platz dafür nicht, dort ist das Brett wichtiger.
 
 **Anzweifeln:** Ein gelegtes Wort zählt sofort. [Zurücknehmen](#verlegt-gepasst-nicht-gegolten) kann es nur, wer es gelegt hat. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
 
@@ -95,6 +95,8 @@ Nur zu zweit. Das iPad ist das Brett, die Handys halten die Steine. Verbunden si
 ## Ein Handy herumreichen
 
 Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Alle an diesem Gerät“. Für die dritte und vierte Person tippt ihr am Anfang auf „+ Noch jemand“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil. Das Brett geht beim Legen näher heran, „Ganzes Brett“ zeigt wieder alles.
+
+Auf dem iPad füllt das Brett den Bildschirm, hochkant und quer. Legt jemand anderes ein Wort, landen die Steine einer nach dem anderen und werden gezählt. Ein Tipp irgendwohin überspringt das. Hell unterlegt ist immer das letzte Wort. Der Beutel zeigt, wie viele Steine noch drin sind, und lässt sich auch hier schütteln. Das ist übers Internet und mit zwei Handys genauso.
 
 ## Übers Internet
 
@@ -176,7 +178,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `abgleich.js` | Holt für die Startseite den neuesten Stand aller Partien übers Internet |
 | `verlauf.js` | Macht aus dem Verlauf einer Partie wieder alle Züge mit Brett, Bänkchen und Punkten. Reine Funktionen |
 | `sw.js`, `fassung.js` | Start ohne Internet und neue Fassungen: Dateien im Gerät, Seite dazu |
-| `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel |
+| `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel, beides mit und ohne iPad |
 | `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |

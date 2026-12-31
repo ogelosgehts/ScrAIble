@@ -2434,6 +2434,20 @@ test("Rückgängig", "Dass ein Wort nicht galt, steht noch da, wenn danach jeman
   }
 });
 
+// ---------- Handpartie ----------
+
+test("Handpartie", "ein neues Wort ist zu erkennen, auch nach dem Neuladen", () => {
+  const s = partie({ steine: ["TORENSE", "NASALEI"] });
+  gleich(p.wortKennung(s), null, "am Anfang");
+  const eins = tu(lege(s, "TOR", "H8", "w"), "zugLegen", 0), k = p.wortKennung(eins);
+  gleich(typeof k, "string");
+  gleich(p.wortKennung(JSON.parse(JSON.stringify(eins))), k, "neu geladen");
+  const entwurf = lege(eins, "NA", "H9", "w");
+  gleich(p.wortKennung(entwurf), k, "Der Entwurf zählt noch nicht");
+  gleich(p.wortKennung(tu(entwurf, "zugLegen", 1)) === k, false, "das nächste Wort");
+  gleich(p.wortKennung(tu(eins, "passen", 1)), null, "nach dem Passen");
+});
+
 // ---------- Offline-Start ----------
 
 if (typeof document === "undefined") {
