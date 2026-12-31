@@ -31,7 +31,9 @@
   .hand .im-zug #spiel-lage p:not(.vorschau, .grund, .hinweis) { white-space: pre-line; } /* was aus dem eigenen Wort wurde, steht in einer eigenen Zeile */
   .hand .im-zug #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) p { font-size: 16px; line-height: 1.15; }
 }
-@media (max-width: 699px) and (min-height: 700px) { .hand .im-zug #spiel-lage { min-height: 92px; } } /* zwei Zeilen unter dem Knopf, ohne dass das Brett rutscht */
+/* Drei Zeilen unter der Überschrift, wie im ersten Zug: Verschwinden sie mit dem ersten gelegten Stein, rutscht das Brett nicht. */
+@media (max-width: 699px) and (orientation: portrait) { .hand .im-zug #spiel-lage { min-height: 94px; } .hand .im-zug #spiel-lage p:not(.vorschau, .grund, .hinweis) { line-height: 1.1; } }
+@media (max-width: 699px) and (orientation: portrait) and (max-height: 620px) { .hand .im-zug #spiel-lage { min-height: 88px; } }
 @media (max-width: 350px) { .hand .im-zug #spiel-lage { column-gap: 6px; padding-left: 10px; } .hand .im-zug #spiel-lage:has(.k-zuletzt > button) > h1 { font-size: 18px; } }
 @media (orientation: landscape) and (max-height: 480px) {
   .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) { padding-bottom: 0; }
@@ -138,20 +140,19 @@
 #ganzes-brett { position: absolute; right: 8px; bottom: 6px; min-height: 44px; padding: 4px 14px; border-radius: 22px; font-size: 15px; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
 #bank #ganzes-brett:active:not(:disabled) { background: #4A4238; }
 
-/* Der Tisch zum Ausprobieren liegt überall dort offen, wo er dem Brett nichts wegnimmt: auf jedem iPad, auf dem Handy in der App.
-   Reicht der Platz nicht, etwa in Safari mit seinen Leisten, klappt er erst auf, wenn ein Stein unterwegs ist, siehe .tisch-auf.
-   Bleibt etwas darauf liegen, bleibt er stehen, und das Brett wird so lange kleiner. */
+/* Der Tisch zum Ausprobieren liegt hochkant immer offen, auch leer. So bleibt das Brett stehen, wenn ein Stein dorthin wandert.
+   Ist der Bildschirm dafür niedrig, werden Bänkchen und Tisch flacher, damit das Brett möglichst groß bleibt.
+   Quer liegt er neben dem Brett. Reicht dort die Höhe nicht, klappt er erst auf, wenn ein Stein unterwegs ist, siehe .tisch-auf. */
 .hand #tisch { padding: 4px 6px 6px; }
 .hand #tisch:not(.benutzt) { display: none; }
-@container (orientation: portrait) and (max-aspect-ratio: 100/174) { .hand #tisch:not(.benutzt) { display: flex; } }
-@container (orientation: landscape) and (min-height: 272px) and (max-height: 480px) { .hand #tisch:not(.benutzt) { display: flex; } }
 .hand #steine { justify-self: center; margin-top: 8px; }
-@media (orientation: portrait) {
-  .hand #spiel-brett { transition: translate .18s ease-out; }
-  .hand .tisch-auf #spiel-brett { z-index: 2; translate: 0 calc(-1 * var(--tischhoehe, 0px)); }
-  .hand #bank-spiel:has(#tisch.benutzt) #spiel-brett { transition: none; } /* der Tisch bleibt stehen, das Brett ist schon richtig */
+@media (orientation: portrait) { .hand #tisch:not(.benutzt) { display: flex; } }
+@container (orientation: portrait) and (min-aspect-ratio: 100/174) and (max-width: 699px) {
+  .hand #steine { --mass: min((100vw - 16px - 12px - 24px) / 7, max(7.2cqh, 40px)); margin-top: 4px; }
+  .hand #tisch { padding-block: 2px; }
+  .hand #tisch .mulde { height: calc(var(--mass) * 1.02); }
 }
-@container (orientation: portrait) and (min-aspect-ratio: 100/174) { .hand #spiel-lage:has(~ #steine > .benutzt) .hinweis { display: none; } }
+@container (orientation: landscape) and (min-height: 272px) and (max-height: 480px) { .hand #tisch:not(.benutzt) { display: flex; } }
 .hand #steine.in-bewegung { position: relative; z-index: 5; } /* über dem Brett, dorthin lassen sich Steine ziehen */
 .hand .mulde { height: calc(var(--mass) * 1.1); }
 .hand #reihe { padding: 8px 6px 12px; }

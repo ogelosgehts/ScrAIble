@@ -421,6 +421,8 @@ function zugSatz() {
 
 const los = i => istJoker(stand.auslosung[i]) ? "den Joker" : steinInfo(stand.auslosung[i]).buchstabe;
 const loseSatz = () => stand.auslosung ? `${stand.auslosung.map((_, i) => zuZweit() || !i ? `${name(i)} zieht ${los(i)}` : `${name(i)} ${los(i)}`).join(", ")}.` : "";
+// Mit langen Namen oder zu viert füllt die Auslosung auf dem Handy schon zwei, drei Zeilen. Dann bleibt der Hinweis kurz, sonst rutscht das Brett.
+const ziehHinweis = () => !GROSS.matches && stand.zugNr === 1 && loseSatz().length > 30 ? "Zieh Steine aufs Brett." : "Zieh Steine aufs Brett. Oder tippe auf ein Feld, dann auf die Steine.";
 const auslosungsSatz = () => `${loseSatz()} ${name(stand.amZug)} fängt an.`.trim();
 
 // Liefert, was über, neben und unter den Steinen steht. Das Brett bleibt an seinem Platz.
@@ -504,7 +506,7 @@ function ansichtWaehlen(auswahl) {
     if (meldung) lage.push(satz(meldung));
     else if (stand.zugNr > 1 || geradeAusgestiegen(stand).length) lage.push(mitZweifel(satz(zuletztSatz()), hilfe));
     else if (loseSatz()) lage.push(satz(loseSatz())); // auch wer anfängt, will wissen, warum
-    if (!stand.inHand && !zweifel && stand.zugNr < 4 && !vorigesUrteil(stand, wer())) lage.push(satz(stand.marke ? PFEIL_DREHEN : mitMaus ? "Zieh Steine aufs Brett. Oder klicke auf ein Feld und schreib dein Wort." : "Zieh Steine aufs Brett. Oder tippe auf ein Feld, dann auf die Steine.", "hinweis"));
+    if (!stand.inHand && !zweifel && stand.zugNr < 4 && !vorigesUrteil(stand, wer())) lage.push(satz(stand.marke ? PFEIL_DREHEN : mitMaus ? "Zieh Steine aufs Brett. Oder klicke auf ein Feld und schreib dein Wort." : ziehHinweis(), "hinweis"));
     if (stand.inHand) lage.push(satz(brett.istNah() ? "Jetzt das Feld antippen." : `${TIPPE} dorthin, wo der Stein liegen soll.`, "hinweis"));
   }
   return {

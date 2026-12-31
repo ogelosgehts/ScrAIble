@@ -955,15 +955,12 @@ function reiheAnschliessen() {
     const r = $("#tisch").getBoundingClientRect();
     return antrieb?.brett && r.width && [15, 40, 60].some(weg => antrieb.brett.feldAn(r.left + r.width / 2, r.top - weg)) ? r.top : Infinity;
   };
-  // Hat der Tisch sonst keinen Platz, klappt er auf, solange ein Stein unterwegs ist. Hochkant rückt das Brett dafür
-  // so weit nach oben, über den Text. Die Mulden vom Bänkchen bleiben dabei, wo sie sind.
+  // Hat der Tisch sonst keinen Platz, klappt er über dem Text auf, solange ein Stein unterwegs ist.
+  // Brett und Bänkchen bleiben dabei, wo sie sind.
   const aufklappen = () => {
-    const tisch = $("#tisch"), spiel = $("#bank-spiel");
-    if (tisch.offsetParent) return;
-    spiel.classList.add("tisch-auf");
-    spiel.style.setProperty("--tischhoehe", `${tisch.offsetHeight}px`);
+    if ($("#tisch").offsetParent) return;
+    $("#bank-spiel").classList.add("tisch-auf");
     ziehen.orte = mulden.map(mitte);
-    if (antrieb?.brett && innerHeight > innerWidth) ziehen.kante = tisch.getBoundingClientRect().top;
   };
   const hoeherUeber = y => UEBER_DEM_FINGER * Math.max(0, Math.min(1, (ziehen.kante - y) / 60));
 
