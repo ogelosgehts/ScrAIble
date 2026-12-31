@@ -1,52 +1,93 @@
 // „So geht’s“: das Nötigste auf einen Blick, für alle, die danach suchen. Von der Startseite, aus dem Menü und beim Rätsel.
+// Erst Bilder mit wenigen Worten. Was man seltener braucht, steht zum Aufklappen darunter.
 
-import { BAENKCHEN, BONUS_ALLE_STEINE } from "./regeln.js";
-import { el, mitMaus, TIPPE, PFEIL_DREHEN, schliessKnopf, danebenSchliesst } from "./hilfen.js";
+import { BAENKCHEN, BONUS_ALLE_STEINE, STEINE } from "./regeln.js";
+import { el, mitMaus, steinBild, TIPPE, PFEIL_DREHEN, schliessKnopf, danebenSchliesst } from "./hilfen.js";
 
-const FARBEN = [["d", "2B", "Buchstabe zählt doppelt"], ["t", "3B", "Buchstabe zählt dreifach"], ["D", "2W", "Wort zählt doppelt"], ["T", "3W", "Wort zählt dreifach"]];
+const FARBEN = [["d", "2B", "Buchstabe × 2"], ["t", "3B", "Buchstabe × 3"], ["D", "2W", "Wort × 2"], ["T", "3W", "Wort × 3"]];
+
+// ---------- Bilder ----------
+
+const stein = (b, klasse = "") => { const s = steinBild(b, STEINE[b][1]); s.className += ` ${klasse}`; return s; };
+
+// Ein Stück Brett. Je Zeile ein Text: "." leer, ">" der Pfeil, große Buchstaben liegen schon, kleine sind gerade gelegt.
+const ausschnitt = (...zeilen) => el("div", { klasse: "ausschnitt", style: `--spalten:${zeilen[0].length}`, "aria-hidden": "true" },
+  ...zeilen.flatMap(z => [...z]).map(z => el("span", { klasse: "feld" },
+    z === "." ? null : z === ">" ? el("span", { klasse: "marke" }) : stein(z.toUpperCase(), z === z.toUpperCase() ? "" : "letzter"))));
+
+const beispiel = (geht, text, ...zeilen) => el("figure", { klasse: geht ? "geht" : "geht-nicht" }, ausschnitt(...zeilen),
+  el("figcaption", {}, el("b", {}, geht ? "✓ Geht" : "✗ Geht nicht"), text));
+
+// ---------- Texte ----------
 
 // Wie die Steine aufs Brett kommen, hängt davon ab, wo es liegt.
-const AM_IPAD = ["Tippe auf dem Handy einen Stein an, dann ein Feld auf dem iPad. Oder erst das Feld auf dem iPad, dann die Steine, sie legen sich der Reihe nach hin.",
-  "Der Pfeil zeigt, in welche Richtung es geht. Tippe noch mal aufs Feld, dann dreht er sich. Gelegte Steine holst du genauso einzeln zurück.",
-  "Zum Ausprobieren ziehst du Steine auf dem Handy nach oben. Das geht auch, während andere dran sind."];
-const OHNE_NETZ = ["Schieb dein Wort auf dem Handy nach oben, Antippen genügt. Tippe dann auf dem iPad auf das Feld, auf dem es anfängt, und gib es dort ein. Noch ein Tipp aufs Feld dreht den Pfeil.",
-  "Liegt es, tippst du auf dem Handy auf „gelegt“, dann kommen neue Steine. Nach dem Tauschen und wenn ein Wort nicht gilt, zeigt das iPad einen neuen Code für beide Handys."];
-const SELBST = () => ["Zieh einen Stein aufs Brett. Oder wähle ein leeres Feld und dann die Steine, sie legen sich der Reihe nach hin.",
-  `Der Pfeil zeigt, in welche Richtung es geht. ${PFEIL_DREHEN} Gelegte Steine holst du genauso einzeln zurück.`,
-  mitMaus ? "Mit der Tastatur: Feld anklicken und das Wort schreiben. Die Eingabetaste legt es, die Rücktaste nimmt den letzten Stein zurück." : null];
+const AM_IPAD = ["Tippe auf dem Handy einen Stein an.", "Tippe auf dem iPad auf das Feld.", "Noch ein Tipp aufs Feld dreht den Pfeil."];
+const OHNE_NETZ = ["Schieb dein Wort auf dem Handy nach oben, Antippen genügt.", "Tippe auf dem iPad auf das erste Feld und gib das Wort ein. Noch ein Tipp aufs Feld dreht den Pfeil.", "Tippe auf dem Handy auf „gelegt“, dann kommen neue Steine."];
+const SELBST = [`${TIPPE} auf ein leeres Feld. Der Pfeil zeigt, wohin es geht.`, "Wähle deine Steine, sie legen sich der Reihe nach hin.", PFEIL_DREHEN];
 
-const RUECKGAENGIG = "Verlegt? „Zug rückgängig“ nimmt dein Wort wieder vom Brett. Das geht 20 Sekunden lang, solange noch niemand anderes etwas getan hat.";
-const VERLEGT = {
-  code: "Ein gelegtes Wort lässt sich nicht zurücknehmen, das andere Handy könnte den Code schon haben. Deshalb fragt die App vor dem Legen.",
-  offline: "Verlegt? Auf dem Handy lässt sich „gelegt“ rückgängig machen, das Wort auf dem iPad bleibt."
+const TIPPS = {
+  ipad: [["Mehrere Steine", "Tippe erst auf das Feld auf dem iPad, dann auf die Steine. Sie legen sich der Reihe nach hin."],
+    ["Zurückholen", "Tippe den gelegten Stein auf dem iPad an."], ["Ausprobieren", "Zieh Steine auf dem Handy nach oben, auch während andere dran sind."]],
+  offline: [["Neuer Code", "Nach dem Tauschen und wenn ein Wort nicht gilt, zeigt das iPad einen neuen Code für beide Handys."]],
+  selbst: [["Ziehen", "Du kannst Steine auch einzeln aufs Brett ziehen."], ["Zurückholen", `${TIPPE} auf den gelegten Stein.`],
+    mitMaus ? ["Tastatur", "Feld anklicken und das Wort schreiben. Die Eingabetaste legt es, die Rücktaste nimmt den letzten Stein zurück."] : null]
 };
+
+const VERLEGT = {
+  code: ["Verlegt?", "Ein gelegtes Wort bleibt liegen, das andere Handy könnte den Code schon haben. Deshalb fragt die App vor dem Legen."],
+  offline: ["Verlegt?", "Auf dem Handy lässt sich „gelegt“ rückgängig machen. Das Wort auf dem iPad bleibt."]
+};
+
+// Stichwort und ein kurzer Satz, damit man beim Überfliegen findet, was man sucht.
+const stichworte = liste => el("dl", {}, ...liste.filter(Boolean).flatMap(([wort, satz]) => [el("dt", {}, wort), el("dd", {}, satz)]));
+const klappe = (name, offen, liste) => el("details", { open: offen }, el("summary", {}, name), stichworte(liste));
+
+const partie = weg => [
+  ["Reihum", "Du legst ein Wort, tauschst Steine oder passt."],
+  ["Anzweifeln", "Ob ein Wort gilt, entscheidet ihr. Wer es nicht glaubt, zweifelt es an, dann schlagt ihr nach. Das geht, bis die nächste Person legt."],
+  VERLEGT[weg] ?? ["Zug rückgängig", `Nimmt dein Wort 20 Sekunden lang zurück, solange noch niemand anderes etwas getan hat.${weg ? "" : " Mit Codes und am iPad ohne Internet geht das nicht."}`],
+  !weg || weg === "netz" || weg === "code" ? ["Vorausplanen", `${weg ? "Leg beim Warten" : "Hast du dein eigenes Brett vor dir, leg beim Warten"} schon Steine hin. Das siehst nur du.`] : null,
+  ["reihum", "code", "netz"].includes(weg) ? ["Punktezettel", "Tippe oben auf die Namen, dann siehst du alle Züge."] : null,
+  weg === "offline" ? ["Pause", "Oben links geht es hinaus. Die Partie wartet auf der Startseite."]
+    : ["Pause oder Aufgeben", "Beides steht oben links. Bei „Pause“ wartet die Partie auf der Startseite, bei „Aufgeben“ gewinnt die andere Person. Ab drei Personen spielen die anderen weiter."],
+  ["Schluss", "Alle haben zweimal hintereinander gepasst, oder der Beutel ist leer und jemand hat keine Steine mehr."],
+  weg ? null : ["An verschiedenen Orten", "Wähle „Zusammen spielen“, dann „Übers Internet“, und verschicke den Link."]
+];
+
+const RAETSEL = [
+  ["Das Ziel", "Du bekommst ein Brett und sieben Steine. Finde den besten Zug. Meistens ist das der mit den meisten Punkten, manchmal zählt mehr, welche Steine übrig bleiben."],
+  ["Prüfen", "Zeigt dir, wie gut dein Zug ist. Danach suchst du weiter oder siehst dir die Lösung an."],
+  ["Wort nachsehen", `${TIPPE} auf ein Wort auf dem Brett, dann steht da, was es heißt.`],
+  ["Wort fehlt?", "Kennt unsere Liste ein Wort nicht, schlägst du im Duden nach und entscheidest selbst, ob es gilt."]
+];
 
 // raetsel: Wer gerade an einem Rätsel sitzt, liest das zuerst, und nichts über Partien.
 // weg: In einer Partie steht nur da, was dort gilt. "ipad", "offline" (iPad ohne Internet), "reihum", "code" oder "netz". null: von der Startseite, also alles
 export function hilfeZeigen({ raetsel = false, weg = null } = {}) {
-  const teil = (name, ...saetze) => el("section", {}, el("h3", {}, name), ...saetze.filter(Boolean).map(s => typeof s === "string" ? el("p", {}, s) : s));
-  const amRaetsel = teil("Rätsel", "Du siehst eine Stellung aus einer Partie und sieben Steine. Gesucht ist der beste Zug. Meistens ist das der mit den meisten Punkten, manchmal zählt mehr, welche Steine übrig bleiben.",
-    "„Prüfen“ sagt dir, wie gut dein Zug ist. Danach kannst du weitersuchen oder dir die Lösung zeigen lassen.",
-    "Fehlt ein Wort in unserer Liste, schlägst du im Duden nach und entscheidest selbst, ob es gilt.",
-    `${TIPPE} auf ein Wort auf dem Brett, dann steht da, was es heißt.`);
-  const d = el("dialog", { klasse: "spielhilfe", "aria-labelledby": "spielhilfe-titel" },
+  const teil = (name, ...inhalt) => el("section", {}, el("h3", {}, name), ...inhalt);
+  const d = el("dialog", { klasse: "spielhilfe anleitung", "aria-labelledby": "spielhilfe-titel" },
     el("div", { klasse: "menue-kopf" }, el("h2", { id: "spielhilfe-titel" }, "So geht’s"), schliessKnopf(() => d.close())),
-    raetsel ? amRaetsel : null,
-    teil("Steine legen", ...weg === "ipad" ? AM_IPAD : weg === "offline" ? OHNE_NETZ : SELBST(),
-      weg || raetsel ? null : "Liegt ein iPad in der Mitte, tippst du den Stein auf dem Handy an und dann das Feld auf dem iPad."),
-    teil("Was erlaubt ist", "Wörter laufen von links nach rechts oder von oben nach unten. Alle Steine eines Zugs liegen in einer Reihe, und das neue Wort hängt an einem, das schon liegt. Wo sich Buchstaben berühren, muss jedes Mal ein gültiges Wort entstehen."),
-    teil("Punkte", "Die Zahl auf dem Stein ist sein Wert. Bunte Felder zählen nur in dem Zug, in dem ein Stein darauf gelegt wird:",
+    raetsel ? teil("Rätsel", stichworte(RAETSEL)) : null,
+    teil("Steine legen",
+      el("div", { klasse: "ablauf", "aria-hidden": "true" }, ausschnitt(">..."), el("span", {}, "→"), ausschnitt("wort")),
+      el("ol", { klasse: "handgriffe" }, ...(weg === "ipad" ? AM_IPAD : weg === "offline" ? OHNE_NETZ : SELBST).map(s => el("li", {}, s))),
+      weg || raetsel ? null : el("p", { klasse: "hinweis" }, "Mit iPad in der Mitte: Stein auf dem Handy antippen, dann das Feld auf dem iPad.")),
+    teil("Was erlaubt ist",
+      el("div", { klasse: "beispiele" },
+        beispiel(true, "Das neue Wort hängt an einem, das schon liegt.", "wOrt", ".T..", ".T..", ".E..", ".R.."),
+        beispiel(false, "Das neue Wort hängt nirgends dran.", "O...", "T..e", "T..i", "E...", "R..."),
+        beispiel(false, "Daneben entsteht TE, und das ist kein Wort.", "O...", "Te..", "Ti..", "E...", "R...")),
+      el("p", {}, "Wörter laufen nach rechts oder nach unten. Alle Steine eines Zugs liegen in einer Reihe.")),
+    teil("Punkte",
       el("ul", { klasse: "farben" }, ...FARBEN.map(([art, kurz, text]) => el("li", {}, el("span", { klasse: `farbe bonus-${art}`, "aria-hidden": "true" }, kurz), text))),
-      `Wer alle ${BAENKCHEN} Steine auf einmal legt, bekommt ${BONUS_ALLE_STEINE} Punkte dazu. Der Joker steht für jeden Buchstaben und zählt selbst nichts, auf dem Brett ist er rot.`),
-    raetsel ? null : teil("Zu zweit, zu dritt, zu viert", "Ihr legt reihum. Statt zu legen, kannst du Steine tauschen oder passen. Haben alle zweimal hintereinander gepasst, ist die Partie vorbei.",
-      "Ob ein Wort gilt, entscheidet ihr selbst: Wer es nicht glaubt, wählt „Anzweifeln“, dann schlagt ihr nach. Das geht, bis die nächste Person legt.",
-      !weg || weg === "netz" || weg === "code" ? `${weg ? "Beim Warten kannst du" : "Hast du dein eigenes Brett vor dir, kannst du beim Warten"} schon Steine auf dem Brett ausprobieren. Das siehst nur du, und wenn du dran bist, liegen sie noch da.` : null,
-      VERLEGT[weg] ?? RUECKGAENGIG + (weg ? "" : " Bei zwei Handys mit Codes und am iPad ohne Internet geht das nicht."),
-      ["reihum", "code", "netz"].includes(weg) ? "Tippe oben auf die Namen, dann kommt der Punktezettel mit allen Zügen." : null,
-      weg === "offline" ? "Oben links geht es jederzeit hinaus, die Partie wartet auf der Startseite."
-        : "Oben links geht es jederzeit hinaus: Bei „Pause“ wartet die Partie auf der Startseite, bei „Aufgeben“ gewinnt die andere Person. Ab drei Personen spielen die anderen weiter.",
-      weg ? null : "An verschiedenen Orten: Wähle „Zusammen spielen“ und „Übers Internet“, dann verschicke den Link. Wer ihn öffnet, ist dabei."),
-    raetsel || weg ? null : amRaetsel);
+      el("p", {}, "Bunte Felder zählen nur in dem Zug, in dem ein Stein darauf gelegt wird."),
+      el("ul", { klasse: "zaehlt" },
+        el("li", {}, el("span", { klasse: "probestein", "aria-hidden": "true" }, stein("W")), "Die kleine Zahl ist der Wert des Steins."),
+        el("li", {}, el("span", { klasse: "probestein", "aria-hidden": "true" }, stein("_")), "Der Joker ist jeder Buchstabe und zählt nichts. Auf dem Brett ist er rot."),
+        el("li", {}, el("b", { klasse: "plus" }, `+${BONUS_ALLE_STEINE}`), `Alle ${BAENKCHEN} Steine auf einmal gelegt.`))),
+    raetsel ? null : klappe("Zu zweit, zu dritt, zu viert", Boolean(weg), partie(weg)),
+    raetsel || weg ? null : klappe("Rätsel", false, RAETSEL),
+    klappe("Mehr zum Legen", false, TIPPS[weg] ?? TIPPS.selbst));
   d.addEventListener("close", () => d.remove());
   danebenSchliesst(d);
   document.body.append(d);

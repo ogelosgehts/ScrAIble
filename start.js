@@ -14,6 +14,7 @@ import { nachleseOeffnen } from "./ecke.js";
 import { zugDesTages } from "./uebstand.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 import { ueberZeigen } from "./ueber.js";
+import { neuigkeitenZeigen, ungelesen } from "./neuigkeiten.js";
 import { brettKlein, SZENEN } from "./brettbild.js";
 import { schiebbar } from "./schieben.js";
 import { netzAbgleichen } from "./abgleich.js";
@@ -71,6 +72,9 @@ function aufbauen() {
   // Niemand hält ein Handy vor die Kamera am Computer.
   $("#start-einladung").onclick = () => mitMaus ? linkOeffnen() : oeffnen("#einladung");
   $("#start-hilfe").onclick = () => hilfeZeigen();
+  const neues = $("#start-neu"), punkt = () => neues.classList.toggle("ungelesen", ungelesen());
+  neues.onclick = () => { neuigkeitenZeigen(); punkt(); };
+  punkt();
   $("#start-ueber").onclick = () => ueberZeigen();
   $("#start-installieren").hidden = istApp || !istIOS;
   $("#start-installieren").onclick = () => fragen("Als App nutzen", "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Läuft gerade eine Partie, scanne den Code dort noch einmal.", []);

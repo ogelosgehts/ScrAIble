@@ -1,0 +1,50 @@
+// „Was ist neu?“ auf der Startseite: was sich getan hat, in einfachen Worten.
+// Das Neueste steht oben. Kommt etwas dazu, bekommt der Knopf auf der Startseite einen Punkt, bis jemand nachsieht.
+// So schreiben, wie man es einer Mitspielerin am Tisch erzählt: was man jetzt tun kann oder was nicht mehr stört.
+// Keine Dateinamen, keine Technik. Höchstens zwei kurze Sätze.
+
+import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.js";
+
+// [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
+const NEUIGKEITEN = [
+  ["2026-12-31",
+    ["neu", "Was ist neu?", "Hier steht ab jetzt, was dazugekommen ist und was wieder funktioniert."],
+    ["besser", "„So geht’s“ mit Bildern", "Weniger Text, dafür siehst du, wie man legt und was erlaubt ist."],
+    ["neu", "Zug rückgängig", "Verlegt? Du hast 20 Sekunden, um dein Wort zurückzunehmen."],
+    ["neu", "Vorausplanen", "Hast du dein eigenes Brett vor dir, kannst du Steine schon ausprobieren, während andere dran sind. Nur du siehst das."],
+    ["neu", "Alle Züge ansehen", "Tippe in einer Partie ohne iPad in der Mitte oben auf die Namen. Dann klappt der Punktezettel auf."],
+    ["neu", "Mehrere Partien übers Internet", "Du kannst jetzt mit verschiedenen Leuten gleichzeitig spielen."],
+    ["neu", "Rätsel als Bild teilen", "Zeig anderen dein Rätsel. Die Lösung verrät das Bild nur, wenn du willst."],
+    ["besser", "Rätsel kennen mehr Wörter", "Fehlt ein Wort in unserer Liste, schlägst du es nach und entscheidest selbst, ob es gilt."],
+    ["besser", "iPad im Gast-WLAN", "Finden sich iPad und Handys dort nicht, verbinden sie sich von allein übers Internet."],
+    ["repariert", "Handy herumreichen", "Nach dem Neuladen der Seite fehlten Steine. Jetzt geht die Partie einfach weiter."],
+    ["repariert", "Ruhiges Bild auf iPhone und iPad", "Brett und Wasser zucken nicht mehr, und Tipps landen dort, wo du hintippst."]],
+  ["2026-12-30",
+    ["neu", "Teure Steine loswerden", "Neue Übungen für Q, X, Y und andere schwierige Steine, mit 189 kurzen Wörtern."],
+    ["neu", "Lose Steine auf der Startseite", "Schieb den Schriftzug durcheinander. Ein Tipp auf den Otter räumt auf."]],
+  ["2026-12-29",
+    ["neu", "Zu dritt und zu viert", "Partien gehen jetzt mit bis zu vier Personen."],
+    ["neu", "Nachlese", "Nach der Partie zeigt dir der Otter, was noch gegangen wäre."],
+    ["neu", "Pause und Aufgeben", "Oben links kommst du aus jeder Partie heraus. Pausierte Partien warten auf der Startseite."]],
+  ["2026-12-28",
+    ["neu", "Allein üben", "Rätsel aus echten Partien und kurze Wörter zum Lernen."],
+    ["neu", "Spielen ohne iPad", "Übers Internet, mit einem Handy für alle oder mit zwei Handys ganz ohne Netz."]]
+];
+
+const ARTEN = { neu: "Neu", besser: "Besser", repariert: "Repariert" };
+const tagText = tag => new Date(`${tag}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+
+const [[neuesterTag, [, neueste]]] = NEUIGKEITEN, STAND = `${neuesterTag} ${neueste}`;
+export const ungelesen = () => lesen("neuigkeiten") !== STAND;
+
+export function neuigkeitenZeigen() {
+  schreiben("neuigkeiten", STAND);
+  const d = el("dialog", { klasse: "spielhilfe neuigkeiten", "aria-labelledby": "neuigkeiten-titel" },
+    el("div", { klasse: "menue-kopf" }, el("h2", { id: "neuigkeiten-titel" }, "Was ist neu?"), schliessKnopf(() => d.close())),
+    ...NEUIGKEITEN.map(([tag, ...eintraege]) => el("section", {}, el("h3", {}, el("time", { datetime: tag }, tagText(tag))),
+      el("ul", {}, ...eintraege.map(([art, titel, satz]) => el("li", {}, el("span", { klasse: `art ${art}` }, ARTEN[art]), el("div", {}, el("b", {}, titel), el("p", {}, satz))))))));
+  d.addEventListener("close", () => d.remove());
+  danebenSchliesst(d);
+  document.body.append(d);
+  d.showModal();
+}

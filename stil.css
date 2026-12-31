@@ -813,6 +813,8 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 #start-fuss { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 8px; }
 #start-fuss p { flex-basis: 100%; text-align: center; font-size: 13px; }
 .unterwegs:empty { display: none; }
+/* Der Punkt sagt: Hier steht etwas, das du noch nicht gelesen hast. */
+#start-neu.ungelesen::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: var(--warnung); vertical-align: 1px; }
 
 #start-wie { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: max(16px, var(--unten)); }
 #start-wie h1 { margin: auto 16px 20px; text-align: center; }
@@ -848,6 +850,37 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .spielhilfe section { margin-top: 20px; }
 .spielhilfe h3 { font-size: 18px; }
 .spielhilfe p { margin-top: 6px; line-height: 1.45; }
+.spielhilfe:is(.anleitung, .neuigkeiten) .menue-kopf { position: sticky; z-index: 5; top: -22px; margin: -22px -22px 0; padding: 18px 22px 8px; background: var(--tisch-hell); }
+.anleitung .menue-kopf + section { margin-top: 8px; }
+
+/* So geht’s: kleine Stücke vom Brett */
+.ausschnitt { --mass: 30px; display: grid; grid-template-columns: repeat(var(--spalten), var(--mass)); grid-auto-rows: var(--mass); gap: 1px; width: max-content; padding: 1px; border-radius: 3px; background: var(--raster); }
+.ausschnitt .feld { cursor: default; }
+.ausschnitt .letzter { background-image: linear-gradient(rgb(255 214 110 / .62) 0 0), url(bilder/stein.webp); background-size: auto, 340px; }
+.ablauf { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; font-size: 24px; }
+@media (max-width: 360px) { .ablauf { gap: 6px; } .ablauf .ausschnitt { --mass: 24px; } }
+.anleitung .farben { grid-template-columns: repeat(auto-fit, minmax(147px, 1fr)); gap: 8px; } .anleitung .farben li { gap: 8px; font-size: 15px; white-space: nowrap; }
+.handgriffe { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: schritt; }
+.handgriffe li { display: flex; gap: 12px; line-height: 1.4; counter-increment: schritt; }
+.handgriffe li::before { content: counter(schritt); flex: none; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--feld); color: var(--stein-text); font-size: 15px; font-weight: 700; }
+.beispiele { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.beispiele .ausschnitt { --mass: clamp(17px, 5.4vw, 30px); margin: 0 auto; }
+.beispiele figure { margin: 0; } .beispiele figcaption { margin-top: 8px; font-size: 14px; line-height: 1.35; }
+.beispiele b { display: block; } .geht figcaption b { color: #B5D99A; } .geht-nicht figcaption b { color: var(--warnung); }
+.zaehlt { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.zaehlt li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 12px; line-height: 1.4; }
+.probestein { --mass: 36px; width: 36px; height: 36px; } .plus { font-size: 19px; }
+.anleitung dl { margin: 0; } .anleitung dt { margin-top: 12px; font-weight: 700; } .anleitung dd { margin: 2px 0 0; line-height: 1.4; color: var(--leise); }
+.anleitung details { margin-top: 0; padding-bottom: 4px; } .anleitung section + details { margin-top: 20px; }
+.anleitung details dl { padding-bottom: 12px; } .anleitung details dt:first-child { margin-top: 0; }
+
+/* Was ist neu? */
+.neuigkeiten ul { margin: 0; padding: 0; list-style: none; }
+.neuigkeiten h3 { color: var(--leise); font-size: 15px; }
+.neuigkeiten li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+.neuigkeiten li p { margin-top: 2px; line-height: 1.4; }
+.art { align-self: start; padding: 3px 0; border-radius: 99px; background: var(--b2b); color: var(--stein-text); font-size: 12px; font-weight: 700; text-align: center; }
+.art.besser { background: var(--feld); } .art.repariert { background: var(--b2w); }
 
 /* Über Wortotter: das Bild bis an den Rand, der Knopf zum Schließen liegt darauf */
 .ueber { --luft: 22px; padding-top: 0; }

@@ -14,7 +14,7 @@ Wortlegespiel: allein Rätsel lösen oder zu zweit, zu dritt und zu viert spiele
 
 Die beiden Wege mit QR-Codes statt Verbindung gehen nur zu zweit: Eine Person zieht vorn aus dem Beutel, die andere hinten, und mehr Enden hat er nicht. Zu dritt und zu viert reicht ihr ohne Internet ein Gerät herum.
 
-Die Startseite hat vier Karten: „Rätsel des Tages“, „Zusammen spielen“, „Einladung annehmen“ und „Üben“. Hinter „Zusammen spielen“ steht als Bild, wie ihr spielen könnt. „Einladung annehmen“ öffnet die Kamera und nimmt jeden Code, dazu Links und Fotos. Die Regeln sind überall gleich.
+Die Startseite hat vier Karten: „Rätsel des Tages“, „Zusammen spielen“, „Einladung annehmen“ und „Üben“. Hinter „Zusammen spielen“ steht als Bild, wie ihr spielen könnt. „Einladung annehmen“ öffnet die Kamera und nimmt jeden Code, dazu Links und Fotos. Die Regeln sind überall gleich. Unten erklärt „So geht’s“ das Spiel, und „Was ist neu?“ zeigt, was sich getan hat. Ein Punkt daran heißt: Es gibt etwas, das du noch nicht gelesen hast.
 
 Die Steine vom Schriftzug darüber liegen lose: Man kann sie schieben, anstupsen und wegschnippen, auch mit mehreren Fingern. Sie stoßen aneinander, an die Karten und an den Otter. Nah an einem passenden Platz rasten sie ein. Ein Tipp auf den Otter, und er räumt auf.
 
@@ -195,7 +195,8 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `baenkchen.js` | Handy: Bänkchen |
 | `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
-| `spielhilfe.js` | „So geht’s“: Steine legen, Regeln, bunte Felder |
+| `spielhilfe.js` | „So geht’s“: Steine legen, Regeln und Punkte mit Bildern, der Rest zum Aufklappen |
+| `neuigkeiten.js` | „Was ist neu?“ auf der Startseite: Neues, Besseres und Repariertes in einfachen Worten, das Neueste oben |
 | `ueber.js` | „Über“: das Bild vom Otter, wer es gemacht hat, Dank und Lizenzen |
 | `datenschutz.js` | „Datenschutz“, aus „Über“: welche Daten wohin gehen und was im Gerät liegt. Ändert sich daran etwas, muss der Text mit |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
