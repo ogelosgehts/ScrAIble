@@ -38,6 +38,12 @@
 .hand .mulde { height: calc(var(--mass) * 1.1); }
 .hand #reihe { padding: 8px 6px 12px; }
 .hand #spiel-neben { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); padding-right: 0; }
+/* Drei neben „Legen“, der längste Text bekommt am meisten Platz. */
+.hand #spiel-neben:has(> :nth-child(3), > .doppelt:nth-child(2)) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.17fr) minmax(0, .93fr); gap: 6px; }
+@media (orientation: portrait) and (max-width: 420px) {
+  .hand #bank-spiel:has(#spiel-neben > :nth-child(3), #spiel-neben > .doppelt:nth-child(2)) { grid-template-columns: minmax(0, 2.8fr) minmax(0, 1fr); }
+  .hand #spiel-neben:has(> :nth-child(3)) button { padding-inline: 0; font-size: clamp(13.5px, 4vw, 15px); }
+}
 .hand #spiel-neben, .hand #spiel-haupt { min-height: 52px; margin-top: 10px; }
 .hand #spiel-haupt button { font-size: 18px; padding: 8px 4px; }
 .hand #spiel-neben button { font-size: 15px; }
@@ -84,6 +90,8 @@
   .hand #spiel-lage { grid-area: 1 / 2 / 2 / 4; }
   .hand #steine { grid-area: 2 / 2 / 3 / 4; --mass: min((58vw - 70px) / 7, 44px); }
   #spiel-papier { grid-area: 2 / 2 / 3 / 4; }
+  .hand #bank-spiel:has(#spiel-neben > :nth-child(3), #spiel-neben > .doppelt:nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, .82fr) minmax(0, .33fr); }
+  .hand #spiel-neben:has(> :nth-child(3)) button { padding-inline: 0; font-size: 14px; }
   .hand #spiel-neben { grid-area: 3 / 2; } .hand #spiel-neben:has(+ #spiel-haupt:empty) { grid-area: 3 / 2 / 4 / 4; }
   .hand #spiel-haupt, .hand #spiel-neben:empty + #spiel-haupt { grid-area: 3 / 3; }
   .hand #spiel-neben:empty + #spiel-haupt { grid-column: 2 / 4; }

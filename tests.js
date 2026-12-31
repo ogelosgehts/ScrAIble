@@ -2275,6 +2275,165 @@ test("Zug des Tages", "was auf dem Bild zum Teilen steht", () => {
   gleich(bildText({ ...m, th: "endspiel" }, null, { ...zug, art: "verliert", gut: false, platz: 1 }).kopf, "Da ging noch was!");
 });
 
+// ---------- Rückgängig ----------
+
+const nachNummer = steine => [...steine].sort((a, b) => a - b);
+// Alles, was nach dem Zurücknehmen wieder so sein muss wie vor dem Wort. Nur der Beutel ist neu gemischt.
+const ohneZurueck = s => ({ ...s, zurueck: null, offen: null, beutel: nachNummer(s.beutel), spieler: s.spieler.map(x => ({ ...x, steine: nachNummer(x.steine) })) });
+const wortZug = (s, wuerfel = r.zufallszahl) => { const zug = irgendwas(s, wuerfel); return zug.typ === "wort" ? post.wortLegen(s, s.amZug, zug.steine).stand : null; };
+
+test("Rückgängig", "Danach ist alles wie vor dem Wort: Punkte, Steine, Brett, Zugnummer, Verlauf", () => {
+  const s = partie({ steine: ["CISENRT", "ABCDEFG"] }), gelegt = tu(lege(s, "CIS", "G8", "w"), "zugLegen", 0);
+  gleich([p.darfZuruecknehmen(gelegt, 0), p.darfZuruecknehmen(gelegt, 1)], [true, false]);
+  const da = tu(gelegt, "zuruecknehmen", 0);
+  gleich(ohneZurueck(da), ohneZurueck(s));
+  gleich([p.pruefeStand(da), da.beutel.length, da.letzterZug], [null, s.beutel.length, null]);
+  gleich([p.zurueckgenommen(da).wer, p.zurueckgenommen(da).woerter, p.wieOftZurueck(da)], [0, ["CIS"], 1]);
+  gleich([p.fuerSmartphone(da, 1).zurueckgenommen, p.fuerSmartphone(da, 0).zurueckgenommen], [{ wer: 0, woerter: ["CIS"] }, null]);
+  const zwei = tu(tu(tu(lege(da, "CIS", "F8", "w"), "zugLegen", 0), "zuruecknehmen", 0), "passen", 0);
+  gleich([p.wieOftZurueck(zwei), p.zurueckgenommen(zwei), zwei.verlauf.length], [2, null, 1]);
+});
+test("Rückgängig", "Geht nur, bis jemand anderes etwas tut, und nur für ein gelegtes Wort", () => {
+  const s = partie({ personen: 3, steine: ["CISENRT", "ABCDEFG", "HIKLMNO"] }), gelegt = tu(lege(s, "CIS", "G8", "w"), "zugLegen", 0);
+  gleich(abgelehnt(gelegt, "zuruecknehmen", 1), "Zu spät, es ging schon weiter.");
+  for (const [was, t] of Object.entries({
+    legt: lege(gelegt, "A", "H9", "w"), passt: tu(gelegt, "passen", 1), tauscht: tu(gelegt, "tauschen", 1, { steine: [gelegt.spieler[1].steine[0]] }),
+    zweifelt: tu(gelegt, "anzweifeln", 2), "steigt aus": tu(gelegt, "aussteigen", "ipad", { person: 1 }),
+    "gibt auf": tu(gelegt, "aufgeben", 2), urteilt: tu(tu(gelegt, "anzweifeln", 2), "urteil", "ipad", { gueltig: true })
+  })) { gleich(p.darfZuruecknehmen(t, 0), false, `${was}:`); abgelehnt(t, "zuruecknehmen", 0); }
+  // Nur in die Hand genommen oder doch nicht angezweifelt: Das Wort ist noch offen.
+  const inHand = tu(tu(gelegt, "feldTippen", "ipad", { feld: "A1" }), "steinWaehlen", 1, { stein: null }), doch = tu(tu(gelegt, "anzweifeln", 2), "zweifelZurueckziehen", 2);
+  for (const t of [inHand, doch]) gleich(ohneZurueck(tu(t, "zuruecknehmen", 0)), ohneZurueck(s));
+  for (const typ of ["passen", "tauschen"]) abgelehnt(tu(s, typ, 0, { steine: [s.spieler[0].steine[0]] }), "zuruecknehmen", 0);
+});
+test("Rückgängig", "Auch das Wort, das die Partie beendet hat, auch nach einem zurückgezogenen Zweifel", () => {
+  const s = partie({ steine: ["IS", "ABC"], beutel: 0, brett: [["C", "G8"]] }), ende = tu(lege({ ...s, passenInFolge: 2 }, "IS", "H8", "w"), "zugLegen", 0);
+  gleich([ende.phase, ende.passenInFolge], ["ende", 0]);
+  for (const t of [ende, tu(tu(ende, "anzweifeln", 1), "zweifelZurueckziehen", 1)]) {
+    const da = tu(t, "zuruecknehmen", 0);
+    gleich(ohneZurueck(da), ohneZurueck({ ...s, passenInFolge: 2 }));
+    gleich([v.aufzuheben(t, da), p.pruefeStand(da)], [null, null], "nicht aufheben:");
+  }
+  abgelehnt(tu(ende, "annehmen", "ipad"), "zuruecknehmen", 0);
+});
+test("Rückgängig", "Allein nimmt es das Handy zurück, das beide Seiten hält. Mit Codes und am iPad ohne Internet geht es nicht", () => {
+  const s = partie({ steine: ["CISENRT", "ABCDEFG"] }), gelegt = x => tu(lege(x, "CIS", "G8", "w"), "zugLegen", 0);
+  const allein = gelegt({ ...s, spieler: s.spieler.map(x => ({ ...x, token: "a" })) }), sitz = p.sitzVon(allein, "a");
+  gleich([sitz, p.fuerSmartphone(allein, sitz).zuruecknehmbar, tu(allein, "zuruecknehmen", sitz).amZug], [1, true, 0]);
+  gleich(p.darfZuruecknehmen(gelegt({ ...s, offline: { kennung: p.neueKennung(), nr: 1, faellig: false } }), 0), false);
+  const code = packen.zugAbschicken({ kennung: p.neueKennung(), nr: 1, von: 0, urteil: null, stand: gelegt(s) }).stand;
+  gleich([Boolean(code.offen), p.darfZuruecknehmen(code, 0)], [true, false]);
+  const datei = p.ausDatei(p.alsDatei(gelegt(s)).text, { raum: "r", vermittlerToken: "t" }).stand;
+  gleich([Boolean(datei.offen), p.darfZuruecknehmen(datei, 0)], [true, false]);
+});
+test("Rückgängig", "40 Partien zu zweit bis zu viert: Nachlese und Punktezettel wissen nichts davon", () => {
+  const w = r.zufallszahl;
+  for (let i = 0; i < 40; i++) {
+    let s = partie({ personen: 2 + i % 3 }), davor = null, male = 0;
+    for (let n = 0; !(s.phase === "ende" && !s.offen); n++) {
+      ja(n < 2000, "Partie endet nicht");
+      if (s.offen && davor && !w(4)) {
+        const wer = s.offen.wer;
+        s = tu(s, "zuruecknehmen", wer);
+        gleich(ohneZurueck(s), ohneZurueck(davor));
+        davor = null; male++;
+        continue;
+      }
+      if (s.phase === "ende") { s = tu(s, "annehmen", "ipad"); continue; }
+      if (s.offen && !w(8)) { s = tu(tu(s, "anzweifeln", p.naechste(s, s.offen.wer)), "urteil", "ipad", { gueltig: Boolean(w(2)) }); davor = null; continue; }
+      const zug = irgendwas(s), vorher = s;
+      s = zug.typ === "wort" ? post.wortLegen(s, s.amZug, zug.steine).stand : tu(s, zug.typ, s.amZug, zug);
+      davor = zug.typ === "wort" ? vorher : null;
+      gleich(p.pruefeStand(s), null);
+    }
+    ja(male, "nie zurückgenommen");
+    ja(v.partieAus(s), "Nachlese");
+    s.spieler.forEach((x, wer) => gleich(p.rechnungVon(s, wer).filter(z => z.art === "summe").at(-1)?.wert ?? 0, x.punkte));
+  }
+});
+// Anna hat gerade gelegt, beide wissen es. vorn: wer gelegt hat
+function wortLiegt() {
+  let { s, a, b } = zuZweit();
+  for (;;) {
+    const wer = a.stand.amZug, zug = irgendwas(a.stand), fach = wer ? b : a, neu = werfen(fach, aktion(fach, zug.typ, wer, { steine: zug.steine, zurueck: 0 }));
+    ja(s.ablegen(neu.offen), "ablegen");
+    a = post.zugestellt(a, s.holen()).fach; b = post.zugestellt(b, s.holen()).fach;
+    if (a.stand.offen) return { s, wer, vorn: wer ? b : a, hinten: wer ? a : b };
+  }
+}
+test("Rückgängig", "Übers Internet gewinnt, wer schneller war", () => {
+  for (const typ of ["passen", "anzweifeln"]) {
+    const { s, wer, vorn, hinten } = wortLiegt();
+    gleich(post.einwerfen(hinten, aktion(hinten, "zuruecknehmen", 1 - wer)).ok, false, "fremdes Wort:");
+    // Die andere Person war schneller
+    const zurueck = werfen(vorn, aktion(vorn, "zuruecknehmen", wer, { zurueck: 0 })), zug = werfen(hinten, aktion(hinten, typ, 1 - wer, { zurueck: 0, ...typ === "anzweifeln" ? { gegen: wer } : {} }));
+    ja(s.ablegen(zug.offen), "ablegen");
+    const e = post.zugestellt(zurueck, s.holen());
+    gleich([e.verworfen, e.fach.stand], [true, zug.offen.stand]);
+  }
+});
+test("Rückgängig", "Ein alter Zug trifft kein neues Wort, auch wenn die Zugnummer wieder stimmt. Aufgeben gilt immer", () => {
+  for (const typ of ["passen", "anzweifeln", "aufgeben"]) {
+    let { s, wer, vorn, hinten } = wortLiegt();
+    hinten = werfen(hinten, aktion(hinten, typ, 1 - wer, { zurueck: 0, ...typ === "anzweifeln" ? { gegen: wer } : {} })); // ohne Internet, geht noch nicht raus
+    const { zugNr } = vorn.stand;
+    vorn = werfen(vorn, aktion(vorn, "zuruecknehmen", wer, { zurueck: 0 }));
+    ja(s.ablegen(vorn.offen), "zurücknehmen");
+    vorn = post.bestaetigt(vorn, vorn.offen.nr);
+    if (typ === "aufgeben") gleich(post.zugestellt(hinten, s.holen()).verworfen, false, "direkt nach dem Zurücknehmen:");
+    const zug = irgendwas(vorn.stand);
+    if (zug.typ !== "wort") continue;
+    vorn = werfen(vorn, aktion(vorn, "wort", wer, { steine: zug.steine, zurueck: 1 }));
+    ja(s.ablegen(vorn.offen), "neu legen");
+    const e = post.zugestellt(hinten, s.holen());
+    gleich([vorn.offen.stand.zugNr, e.verworfen], [zugNr, typ !== "aufgeben"]);
+  }
+});
+test("Rückgängig", "Ein Wort, das noch nicht abgeschickt ist, wird einfach gestrichen. Danach geht das nicht mehr", () => {
+  const { s, wer, vorn, hinten } = wortLiegt();
+  gleich(post.streichbar(vorn), false);
+  let c = werfen(vorn, aktion(vorn, "zuruecknehmen", wer));
+  ja(s.ablegen(c.offen), "zurücknehmen");
+  c = post.bestaetigt(c, c.offen.nr);
+  const zug = irgendwas(c.stand);
+  if (zug.typ !== "wort") return;
+  const wort = werfen(c, aktion(c, "wort", wer, { steine: zug.steine }));
+  gleich([post.streichbar(wort), post.gestrichen(wort)], [true, c]);
+  const raus = post.abgeschickt(wort);
+  gleich([post.streichbar(raus), post.gestrichen(raus) === raus, post.abgeschickt(raus) === raus, post.aktuell(raus) === post.aktuell(wort)], [false, true, true, true]);
+  gleich(post.streichbar({ ...hinten, offen: { ...wort.offen, hier: undefined } }), false, "aus einer älteren Fassung:");
+});
+test("Rückgängig", "Kaputte Angaben dazu werden abgelehnt, fehlende nicht", () => {
+  const { vorn } = wortLiegt(), brief = JSON.parse(JSON.stringify(post.briefSchreiben(vorn))), { offen } = brief.stand;
+  const mit = mehr => post.briefLesen({ ...brief, stand: { ...brief.stand, ...mehr } });
+  gleich(mit({}).stand, vorn.stand);
+  gleich(mit({ zurueck: undefined, offen: { ...offen, davor: undefined } }).fehler, undefined);
+  for (const davor of [null, 5, { ...offen.davor, letzterZug: { art: "x" } }]) gleich(mit({ offen: { ...offen, davor } }).fehler, "kaputt");
+  for (const zurueck of [5, {}, { anzahl: 1, wer: 7, woerter: [] }, { anzahl: 1, wer: 0, woerter: [{}] }]) gleich(mit({ zurueck }).fehler, "kaputt");
+  for (const davor of [{}, { ...offen.davor, gezogen: null }, { ...offen.davor, gezogen: [999] }]) gleich(p.darfZuruecknehmen(mit({ offen: { ...offen, davor } }).stand, offen.wer), false);
+  gleich(mit({ zurueck: { anzahl: 2, wer: 0, woerter: ["CIS"], zugNr: 40, laenge: 39 } }).stand.zurueck, null, "aus der Partie davor:");
+});
+test("Rückgängig", "Dass ein Wort nicht galt, steht noch da, wenn danach jemand gepasst hat", () => {
+  const s = partie({ personen: 3, steine: ["CISENRT", "ABCDEFG", "HIKLMNO"] }), zweifel = tu(tu(lege(s, "CIS", "G8", "w"), "zugLegen", 0), "anzweifeln", 1);
+  for (const gueltig of [false, true]) {
+    const t = tu(zweifel, "urteil", "ipad", { gueltig }), danach = tu(t, "passen", 1), dran = tu(danach, "passen", 2);
+    gleich(p.vorigesUrteil(t, 0), null, "steht schon als letzter Zug da:");
+    for (const x of [danach, dran, tu(danach, "aussteigen", "ipad", { person: 1 })]) gleich(p.vorigesUrteil(x, 0), { gilt: gueltig, woerter: ["CIS"] });
+    gleich([1, 2].map(i => p.vorigesUrteil(dran, i)), [null, null], "geht nur Anna an:");
+    gleich(p.fuerSmartphone(dran, 0).vorigesUrteil, { gilt: gueltig, woerter: ["CIS"] });
+    gleich(p.vorigesUrteil(tu(dran, "passen", 0), 0), null, "nach dem eigenen Zug:");
+  }
+  // Mit Codes schreibt jedes Handy seinen Verlauf selbst.
+  const kennung = p.neueKennung(), zu2 = partie({ steine: ["CISENRT", "ABCDEFG"] });
+  for (const urteil of ["gilt", "giltNicht"]) {
+    const hin = packen.zugAbschicken({ kennung, nr: 1, von: 0, urteil: null, stand: tu(lege(zu2, "CIS", "G8", "w"), "zugLegen", 0) });
+    const dort = packen.zugAnnehmen(null, packen.zugAuspacken(hin.text)).h.stand;
+    const zurueck = packen.zugAbschicken({ kennung, nr: 2, von: 1, urteil, stand: tu(tu(tu(dort, "anzweifeln", 1), "urteil", "ipad", { gueltig: urteil === "gilt" }), "passen", 1) });
+    const hier = packen.zugAnnehmen({ kennung, nr: 1, ich: 0, stand: hin.stand }, packen.zugAuspacken(zurueck.text)).h.stand;
+    gleich(p.vorigesUrteil(hier, 0), { gilt: urteil === "gilt", woerter: ["CIS"] }, "mit Codes:");
+  }
+});
+
 // ---------- Offline-Start ----------
 
 if (typeof document === "undefined") {

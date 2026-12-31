@@ -24,9 +24,10 @@ export function netzAbgleichen(aufNeues) {
       aufNeues();
     };
     function abschicken() {
-      const offen = netzLesen(raum)?.fach.offen;
+      const partie = netzLesen(raum), offen = partie?.fach.offen;
       if (!da || !offen || gesendet === offen.aktion.id) return;
       gesendet = offen.aktion.id;
+      if (offen.hier) netzSichern({ ...partie, fach: post.abgeschickt(partie.fach) });
       leitung.senden(offen);
     }
     const leitung = briefkasten.leitung({

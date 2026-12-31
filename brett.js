@@ -24,7 +24,7 @@ import { aufgegebenSatz } from "./baenkchen.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
 const SERVER = { verbinde: "verbindet", verbunden: "verbunden", belegt: "alte Anmeldung läuft noch aus", gestoert: "nicht erreichbar" };
-const VOM_HANDY = ["steinWaehlen", "zugLegen", "zurueckholen", "passen", "tauschen", "anzweifeln", "zweifelZurueckziehen", "annehmen", "sortieren", "aufgeben"];
+const VOM_HANDY = ["steinWaehlen", "zugLegen", "zuruecknehmen", "zurueckholen", "passen", "tauschen", "anzweifeln", "zweifelZurueckziehen", "annehmen", "sortieren", "aufgeben"];
 const AUFFRISCHEN_MS = 45000;
 const STOSS_AB = 1.8; // m/s², ein Finger auf dem Glas bleibt darunter
 const URTEIL_SPERRE_MS = 500; // das Urteil lässt sich nicht zurücknehmen, deshalb kein Tipp aus Versehen
@@ -201,6 +201,11 @@ function inszenieren(aktion, alt, neu) {
   if (nachher.size > vorher.size || alt.phase === "ende") buehne.abbrechen();
 
   if (aktion.typ === "zugLegen") return wertungVorbereiten(alt, neu);
+  if (aktion.typ === "zuruecknehmen") { // vielleicht wird das Wort gerade noch vorgezählt oder der Sieg gefeiert
+    buehne.abbrechen();
+    auftritt = feiert = null;
+    return buehne.abnehmen(alt.offen.steine.map(s => s.feld));
+  }
   if (aktion.typ === "tauschen") return () => beutel.tauschen(neu.beutel.length, neu.letzterZug.anzahl);
   if (["starten", "alleinStarten", "offlineStarten", "neuePartie"].includes(aktion.typ)) {
     const eingepackt = buehne.einpacken(Object.keys(alt.brett), { takt: 7 });
