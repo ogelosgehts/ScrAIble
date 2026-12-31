@@ -4,9 +4,10 @@
 // fach: { nr, stand, ids, offen }
 //   nr, stand: der letzte Stand, den der Server angenommen hat
 //   ids:       die letzten Aktionen, die darin stecken. So merkt ein Handy, ob sein Zug doch angekommen ist
-//   offen:     eine eigene Aktion, die noch nicht bestätigt ist: { aktion, nr, stand, ids }
+//   offen:     eine eigene Aktion, die noch nicht bestätigt ist: { aktion, nr, stand, ids, hier }
+//              hier: Sie hat dieses Handy sicher noch nicht verlassen
 
-import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEnde } from "./partie.js";
+import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEnde, wieOftZurueck } from "./partie.js";
 import { steinInfo, PERSONEN_BIS } from "./regeln.js";
 
 export const FASSUNG = 2; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier
@@ -38,14 +39,16 @@ export function wortLegen(stand, wer, steine, zufall) {
   return e.ok ? e : { stand, ok: false, fehler: e.fehler };
 }
 
-// aktion: { id, typ, wer, zugNr, … }. Die Zugnummer sagt, worauf sich die Aktion bezog. Passt sie nicht mehr, ist sie hinfällig.
+// aktion: { id, typ, wer, zugNr, zurueck, … }. Die Zugnummer sagt, worauf sich die Aktion bezog. Passt sie nicht mehr, ist sie hinfällig.
+// zurueck: Nimmt jemand ein Wort zurück und legt ein anderes, ist es wieder dieselbe Zugnummer. Deshalb zählt auch, wie oft das war.
 export function anwenden(stand, aktion, zufall) {
   const nein = { stand, ok: false, fehler: null };
   if (aktion.typ === "eroeffnen") return stand ? nein : eroeffnen(aktion);
   if (!stand) return nein;
-  // Wer aufgibt, meint die Partie und nicht den Zug: Das gilt auch, wenn inzwischen jemand gelegt hat.
+  // Wer aufgibt, meint die Partie und nicht den Zug: Das gilt auch, wenn inzwischen jemand gelegt oder etwas zurückgenommen hat.
   const seither = stand.zugNr - aktion.zugNr;
-  if (seither && !(aktion.typ === "aufgeben" && seither > 0 && seither < stand.spieler.length)) return nein;
+  if (seither && !(aktion.typ === "aufgeben" && seither >= -1 && seither < stand.spieler.length)) return nein;
+  if (aktion.zurueck !== undefined && aktion.zurueck !== wieOftZurueck(stand) && aktion.typ !== "aufgeben") return nein;
   const { typ, wer } = aktion;
   if (typ === "beitreten") {
     if (stand.phase !== "lobby") return { ...nein, fehler: "Die Partie hat schon angefangen" };
@@ -65,11 +68,11 @@ export function anwenden(stand, aktion, zufall) {
   if (typ === "beenden") return ausfuehren(stand, { typ, wer: "ipad" }, zufall);
   if (typ === "aufgeben") return ausfuehren(stand, { typ, wer }, zufall);
   if (typ === "aussteigen") return ausfuehren(stand, { typ, wer: "ipad", person: aktion.person }, zufall);
-  if (["tauschen", "passen", "anzweifeln", "zweifelZurueckziehen", "stimmen"].includes(typ)) return ausfuehren(stand, aktion, zufall);
+  if (["tauschen", "passen", "zuruecknehmen", "anzweifeln", "zweifelZurueckziehen", "stimmen"].includes(typ)) return ausfuehren(stand, aktion, zufall);
   return nein;
 }
 
-const naechster = (fach, aktion, stand) => ({ aktion, nr: fach.nr + 1, stand, ids: [...fach.ids, aktion.id].slice(-MERKEN) });
+const naechster = (fach, aktion, stand) => ({ aktion, nr: fach.nr + 1, stand, ids: [...fach.ids, aktion.id].slice(-MERKEN), hier: true });
 
 // Eine eigene Aktion. Solange die vorige nicht bestätigt ist, geht keine neue.
 export function einwerfen(fach, aktion, zufall) {
@@ -77,6 +80,12 @@ export function einwerfen(fach, aktion, zufall) {
   const e = anwenden(fach.stand, aktion, zufall);
   return e.ok ? { fach: { ...fach, offen: naechster(fach, aktion, e.stand) }, ok: true, fehler: null } : { fach, ok: false, fehler: e.fehler };
 }
+
+// Vor dem Abschicken aufrufen und sichern: Ab jetzt könnte die Aktion beim Server liegen.
+export const abgeschickt = fach => fach.offen?.hier ? { ...fach, offen: { ...fach.offen, hier: false } } : fach;
+// Ein Wort, das ohne Internet noch hier wartet, hat nie jemand gesehen. Es lässt sich einfach streichen.
+export const streichbar = fach => Boolean(fach.offen?.hier) && fach.offen.aktion.typ === "wort";
+export const gestrichen = fach => streichbar(fach) ? { ...fach, offen: null } : fach;
 
 // Der Server hat den eigenen Brief angenommen.
 export const bestaetigt = (fach, nr) => fach.offen?.nr === nr ? { nr, stand: fach.offen.stand, ids: fach.offen.ids, offen: null } : fach;
@@ -105,6 +114,11 @@ function zugPasst(z, personen) {
   return z.art === "gepasst" || (z.art === "getauscht" && Number.isInteger(z.anzahl));
 }
 
+// Beides ist neu und darf fehlen. Ältere Fassungen reichen es unbesehen weiter.
+const davorPasst = (d, personen) => d === undefined || (typeof d === "object" && d !== null && zugPasst(d.letzterZug ?? null, personen));
+const zurueckPasst = (z, personen) => z === undefined || z === null || (Number.isInteger(z.anzahl) && z.anzahl >= 0 && Number.isInteger(z.wer) && z.wer >= 0 && z.wer < personen
+  && Array.isArray(z.woerter) && z.woerter.every(w => typeof w === "string" && w.length <= 15));
+
 export const briefSchreiben = ({ stand, ids }) => ({ v: fassungFuer(stand), ids, stand });
 
 // Liefert { stand, ids } oder { fehler: "neuer" | "kaputt" }. Wer den Link hat, kann alles schicken, deshalb wird alles geprüft.
@@ -114,7 +128,8 @@ export function briefLesen(brief) {
   const stand = anheben(brief.stand), ids = brief.ids;
   if (!Array.isArray(ids) || ids.length > MERKEN || !ids.every(i => typeof i === "string")) return { fehler: "kaputt" };
   if (pruefeStand(stand) || !zugPasst(stand.letzterZug, stand.spieler.length) || stand.entwurf.length || stand.offline) return { fehler: "kaputt" };
-  if (stand.offen && !(stand.letzterZug?.art === "gelegt" && stand.offen.woerter.every(istWort))) return { fehler: "kaputt" };
+  if (stand.offen && !(stand.letzterZug?.art === "gelegt" && stand.offen.woerter.every(istWort) && davorPasst(stand.offen.davor, stand.spieler.length))) return { fehler: "kaputt" };
+  if (!zurueckPasst(stand.zurueck, stand.spieler.length)) return { fehler: "kaputt" };
   const plaetze = stand.spieler.length; // auch die von Ausgestiegenen
   if (!(stand.auslosung === null || (Array.isArray(stand.auslosung) && stand.auslosung.length === plaetze && stand.auslosung.every(steinInfo)))) return { fehler: "kaputt" };
   if (!(stand.abrechnung === null || (Array.isArray(stand.abrechnung) && stand.abrechnung.length === plaetze && stand.abrechnung.every(Number.isInteger)))) return { fehler: "kaputt" };
@@ -122,5 +137,7 @@ export function briefLesen(brief) {
   if (new Set(stand.spieler.map(p => p.token)).size < stand.spieler.length) return { fehler: "kaputt" };
   if (!stand.spieler.length || stand.spieler.some(p => p.name !== saubererName(p.name))) return { fehler: "kaputt" };
   if (stand.erwartet !== null && !(Number.isInteger(stand.erwartet) && stand.erwartet >= 2 && stand.erwartet <= PERSONEN_BIS)) return { fehler: "kaputt" };
-  return { stand: { ...stand, marke: null, inHand: null, inHandBuchstabe: null }, ids };
+  // Startet eine ältere Fassung die Revanche, steht hier noch etwas aus der Partie davor.
+  const veraltet = stand.zurueck?.laenge > stand.verlauf.length ? { zurueck: null } : {};
+  return { stand: { ...stand, marke: null, inHand: null, inHandBuchstabe: null, ...veraltet }, ids };
 }

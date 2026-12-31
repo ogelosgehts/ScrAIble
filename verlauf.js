@@ -142,7 +142,9 @@ export function nachleseFuerHandy(stand) {
 // entschieden. Mit der nächsten Partie ist es dann angenommen.
 export function aufzuheben(vorher, jetzt) {
   if (jetzt.phase === "ende") return jetzt.offen ? null : partieAus(jetzt);
-  const neue = jetzt.phase === "lobby" || jetzt.verlauf.length < (vorher?.verlauf.length ?? 0);
+  // Kürzer wird der Verlauf auch, wenn jemand das letzte Wort zurücknimmt. Dann geht dieselbe Partie weiter.
+  const zurueck = (jetzt.zurueck?.anzahl ?? 0) > (vorher?.zurueck?.anzahl ?? 0);
+  const neue = jetzt.phase === "lobby" || (!zurueck && jetzt.verlauf.length < (vorher?.verlauf.length ?? 0));
   return neue && vorher?.phase === "ende" && vorher.offen ? partieAus(vorher) : null;
 }
 

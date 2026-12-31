@@ -30,6 +30,15 @@ Die Steine vom Schriftzug darüber liegen lose: Man kann sie schieben, anstupsen
 
 **Neue Fassungen** kommen von selbst, sobald Internet da ist. Sie laden im Hintergrund und gelten, sobald man in Ruhe auf der Startseite steht, sonst ab dem nächsten Öffnen, immer ganz oder gar nicht. Eine laufende Partie bleibt dabei erhalten.
 
+## Verlegt, gepasst, nicht gegolten
+
+Das ist auf jedem Weg gleich:
+
+- **Rückgängig:** Falsch gelegt? Der Knopf steht gleich nach dem Legen unten neben „Mischen“. Die Punkte sind wieder weg, die gelegten Steine zurück auf dem Bänkchen, die nachgezogenen zurück im Beutel, und du bist noch einmal dran. Zustimmen muss niemand, die anderen lesen nur, was du zurückgenommen hast. Es geht, bis jemand anderes etwas tut: einen Stein legt, tauscht, passt oder das Wort anzweifelt. Übers Internet zählt erst der fertige Zug, beim Herumreichen das Aufdecken. Auch das letzte Wort der Partie lässt sich so zurücknehmen, Tauschen und Passen nicht.
+- **Ausnahmen:** Mit QR-Codes könnte das andere Handy den Zug schon haben. Zwei Handys mit Codes fragen deshalb vor dem Legen nach. Am iPad ohne Internet macht das Handy „gelegt“ rückgängig, das Wort auf dem Brett bleibt.
+- **Passen** steht neben „Tauschen“ und fragt noch einmal nach. Sind weniger als sieben Steine im Beutel, ist „Tauschen“ blass.
+- **Gilt nicht:** Wessen Wort nicht galt, liest das im nächsten eigenen Zug noch einmal, auch wenn inzwischen jemand gepasst oder gelegt hat.
+
 ## Zu dritt und zu viert
 
 Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu zweit, mit diesen Folgen:
@@ -62,7 +71,7 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 
 **Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt.
 
-**Anzweifeln:** Ein gelegtes Wort zählt sofort. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
+**Anzweifeln:** Ein gelegtes Wort zählt sofort. [Zurücknehmen](#verlegt-gepasst-nicht-gegolten) kann es nur, wer es gelegt hat. Wer es nicht glaubt, tippt auf dem eigenen Handy „Zug anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
 
 **Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine verrutschen beim Kippen“ aus und wieder ein.
 

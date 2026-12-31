@@ -164,7 +164,7 @@ function empfangen(n) {
     const gewendet = bankWechseln(vorher);
     plaetzeAbgleichen(vorher, gewendet);
     ueben(vorher);
-    zurueckgelegt = Boolean(vorher && vorher.zugNr !== n.zugNr && n.letzterZug?.ich && n.letzterZug.art === "getauscht");
+    zurueckgelegt ||= Boolean(vorher && vorher.zugNr !== n.zugNr && n.letzterZug?.ich && n.letzterZug.art === "getauscht");
     if (auswahl) {
       if (n.phase !== "legen" || !n.duBistDran || !n.tauschenErlaubt) auswahl = null;
       else auswahl = new Set([...auswahl].filter(nr => n.steine.some(s => s.stein === nr)));
@@ -239,6 +239,9 @@ function senden(typ, mehr = {}) {
   return netz.senden({ typ, id: zufallsId(16), zugNr: stand.zugNr, ...mehr });
 }
 
+// Derselbe Zug wie eben? Nach „Rückgängig“ und einem neuen Wort ist es wieder dieselbe Nummer, aber ein anderer Zug.
+const zugVon = s => `${s.zugNr}.${s.zurueckNr ?? 0}`;
+
 // Für Knöpfe, die einen Zug beenden: bis zur Antwort gesperrt.
 function sendenEinmal(typ, mehr) {
   if (wartet || !senden(typ, mehr)) return;
@@ -297,7 +300,16 @@ function hilfe() {
 
 export const knopf = (tun, text, { klasse = "", aus = false } = {}) =>
   el("button", { type: "button", "data-tun": tun, klasse, disabled: aus || !verbunden || wartet }, text, tastfeld());
-const luft = () => el("span", {});
+export const luft = () => el("span", {});
+// Steht dort, wo sonst „Tauschen“ und „Passen“ sind, nie unter „Legen“: Ein zweiter Tipp nähme sonst das Wort gleich wieder weg.
+export const rueckgaengig = (woerter = [], mehr = {}) => {
+  const k = knopf("zuruecknehmen", "Rückgängig", { klasse: "doppelt", ...mehr });
+  if (woerter.length) k.setAttribute("aria-label", `Rückgängig: ${aufzaehlen(woerter)} zurücknehmen`);
+  return k;
+};
+// Im eigenen Zug stehen hier immer dieselben drei am selben Platz. Ist der Beutel zu leer, wird „Tauschen“ nur blass.
+export const zugKnoepfe = ({ liegt, zurueckholen, tauschen }) => [zurueckholen ? knopf("zurueckholen", "Zurückholen") : knopf("mischen", "Mischen"),
+  knopf("tauschen", "Tauschen", { aus: liegt || !tauschen }), knopf("passen", "Passen", { aus: liegt })];
 const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "Üben"); // geht auch ohne Verbindung
 
 // "Jonas hat aufgegeben." oder null, wenn bis zum Schluss gespielt wurde
@@ -312,6 +324,15 @@ export function siegText(leute, { ich = null } = {}) {
   if (vorn.length > 1) return zuZweit || vorn.length === leute.length ? "Unentschieden" : `Gleichstand: ${aufzaehlen(vorn.map(i => leute[i].name))}`;
   return vorn[0] === ich ? "Gewonnen" : zuZweit && ich !== null ? "Gut gespielt" : `${leute[vorn[0]].name} gewinnt`;
 }
+
+// „CIS gilt nicht, die Steine sind zurück im Beutel.“ urteil: siehe vorigesUrteil() in partie.js
+export function urteilSatz(urteil) {
+  if (!urteil) return "";
+  const { gilt, woerter } = urteil, alle = aufzaehlen(woerter), eins = woerter.length === 1;
+  if (gilt) return `${alle} ${eins ? "gilt" : "gelten"}.`;
+  return `${eins ? alle : woerter.length ? `Eins der Wörter ${alle}` : "Dein Wort"} gilt nicht, die Steine sind zurück im Beutel.`;
+}
+export const zurueckSatz = (name, woerter) => `${name} hat ${aufzaehlen(woerter)} zurückgenommen.`;
 
 // Ein Wort als Reihe kleiner Steine. Passt sich in der Größe an die Länge an.
 export const wortBild = (w, klasse = "") => el("div", { klasse: `wort ${klasse}`, role: "img", "aria-label": w.wort, style: `--anzahl:${w.steine.length}` },
@@ -338,7 +359,8 @@ function spielZeichnen(lange) {
   const lage = [];
   const titel = text => lage.push(el("h1", {}, text));
   const satz = (text, klasse = "") => lage.push(el("p", { klasse }, text));
-  let neben = [knopf("mischen", "Mischen"), luft(), luft()], haupt = null;
+  const zurueck = s.zuruecknehmbar ? rueckgaengig(z?.woerter?.map(w => w.wort)) : null;
+  let neben = [knopf("mischen", "Mischen"), ...zurueck && !legen ? [zurueck] : [luft(), luft()]], haupt = null;
 
   if (!verbunden && !(s.phase === "ende" && fertig)) {
     titel(lange ? rat().titel : "Verbinde neu …");
@@ -352,22 +374,22 @@ function spielZeichnen(lange) {
     const n = auswahl.size;
     titel("Welche Steine tauschen?");
     satz(`Danach ist ${wieHeisst(s.danach)} dran.`);
-    neben = [knopf("tauschen-nein", "Zurück"), knopf("tauschen-alle", n === s.steine.length ? "Keine" : "Alle"), knopf("passen", "Passen")];
+    neben = [knopf("tauschen-nein", "Zurück"), knopf("tauschen-alle", n === s.steine.length ? "Keine" : "Alle"), luft()];
     haupt = knopf("tauschen-ja", n ? `${steineText(n)} tauschen` : "Tauschen", { klasse: "haupt", aus: !n });
   } else if (legen) {
     if (s.allein) titel(s.zugNr === 1 ? `${s.name} fängt an` : `${s.name} ist dran`);
     else titel(s.zugNr === 1 ? "Du fängst an" : "Du bist dran");
+    if (s.vorigesUrteil && !s.vorigesUrteil.gilt) satz(urteilSatz(s.vorigesUrteil));
     letzterZug();
     if (s.marke) { if (!geuebt.reihe) satz("Tippe deine Steine der Reihe nach an. Noch mal aufs Feld tippen dreht den Pfeil.", "hinweis"); }
     else if (!geuebt.stein) satz(s.inHand ? "Jetzt ein Feld auf dem iPad antippen." : "Tippe einen Stein an, dann ein Feld auf dem iPad.", "hinweis");
     else if (!geuebt.tipp && !liegt && !s.inHand) satz("Geht auch andersrum: erst das Feld, dann die Steine.", "hinweis");
-    neben = [knopf("mischen", "Mischen"),
-      knopf("zurueckholen", "Zurückholen", { aus: !liegt && !s.marke }),
-      s.tauschenErlaubt ? knopf("tauschen", "Tauschen", { aus: liegt }) : knopf("passen", "Passen", { aus: liegt })];
+    neben = zugKnoepfe({ liegt, zurueckholen: liegt || s.marke, tauschen: s.tauschenErlaubt });
     haupt = liegt && !s.entwurf.gueltig ? el("p", { klasse: "grund" }, s.entwurf.grund) : knopf("zugLegen", "Legen", { klasse: "haupt", aus: !liegt });
   } else if (s.phase === "legen") {
     titel(s.zugNr === 1 ? `${dran} fängt an` : `${dran} ist dran`);
-    if (z?.ich && z.art === "abgelehnt") { abgelehnt(); }
+    if (s.zurueckgenommen) satz(zurueckSatz(wieHeisst(s.zurueckgenommen.wer), s.zurueckgenommen.woerter));
+    else if (z?.ich && z.art === "abgelehnt") { abgelehnt(); }
     else if (z?.ich && z.geprueft) satz(gilt());
     else if (!zuZweit) letzterZug(); // auch wer noch nicht dran ist, darf anzweifeln
   } else if (s.phase === "nachschlagen") {
@@ -388,7 +410,7 @@ function spielZeichnen(lange) {
     titel(siegText(s.leute, { ich: s.allein ? null : s.sitz }));
     if (s.anzweifelbar) { letzterZug(); haupt = knopf("anzweifeln", "Zug anzweifeln"); } // unten ist er auch auf kleinen Handys zu sehen
     else satz(aufgegebenSatz(s.leute, s.allein ? null : s.sitz) ?? (s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad."));
-    neben = [uebenKnopf()];
+    neben = [uebenKnopf(), zurueck].filter(Boolean);
   }
 
   function gilt() { return z.woerter.length === 1 ? `${z.woerter[0].wort} gilt` : "Alle Wörter gelten"; }
@@ -409,7 +431,9 @@ function spielZeichnen(lange) {
     const [erstes, ...weitere] = z.woerter;
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
-    if (s.phase !== "ende") lage.push(knopf("anzweifeln", "Zug anzweifeln"));
+    if (s.phase === "ende") return;
+    const zweifeln = knopf("anzweifeln", "Zug anzweifeln");
+    lage.push(zurueck ? el("div", { klasse: "nebeneinander" }, zweifeln, zurueck) : zweifeln); // allein: Unten stehen schon die Knöpfe der anderen Seite
   }
 
   einsetzen($("#spiel-lage"), ...lage);
@@ -434,7 +458,7 @@ const verdeckt = new Set();   // liegen schon da, aber mit der Rückseite nach o
 const unterwegs = new Set();  // gezogen, aber noch nicht angekommen
 let ziehenAb = null, ziehenLauf = 0;
 // Wer allein spielt oder das Handy herumreicht, hat mehrere Bänkchen darauf. Die anderen warten hier, bis sie wieder dran sind.
-const leereBaenke = bekannt => Array.from({ length: PERSONEN_BIS }, () => ({ plaetze: [...LEER], bekannt: bekannt && new Set() }));
+const leereBaenke = bekannt => Array.from({ length: PERSONEN_BIS }, () => ({ plaetze: [...LEER], bekannt: bekannt ? new Set() : null }));
 let sitz = null, baenke = leereBaenke(false);
 
 const tischSteine = () => plaetze.slice(BAENKCHEN).filter(nr => nr !== null);
@@ -496,7 +520,8 @@ function wenden(richtung) {
 
 function plaetzeAbgleichen(vorher, gewendet) {
   const z = stand.letzterZug, da = stand.steine.map(s => s.stein);
-  const neuePartie = stand.frisch || stand.phase === "lobby" || (stand.zugNr === 1 && vorher && vorher.zugNr !== 1);
+  const zurueck = (stand.zurueckNr ?? 0) > (vorher?.zurueckNr ?? 0); // jemand hat das letzte Wort zurückgenommen, vielleicht das allererste
+  const neuePartie = stand.frisch || stand.phase === "lobby" || (stand.zugNr === 1 && vorher && vorher.zugNr !== 1 && !zurueck);
   if (neuePartie) {
     plaetze = [...LEER];
     heimat.clear();
@@ -505,6 +530,8 @@ function plaetzeAbgleichen(vorher, gewendet) {
     bekannt = new Set();
     baenke = leereBaenke(true);
   }
+  // Nach „Rückgängig“ fällt das schon Nachgezogene in den Beutel, die eigenen Steine liegen wieder in ihren Lücken.
+  if (zurueck && !stand.zurueckgenommen && plaetze.some(nr => nr !== null && !da.includes(nr))) { zurueckgelegt = true; beutelKurz(); }
   plaetze.forEach((nr, i) => {
     if (nr === null || da.includes(nr)) return;
     heimat.set(nr, i);
@@ -515,7 +542,7 @@ function plaetzeAbgleichen(vorher, gewendet) {
   // Der eigene Zug ist vorbei: Der Tisch wird frei, bevor neue Steine kommen.
   if (vorher?.duBistDran && !stand.duBistDran || stand.abraeumen) abraeumen();
   // Nach Tauschen oder "gilt nicht" sind manche Steine zurück im Beutel und beim nächsten Mal wieder neu.
-  if (z?.ich && ["getauscht", "abgelehnt"].includes(z.art) && bekannt) {
+  if ((zurueck || (z?.ich && ["getauscht", "abgelehnt"].includes(z.art))) && bekannt) {
     bekannt = new Set([...bekannt].filter(nr => da.includes(nr) || stand.imEntwurf.includes(nr)));
   }
   const gezogen = [];
@@ -617,6 +644,14 @@ function beutelWeg() {
   beutel = null;
   bild.animate([{ transform: "none" }, { transform: `translateY(${-mund.y - 60}px) rotate(12deg)` }], { duration: 300, easing: "cubic-bezier(.5, 0, .9, .5)", fill: "forwards" })
     .finished.then(() => bild.remove(), () => bild.remove());
+}
+
+// Nur, damit etwas hineinfallen kann
+function beutelKurz() {
+  clearTimeout(ziehenAb);
+  ziehenLauf++;
+  beutelHolen();
+  ziehenAb = setTimeout(beutelWeg, 760);
 }
 
 const beutelRucken = () => beutel?.bild.firstChild.animate(
@@ -962,11 +997,11 @@ function anschliessen() {
       auswahl = null;
       return sendenEinmal("tauschen", { steine });
     }
-    const zug = stand.zugNr, { strafe, letzterZug: z, offenVon } = stand;
+    const zug = zugVon(stand), { strafe, letzterZug: z, offenVon } = stand;
     if (tun === "passen") {
       const text = stand.passenBeendet ? `Dann ${stand.allein ? "haben beide Seiten" : stand.leute.length === 2 ? "habt ihr beide" : "habt ihr alle"} zweimal gepasst und die Partie ist zu Ende.` : `Danach ist ${stand.leute[stand.danach].name} dran.`;
       const wahl = await fragen("Passen?", text, [["ja", "Passen", "haupt"], ["nein", "Abbrechen"]]);
-      if (wahl === "ja" && stand?.zugNr === zug) { auswahl = null; sendenEinmal("passen"); }
+      if (wahl === "ja" && stand && zugVon(stand) === zug) { auswahl = null; sendenEinmal("passen"); }
       return;
     }
     if (tun === "anzweifeln" && strafe) {
@@ -976,10 +1011,10 @@ function anschliessen() {
         [["ja", "Anzweifeln", "haupt"], ["nein", "Abbrechen"]]);
       if (wahl !== "ja") return;
       // Zu dritt legt vielleicht schon jemand weiter, während hier noch die Frage steht.
-      if (stand?.zugNr !== zug || !stand.anzweifelbar || stand.offenVon !== offenVon) return melden("Zu spät, es ging schon weiter.");
+      if (!stand || zugVon(stand) !== zug || !stand.anzweifelbar || stand.offenVon !== offenVon) return melden("Zu spät, es ging schon weiter.");
     }
     if (tun === "anzweifeln") return sendenEinmal(tun, { gegen: offenVon });
-    sendenEinmal(tun); // zugLegen, zurueckholen, zweifelZurueckziehen
+    sendenEinmal(tun); // zugLegen, zuruecknehmen, zurueckholen, zweifelZurueckziehen
   });
 
   $("#joker-buchstaben").append(...JOKER_BUCHSTABEN.map(b => el("button", { type: "button", "data-tun": b }, b)));
