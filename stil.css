@@ -763,7 +763,8 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 /* Karten wie Bonusfelder: Pappe in den Farben vom Brett, ein Bild, ein kurzer Name. */
 #start { min-height: 100%; }
 #start-haupt { display: grid; justify-items: center; align-content: safe center; gap: 24px; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: max(20px, var(--kopf)) 16px max(10px, var(--unten)); }
-#start-inhalt { display: grid; gap: 14px; width: 100%; }
+/* minmax(0, …): Sonst macht der Nachlesezettel mit vier Namen die ganze Seite breiter als das Handy. */
+#start-inhalt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 100%; min-width: 0; }
 /* In Safari nehmen die Leisten viel Höhe weg. Dann werden die Steine so klein, dass Karten und Fuß noch darunter passen. */
 #start .schriftzug:not(.gerade) { --mass: clamp(34px, (100vh - 80vw - 137px) / 5, 46px); --mass: clamp(34px, (100svh - 80vw - 137px) / 5, 46px); }
 #start .schriftzug.gerade { --mass: min(8.6vw, 40px); }
