@@ -28,7 +28,7 @@ Die Steine vom Schriftzug darüber liegen lose: Man kann sie schieben, anstupsen
 
 **Ohne Internet braucht es etwas Vorbereitung:** Öffnet Wortotter vorher auf jedem Gerät einmal mit Internet, und zwar dort, wo ihr später spielt. Die App vom Home-Bildschirm und Safari teilen sich keinen Speicher. Steht unten auf der Startseite „Bereit für unterwegs“ (auf dem iPad auch im Menü), liegt alles im Gerät. Danach startet Wortotter auch im Flugmodus.
 
-**Neue Fassungen** kommen von selbst, sobald Internet da ist. Sie laden im Hintergrund und gelten ab dem nächsten Öffnen, immer ganz oder gar nicht. Eine laufende Partie bleibt dabei erhalten.
+**Neue Fassungen** kommen von selbst, sobald Internet da ist. Sie laden im Hintergrund und gelten, sobald man in Ruhe auf der Startseite steht, sonst ab dem nächsten Öffnen, immer ganz oder gar nicht. Eine laufende Partie bleibt dabei erhalten.
 
 ## Zu dritt und zu viert
 
@@ -202,7 +202,7 @@ Tests: `tests.html` im Browser öffnen oder `node tests.js`. Einzelne Gruppen: `
 
 ## Veröffentlichen
 
-GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Die eigene Domain steht dort unter „Custom domain“ und in der Datei `CNAME`, die GitHub selbst anlegt. Beim Anbieter der Domain zeigt der A-Eintrag für `@` auf `185.199.108.153`. Die alte Adresse `ogelosgehts.github.io/ScrAIble` leitet weiter, der Speicher im Browser zieht aber nicht mit um.
+GitHub: Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Die eigene Domain steht dort unter „Custom domain“ und in der Datei `CNAME`, die GitHub selbst anlegt. Beim Anbieter der Domain zeigt der A-Eintrag für `@` auf `185.199.108.153`. Die alte Adresse `ogelosgehts.github.io/ScrAIble` leitet weiter, der Speicher im Browser zieht aber nicht mit um. Wer die App noch von der alten Adresse auf dem Home-Bildschirm hat, bekommt **keine neuen Fassungen mehr**: Browser laden `sw.js` nicht über eine Weiterleitung. Da hilft nur, sie von wortotter.de neu hinzuzufügen. Bei jedem weiteren Umzug wäre es wieder so.
 
 Bei einer anderen Domain anpassen: die Adressen im Kopf von `index.html`, `HERKUNFT` beim [Briefkasten](#briefkasten-einrichten). Links, QR-Codes und das Bild zum Teilen richten sich von selbst nach der Adresse, unter der die App läuft.
 

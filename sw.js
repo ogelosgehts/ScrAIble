@@ -67,7 +67,7 @@ const DATEIEN = {
   "datenschutz.js": "24ebfd45cd02cc76",
   "ecke.js": "ca264828427d1987",
   "eingabe.js": "6974119e14390f00",
-  "fassung.js": "c7d819b72e5fe35d",
+  "fassung.js": "a19b9d12aa867d72",
   "hand.css": "92e522d02e06c5a4",
   "handpartie.js": "82aeb51c1d5f86a6",
   "hilfen.js": "6d3d8aa594c74111",

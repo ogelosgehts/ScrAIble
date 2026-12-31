@@ -1,5 +1,6 @@
 // Offline-Start und neue Fassungen, die Seite dazu. Den Speicher füllt sw.js.
-// Eine neue Fassung lädt im Hintergrund und kommt beim nächsten Öffnen dran, oder wenn die App länger im Hintergrund war.
+// Eine neue Fassung lädt im Hintergrund. Sie kommt dran, sobald sie da ist und jemand in Ruhe auf der Startseite steht,
+// sonst beim nächsten Öffnen, oder wenn die App länger im Hintergrund war.
 // Der Spielstand liegt im Gerät und übersteht das Neuladen.
 
 // Bewusst ohne Importe und mit eigenem Eintrag in index.html: Startet die App nach einem Fehler gar nicht mehr,
@@ -9,6 +10,7 @@ const istIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfo
 const istApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 
 const PAUSE_MS = 60000; // so lange war niemand am Spielen
+const RUHE_MS = 1500; // so lange hat niemand getippt
 const dienst = navigator.serviceWorker;
 // Beim Entwickeln soll jede Änderung sofort zu sehen sein. Zum Ausprobieren: http://localhost:8123/?offline
 const an = Boolean(dienst) && (location.protocol === "https:" || new URLSearchParams(location.search).has("offline"));
@@ -34,11 +36,29 @@ const nachsehen = () => anmeldung?.update().catch(() => {}); // ohne Internet ge
 // Wer nachliest, soll nicht herausfallen. Beim Scannen kommt das Foto aus der Kamera-App zurück, und eine offene Frage wartet auf ihre Antwort.
 const beschaeftigt = () => !document.querySelector("#scanner").hidden || document.querySelector("dialog[open], #nachlese");
 
+// Auf der Startseite geht beim Neuladen nichts verloren. Ohne das käme jede Fassung erst beim übernächsten Öffnen an.
+const aufStart = () => !document.querySelector("#start").hidden && !document.querySelector("#start-haupt").hidden;
+let ruhe = 0, gefragt = null; // gefragt: Dieser Dienst war schon dran, einmal reicht
+function wechselnInRuhe() {
+  clearTimeout(ruhe);
+  if (!anmeldung?.waiting || anmeldung.waiting === gefragt) return;
+  ruhe = setTimeout(() => {
+    if (!anmeldung.waiting || document.hidden || !aufStart() || beschaeftigt()) return;
+    gefragt = anmeldung.waiting;
+    wechseln();
+  }, RUHE_MS);
+}
+
 async function pflegen() {
   if (!an) return;
   if (funk) funk.onmessage = () => location.reload();
   dienst.addEventListener("controllerchange", bereitZeigen);
   try { anmeldung = await dienst.register("sw.js", { updateViaCache: "none" }); } catch (e) { return console.info("Offline-Start:", e); }
+  anmeldung.addEventListener("updatefound", () => {
+    const neu = anmeldung.installing;
+    neu?.addEventListener("statechange", () => { if (neu.state === "installed") wechselnInRuhe(); });
+  });
+  for (const art of ["pointerup", "keyup", "hashchange"]) window.addEventListener(art, wechselnInRuhe, { capture: true, passive: true });
   await wechseln();
   nachsehen();
   bereitZeigen();
@@ -47,6 +67,7 @@ async function pflegen() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { weg = Date.now(); return; }
     if (Date.now() - weg > PAUSE_MS && !beschaeftigt()) wechseln();
+    else wechselnInRuhe();
     nachsehen();
   });
   window.addEventListener("online", () => { nachsehen(); bereitZeigen(); });
