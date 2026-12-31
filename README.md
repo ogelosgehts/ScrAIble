@@ -199,7 +199,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `ueber.js` | „Über“: das Bild vom Otter, wer es gemacht hat, Dank und Lizenzen |
 | `datenschutz.js` | „Datenschutz“, aus „Über“: welche Daten wohin gehen und was im Gerät liegt. Ändert sich daran etwas, muss der Text mit |
 | `app.js`, `hilfen.js`, `index.html`, `stil.css` | Rollenwahl, Helfer, Oberfläche |
-| `zurecht.js` | iPhone und iPad: rückt die Seite zurecht, wenn iOS sie verschiebt oder ihre Höhe ändert. Sonst treffen Tipps daneben |
+| `zurecht.js` | iPhone und iPad: rückt die Seite unsichtbar zurecht, nach der Tastatur und nach der Rückkehr in die App. Sonst treffen Tipps daneben |
 | `ueben.js`, `ueben.css` | Üben: Einstieg, Auswahl, Adressen (`#ueben`, `#zug-12`, `#ueben-teuer`), Tafeln, Stand mitnehmen |
 | `zug.js`, `kurz.js`, `teuer.js`, `uebteile.js` | Oberfläche für einen Turnierzug, für die fünf Übungen mit Zweiern und die vier mit teuren Steinen, gemeinsame Teile |
 | `teilbild.js` | Das Bild zum Teilen nach einem Rätsel: Plakat im Format 4 zu 5, jedes Mal mit einem anderen Otter. Verrät den Zug nur, wenn man es will |

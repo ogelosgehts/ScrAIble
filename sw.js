@@ -136,7 +136,7 @@ const DATEIEN = {
   "zettel.js": "19ed060ae786e59c",
   "zug.js": "8e318bdd8cf4aa6a",
   "zuggenerator.js": "2531defb543007c6",
-  "zurecht.js": "20a021365b42543d"
+  "zurecht.js": "b9700651ae2cc0f1"
 };
 /* Ende der Liste */
 
