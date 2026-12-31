@@ -735,9 +735,10 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 #start { min-height: 100%; }
 #start-haupt { display: grid; justify-items: center; align-content: safe center; gap: 24px; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(10px, var(--unten)); }
 #start-inhalt { display: grid; gap: 14px; width: 100%; }
-#start .schriftzug:not(.gerade) { --mass: 46px; }
+/* In Safari nehmen die Leisten viel Höhe weg. Dann werden die Steine so klein, dass Karten und Fuß noch darunter passen. */
+#start .schriftzug:not(.gerade) { --mass: clamp(34px, (100vh - 80vw - 137px) / 5, 46px); --mass: clamp(34px, (100svh - 80vw - 137px) / 5, 46px); }
 #start .schriftzug.gerade { --mass: min(8.6vw, 40px); }
-#start .lehnt { width: 134px; }
+#start .lehnt { width: calc(var(--mass) * 2.92); }
 #start .ruht :is(.stein, .otter) { animation: none; }
 .karten { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .karte {
@@ -800,7 +801,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 #start-wie .karten { width: min(100%, 480px); margin: 0 auto; padding: 0 16px; }
 #wie-brett { margin: 14px auto auto; }
 
-@media (max-height: 640px) and (orientation: portrait) { .karte { aspect-ratio: 1 / .8; } #start-haupt { gap: 16px; } }
+@media (max-height: 760px) and (orientation: portrait) { .karte { aspect-ratio: 1 / .8; } #start-haupt { gap: 16px; } }
 /* Breite Bildschirme: links der Name, rechts die Karten */
 @media (min-width: 700px) {
   .karte > b { padding-bottom: 18px; font-size: 23px; }
@@ -808,7 +809,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
   .karten { gap: 18px; }
   .laeuft .weiter { grid-template-columns: 150px minmax(0, 1fr); gap: 6px 20px; padding: 16px; } .laeuft .leute { font-size: 22px; } .laeuft .stand { font-size: 17px; }
   #start-haupt { max-width: 640px; } #start-inhalt { gap: 20px; }
-  #start .schriftzug:not(.gerade) { --mass: 60px; } #start .lehnt { width: 176px; }
+  #start .schriftzug:not(.gerade) { --mass: 60px; }
   #start .schriftzug.gerade { --mass: 48px; }
   #start-wie h1 { font-size: 34px; margin-bottom: 28px; }
   #start-wie .karten { width: min(100%, 1000px); grid-template-columns: repeat(auto-fit, minmax(0, 300px)); justify-content: center; }

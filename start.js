@@ -78,7 +78,7 @@ function aufbauen() {
 function uebersichtZeichnen() {
   const offen = laufende();
   // Der Otter mit dem großen Schriftzug braucht Platz. Läuft eine Partie, geht die vor.
-  const gross = !offen.length && innerHeight >= 700, ziel = $("#start-schriftzug");
+  const gross = !offen.length && innerHeight >= (innerWidth < 700 ? 600 : 700), ziel = $("#start-schriftzug");
   lose?.aufraeumen(true);
   if (ziel.dataset.gross !== String(gross)) {
     ziel.dataset.gross = gross;
