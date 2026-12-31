@@ -2287,7 +2287,7 @@ test("Rückgängig", "Danach ist alles wie vor dem Wort: Punkte, Steine, Brett, 
   gleich([p.darfZuruecknehmen(gelegt, 0), p.darfZuruecknehmen(gelegt, 1)], [true, false]);
   const da = tu(gelegt, "zuruecknehmen", 0);
   gleich(ohneZurueck(da), ohneZurueck(s));
-  gleich([p.pruefeStand(da), da.beutel.length, da.letzterZug], [null, s.beutel.length, null]);
+  gleich([p.pruefeStand(da), da.beutel, da.letzterZug], [null, s.beutel, null]); // auch in derselben Reihenfolge, sonst ließe sich neu ziehen
   gleich([p.zurueckgenommen(da).wer, p.zurueckgenommen(da).woerter, p.wieOftZurueck(da)], [0, ["CIS"], 1]);
   gleich([p.fuerSmartphone(da, 1).zurueckgenommen, p.fuerSmartphone(da, 0).zurueckgenommen], [{ wer: 0, woerter: ["CIS"] }, null]);
   const zwei = tu(tu(tu(lege(da, "CIS", "F8", "w"), "zugLegen", 0), "zuruecknehmen", 0), "passen", 0);

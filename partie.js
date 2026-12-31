@@ -211,14 +211,15 @@ function abrechnungZurueck(s) {
   s.abrechnung = null;
 }
 
-// Verlegt: Alles ist wieder wie vor dem Wort, auch im Verlauf. Was dafür nachgezogen war, kommt zurück in den Beutel.
-function ungeschehen(s, zufall) {
+// Verlegt: Alles ist wieder wie vor dem Wort, auch im Verlauf. Was dafür nachgezogen war, kommt zurück in den Beutel, und zwar
+// genau dorthin, wo es lag: Wer noch einmal legt, zieht dieselben Steine. Sonst könnte man ziehen, bis sie einem gefallen.
+function ungeschehen(s) {
   const { wer, steine, punkte, woerter, davor } = s.offen, person = s.spieler[wer];
   if (s.phase === "ende") abrechnungZurueck(s);
   for (const { feld } of steine) delete s.brett[feld];
   person.steine = [...person.steine.filter(nr => !davor.gezogen.includes(nr)), ...steine.map(e => e.stein)];
   person.punkte -= punkte;
-  s.beutel = mischen([...s.beutel, ...davor.gezogen], zufall);
+  s.beutel = [...s.beutel, ...[...davor.gezogen].reverse()];
   s.verlauf.pop();
   s.phase = "legen";
   s.amZug = wer;
@@ -492,7 +493,7 @@ const AKTIONEN = {
   // Geht auch noch, wenn das Wort die Partie beendet hat.
   zuruecknehmen: {
     phasen: ["legen", "ende"], wer: "gelegt",
-    tun(s, _, zufall) { ungeschehen(s, zufall); }
+    tun: s => ungeschehen(s)
   },
   tauschen: {
     phasen: ["legen"], wer: "amZug",
