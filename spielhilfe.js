@@ -23,6 +23,7 @@ export function hilfeZeigen({ raetsel = false } = {}) {
       `Wer alle ${BAENKCHEN} Steine auf einmal legt, bekommt ${BONUS_ALLE_STEINE} Punkte dazu. Der Joker steht für jeden Buchstaben und zählt selbst nichts, auf dem Brett ist er rot.`),
     raetsel ? null : teil("Zu zweit, zu dritt, zu viert", "Ihr legt reihum. Statt zu legen, kannst du Steine tauschen oder passen. Haben alle zweimal hintereinander gepasst, ist die Partie vorbei.",
       "Ob ein Wort gilt, entscheidet ihr selbst: Wer es nicht glaubt, wählt „Anzweifeln“, dann schlagt ihr nach. Das geht, bis die nächste Person legt.",
+      "Hast du dein eigenes Brett vor dir, kannst du beim Warten schon Steine darauf ausprobieren. Das siehst nur du, und wenn du dran bist, liegen sie noch da.",
       "Verlegt? „Rückgängig“ nimmt dein Wort wieder vom Brett, solange noch niemand anderes etwas getan hat. Bei zwei Handys mit Codes und am iPad ohne Internet geht das nicht.",
       "Oben links geht es jederzeit hinaus: Bei „Pause“ wartet die Partie auf der Startseite, bei „Aufgeben“ gewinnt die andere Person. Ab drei Personen spielen die anderen weiter.",
       "An verschiedenen Orten: Wähle „Zusammen spielen“ und „Übers Internet“, dann verschicke den Link. Wer ihn öffnet, ist dabei."),

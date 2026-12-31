@@ -17,6 +17,7 @@ import { WOERTER, MUSTER, mauerAufgabe, luecke, stapel, stapelMitFalschen, wegAu
 import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText, bildText } from "./uebstand.js";
 import * as packen from "./packen.js";
 import * as offline from "./offline.js";
+import * as entwurf from "./entwurf.js";
 import * as post from "./post.js";
 import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
@@ -2446,6 +2447,99 @@ test("Handpartie", "ein neues Wort ist zu erkennen, auch nach dem Neuladen", () 
   gleich(p.wortKennung(entwurf), k, "Der Entwurf zählt noch nicht");
   gleich(p.wortKennung(tu(entwurf, "zugLegen", 1)) === k, false, "das nächste Wort");
   gleich(p.wortKennung(tu(eins, "passen", 1)), null, "nach dem Passen");
+});
+
+// ---------- Entwurf, auch in der Wartezeit ----------
+
+// Legt probeweise für jemanden, auch wenn diese Person nicht dran ist. "_" ist ein Joker als E.
+const plane = (s, wer, wort, feld, richtung) => {
+  let { x, y } = r.feldPos(feld);
+  const probe = aktion => { const e = entwurf.ausprobieren(s, wer, aktion); if (!e.ok) throw new Error(`${aktion.typ}: ${e.fehler}`); s = e.stand; };
+  for (const z of wort) {
+    probe({ typ: "steinWaehlen", wer, stein: s.spieler[wer].steine.find(n => r.steinInfo(n).buchstabe === z), buchstabe: z === "_" ? "E" : z });
+    probe({ typ: "feldTippen", wer: "ipad", feld: r.feldName(x, y) });
+    if (richtung === "w") x++; else y++;
+  }
+  return s;
+};
+const liegend = s => s.entwurf.map(e => e.feld + e.buchstabe).join(" ");
+
+test("Entwurf", "wer wartet, legt nur die eigenen Steine, und sonst ändert sich nichts", () => {
+  const s = partie({ steine: ["TORENSE", "NAS_LEI"] }), t = plane(s, 1, "NA_", "H8", "w");
+  gleich(liegend(t), "H8N I8A J8E");
+  gleich([t.amZug, t.zugNr, t.phase, t.spieler[0].steine, t.beutel], [0, 1, "legen", s.spieler[0].steine, s.beutel]);
+  gleich([t.spieler[1].steine.length, p.bestandStimmt(t), p.pruefeStand(t)], [4, true, null], "auch so gespeichert gilt der Stand:");
+  gleich([...entwurf.ohneEntwurf(t, 1).spieler[1].steine].sort(), [...s.spieler[1].steine].sort(), "zurückgeholt:");
+  gleich(entwurf.ausprobieren(s, 1, { typ: "steinWaehlen", wer: 1, stein: s.spieler[0].steine[0] }).ok, false, "fremder Stein:");
+  const marke = entwurf.ausprobieren(s, 1, { typ: "feldTippen", wer: "ipad", feld: "H8" }).stand;
+  gleich(marke.marke, { feld: "H8", richtung: "waagerecht" });
+  gleich(entwurf.ohneEntwurf(marke, 1).marke, null);
+});
+test("Entwurf", "ausprobieren nimmt das Wort davor nicht an", () => {
+  const s = tu(lege(partie({ personen: 3, steine: ["TORENSE", "NASALEI", "MUTIGER"] }), "TOR", "H8", "w"), "zugLegen", 0);
+  for (const wer of [0, 1, 2]) {
+    const t = plane(s, wer, r.steinInfo(s.spieler[wer].steine.find(n => !r.istJoker(n))).buchstabe, "A1", "w");
+    gleich(t.offen, s.offen);
+    gleich([1, 2].map(i => p.darfZweifeln(t, i)), [true, true]);
+    gleich(p.darfZuruecknehmen(entwurf.ohneEntwurf(t, wer), 0), true, `rückgängig, während ${wer} plant:`);
+  }
+});
+test("Entwurf", "bleibt liegen, wenn man drankommt, und lässt sich dann legen", () => {
+  const s = partie({ steine: ["TORENSE", "NASALEI"] }), plan = entwurf.entwurfVon(plane(s, 1, "NA", "H9", "s"));
+  const neu = tu(lege(s, "TOR", "H8", "w"), "zugLegen", 0), e = entwurf.auslegen(neu, 1, JSON.parse(JSON.stringify(plan)));
+  gleich([liegend(e.stand), e.belegt], ["H9N H10A", []]);
+  gleich(e.stand.offen, neu.offen, "anzweifeln geht noch:");
+  gleich(tu(e.stand, "zugLegen", 1).letzterZug.woerter.map(w => w.wort), ["TNA"]);
+  gleich(post.wortLegen(neu, 1, e.stand.entwurf).ok, true, "übers Internet:");
+});
+test("Entwurf", "liegt dort jetzt ein Wort, kommen nur diese Steine zurück", () => {
+  const s = partie({ steine: ["TORENSE", "NAS_LEI"] }), plan = entwurf.entwurfVon(plane(s, 1, "NA_", "H7", "s"));
+  const { stand: t, belegt } = entwurf.auslegen(tu(lege(s, "TOR", "H8", "w"), "zugLegen", 0), 1, plan);
+  gleich([liegend(t), belegt, t.spieler[1].steine.length], ["H7N H9E", ["A"], 5]);
+  gleich(r.pruefeEntwurf(t.brett, t.entwurf).gueltig, true);
+  const joker = entwurf.auslegen(tu(lege(s, "TOR", "H9", "s"), "passen", 0), 1, plan); // verworfen, nur gepasst
+  gleich([liegend(joker.stand), joker.belegt], ["H7N H8A H9E", []]);
+  gleich(entwurf.auslegen(tu(lege(s, "TOR", "H8", "s"), "zugLegen", 0), 1, plan).belegt, ["A", "Joker"]);
+});
+test("Entwurf", "was nicht mehr auf dem Bänkchen liegt, entfällt still", () => {
+  const s = tu(lege(partie({ steine: ["TORENSE", "NASALEI"] }), "TOR", "H8", "w"), "zugLegen", 0);
+  const gezogen = s.offen.davor.gezogen.find(n => !r.istJoker(n)), alt = s.spieler[0].steine.find(n => !s.offen.davor.gezogen.includes(n));
+  let t = s;
+  for (const [stein, feld] of [[gezogen, "A1"], [alt, "A2"]]) for (const a of [{ typ: "steinWaehlen", wer: 0, stein }, { typ: "feldTippen", wer: "ipad", feld }]) t = entwurf.ausprobieren(t, 0, a).stand;
+  const plan = entwurf.entwurfVon(t);
+  gleich(entwurf.auslegen(tu(s, "zuruecknehmen", 0), 0, plan).stand.entwurf.map(e => e.stein), [alt], "nach „Rückgängig“:");
+  const nein = tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: false });
+  gleich([entwurf.auslegen(nein, 0, plan).stand.entwurf.length, entwurf.auslegen(nein, 0, plan).belegt], [2, []], "nach „gilt nicht“ bleibt das Nachgezogene:");
+});
+test("Entwurf", "liegt nicht beim Nachschlagen, am Ende und in der nächsten Partie", () => {
+  const s = tu(lege(partie({ steine: ["TORENSE", "NASALEI"] }), "TOR", "H8", "w"), "zugLegen", 0), plan = entwurf.entwurfVon(plane(s, 1, "NA", "H9", "s"));
+  for (const t of [tu(s, "anzweifeln", 1), tu(s, "beenden", "ipad")]) gleich(entwurf.auslegen(t, 1, plan), { stand: t, belegt: [] });
+  const dieselben = { ...s, auslosung: [...s.auslosung].reverse() };
+  gleich(liegend(entwurf.auslegen(dieselben, 1, plan).stand), "", "andere Partie, zufällig dieselben Steine:");
+  gleich([entwurf.entwurfVon(s), entwurf.auslegen(s, 1, null).stand === s], [null, true]);
+  for (const mist of [{}, { steine: 3 }, { steine: [{}, { stein: "x", feld: 7 }], marke: { feld: "Z9" } }, { steine: [], marke: { feld: "H8", richtung: "schräg" } }]) gleich(liegend(entwurf.auslegen(s, 1, { ...plan, marke: null, inHand: null, steine: [], ...mist }).stand), "");
+});
+test("Entwurf", "Startfeld und Stein in der Hand gehen mit", () => {
+  const s = partie({ steine: ["TORENSE", "NASALEI"] }), danach = tu(s, "passen", 0);
+  const marke = { ...s, marke: { feld: "H8", richtung: "senkrecht" } }, stein = s.spieler[1].steine[0];
+  gleich(entwurf.auslegen(danach, 1, entwurf.entwurfVon(marke)).stand.marke, marke.marke);
+  gleich(entwurf.auslegen(danach, 1, entwurf.entwurfVon(entwurf.ausprobieren(s, 1, { typ: "steinWaehlen", wer: 1, stein }).stand)).stand.inHand, stein);
+  gleich(entwurf.auslegen(tu(lege(s, "TOR", "H8", "w"), "zugLegen", 0), 1, entwurf.entwurfVon(marke)).stand.marke, null, "Feld belegt:");
+});
+test("Entwurf", "in zufälligen Partien geht nie ein Stein verloren", () => {
+  for (let runde = 0; runde < 12; runde++) {
+    let s = partie({ personen: 2 + runde % 3 });
+    for (let zug = 0; zug < 25 && s.phase === "legen"; zug++) {
+      const wer = p.naechste(s, s.amZug), felder = r.mischen([..."EFGHIJKL"].map(b => `${b}${5 + r.zufallszahl(6)}`)).slice(0, 3);
+      let t = s;
+      for (const feld of felder) for (const a of [{ typ: "steinWaehlen", wer, stein: t.spieler[wer].steine[0], buchstabe: "X" }, { typ: "feldTippen", wer: "ipad", feld }]) t = entwurf.ausprobieren(t, wer, a).stand;
+      gleich([p.bestandStimmt(t), t.amZug], [true, s.amZug]);
+      const wurf = irgendwas(s), neu = wurf.typ === "wort" ? post.wortLegen(s, s.amZug, wurf.steine).stand : tu(s, wurf.typ, s.amZug, wurf);
+      const e = entwurf.auslegen(neu, wer, entwurf.entwurfVon(t)).stand;
+      if (!p.bestandStimmt(e) || (neu.phase === "legen" && p.pruefeStand(e))) throw new Error(p.pruefeStand(e));
+      s = entwurf.ohneEntwurf(e, wer);
+    }
+  }
 });
 
 // ---------- Offline-Start ----------

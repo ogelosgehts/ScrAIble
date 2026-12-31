@@ -62,7 +62,8 @@ export function bankMit(neuer) {
   $("#bank").hidden = false;
   $("#bank").classList.add(antrieb.klasse);
   anschliessen();
-  return { zeigen: empfangen, zeichnen, waehltAus: () => Boolean(auswahl) }; // waehltAus: Gerade werden Steine zum Tauschen angetippt
+  // waehltAus: Gerade werden Steine zum Tauschen angetippt. ablage: wo die Steine liegen, zum Merken. Kommt sie nach dem Neuladen mit dem Stand zurück, liegt alles wieder so da.
+  return { zeigen: empfangen, zeichnen, waehltAus: () => Boolean(auswahl), ablage: () => bekannt && [...plaetze] };
 }
 
 const geraet = () => {
@@ -169,7 +170,7 @@ function empfangen(n) {
       if (n.phase !== "legen" || !n.duBistDran || !n.tauschenErlaubt) auswahl = null;
       else auswahl = new Set([...auswahl].filter(nr => n.steine.some(s => s.stein === nr)));
     }
-    if ((n.phase !== "legen" || !n.duBistDran) && $("#joker").open) $("#joker").close();
+    if (!darfSetzen() && $("#joker").open) $("#joker").close();
   }
   zeichnen();
   if (rutschen) gleiten(rutschen);
@@ -232,6 +233,9 @@ function ueben(vorher) {
   if (vorher.zugNr !== stand.zugNr && geuebt.stein) neu.tipp = true;
   if (JSON.stringify(neu) !== JSON.stringify(geuebt)) schreiben("geuebt", geuebt = neu);
 }
+
+// Steine wählen und aufs Brett legen darf, wer dran ist, ohne iPad auch, wer in der Wartezeit etwas ausprobiert.
+const darfSetzen = () => stand.phase === "legen" && (stand.duBistDran || Boolean(stand.probiert));
 
 // Jede Spielnachricht trägt Zugnummer und eigene Kennung, damit das iPad Doppeltes verwirft.
 function senden(typ, mehr = {}) {
@@ -529,7 +533,7 @@ function plaetzeAbgleichen(vorher, gewendet) {
     unterwegs.clear();
     bekannt = new Set();
     baenke = leereBaenke(true);
-  }
+  } else if (!bekannt && Array.isArray(stand.ablage)) plaetze = LEER.map((_, i) => da.includes(stand.ablage[i]) && stand.ablage.indexOf(stand.ablage[i]) === i ? stand.ablage[i] : null);
   // Nach „Rückgängig“ fällt das schon Nachgezogene in den Beutel, die eigenen Steine liegen wieder in ihren Lücken.
   if (zurueck && !stand.zurueckgenommen && plaetze.some(nr => nr !== null && !da.includes(nr))) { zurueckgelegt = true; beutelKurz(); }
   plaetze.forEach((nr, i) => {
@@ -808,7 +812,7 @@ function steinTippen(nr) {
     ticken();
     return zeichnen();
   }
-  if (stand.phase !== "legen" || !stand.duBistDran) return;
+  if (!darfSetzen()) return;
   ticken();
   if (stand.inHand === nr) senden("steinWaehlen", { stein: null });
   else if (stein.buchstabe === "_") jokerFragen(nr);
@@ -890,7 +894,7 @@ function reiheAnschliessen() {
       steine.classList.add("in-bewegung");
       platz.classList.add("gezogen");
     }
-    if (antrieb?.brett && stand.phase === "legen" && stand.duBistDran && !auswahl && !verdeckt.has(Number(platz.dataset.stein))) {
+    if (antrieb?.brett && darfSetzen() && !auswahl && !verdeckt.has(Number(platz.dataset.stein))) {
       const hoeher = e.pointerType === "mouse" ? 0 : hoeherUeber(e.clientY), feld = antrieb.brett.feldAn(e.clientX, e.clientY - hoeher);
       ziehen.ziel = antrieb.brett.zielZeigen(feld);
       if (feld) {

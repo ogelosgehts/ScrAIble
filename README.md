@@ -37,13 +37,14 @@ Das ist auf jedem Weg gleich:
 - **Rückgängig:** Falsch gelegt? Der Knopf steht gleich nach dem Legen unten neben „Mischen“. Die Punkte sind wieder weg, die gelegten Steine zurück auf dem Bänkchen, die nachgezogenen zurück im Beutel (beim nächsten Legen kommen dieselben wieder), und du bist noch einmal dran. Zustimmen muss niemand, die anderen lesen nur, was du zurückgenommen hast. Es geht, bis jemand anderes etwas tut: einen Stein legt, tauscht, passt oder das Wort anzweifelt. Übers Internet zählt erst der fertige Zug, beim Herumreichen das Aufdecken. Auch das letzte Wort der Partie lässt sich so zurücknehmen, Tauschen und Passen nicht.
 - **Ausnahmen:** Mit QR-Codes könnte das andere Handy den Zug schon haben. Zwei Handys mit Codes fragen deshalb vor dem Legen nach. Am iPad ohne Internet macht das Handy „gelegt“ rückgängig, das Wort auf dem Brett bleibt.
 - **Passen** steht neben „Tauschen“ und fragt noch einmal nach. Sind weniger als sieben Steine im Beutel, ist „Tauschen“ blass.
+- **Vorausplanen:** Während jemand anderes dran ist, kannst du deine Steine schon aufs Brett legen und siehst, was dein Wort bringt oder was noch nicht passt. Das sieht nur dein Gerät. Kommst du dran, liegt alles noch da, und du tippst auf „Legen“. Liegt auf einem Feld inzwischen ein Wort, kommt der Stein zurück aufs Bänkchen. Auch nach dem Neuladen ist der Entwurf noch da. Das geht übers Internet und bei zwei Handys mit Codes, dort nach „Brett zeigen“. Beim Herumreichen hat, wer wartet, kein Gerät, und neben dem iPad ist dafür der Platz über dem Bänkchen da.
 - **Gilt nicht:** Wessen Wort nicht galt, liest das im nächsten eigenen Zug noch einmal, auch wenn inzwischen jemand gepasst oder gelegt hat.
 
 ## Zu dritt und zu viert
 
 Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu zweit, mit diesen Folgen:
 
-- **Anzweifeln** dürfen alle, die das Wort nicht gelegt haben, bis die nächste Person ihren ersten Stein legt. Gilt es doch, zahlt nur, wer gezweifelt hat.
+- **Anzweifeln** dürfen alle, die das Wort nicht gelegt haben, bis die nächste Person ihren ersten Stein legt. Hat jede ein eigenes Gerät mit Brett, zählt erst das fertige Wort. Gilt es doch, zahlt nur, wer gezweifelt hat.
 - **Abstimmen** übers Internet: Es gilt, was mehr als die Hälfte sagt, zu dritt also zwei, zu viert drei.
 - **Schluss** ist, wenn alle zweimal hintereinander gepasst haben oder jemand mit dem letzten Stein fertig wird. Diese Person bekommt dann die Restpunkte von allen anderen.
 - **Jemand muss weg?** Oben links auf „Start“ und dann auf „Aufgeben“ tippen. Die Steine kommen in den Beutel, die Punkte bleiben auf dem Zettel, und die anderen spielen weiter. Gewinnen kann nur, wer bis zum Ende dabei ist. Bei der Revanche fehlt diese Person dann. Am iPad kann sie nach der Partie über „Zur Lobby“ wieder einsteigen.
@@ -106,7 +107,7 @@ Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie,
 - **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
 - Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
 - Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
-- Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Wer dran ist und schon Steine liegen hat, findet sie danach wieder vor.
+- Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Wer schon Steine liegen hat, findet sie danach wieder vor.
 - Es gibt keine Mitteilungen. Ob du dran bist, siehst du beim Öffnen.
 - Partien ohne Zug verschwinden nach 30 Tagen vom Server.
 
@@ -172,6 +173,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
 | `eingabe.js`, `offline.js`, `offlinebank.js` | iPad ohne Internet: Tasten und Code auf dem iPad, Rechnung des Handys (reine Funktionen), Handy daneben |
 | `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Namen, Einladung und Ablauf der drei Wege, kleines Brett, Aussehen |
+| `entwurf.js` | Steine probeweise legen, auch wenn jemand anderes dran ist, und sie auf einen neuen Stand übertragen. Reine Funktionen |
 | `packen.js`, `qrbild.js`, `scanner.js` | Beutel und Zug als kurzer Code (reine Funktionen), QR-Codes zeichnen und lesen |
 | `post.js`, `briefkasten.js`, `briefkasten/` | Übers Internet: Was mit einem Brief passiert (reine Funktionen), verschlüsselte Leitung, der Server dazu |
 | `wege.js` | Merkt sich laufende Partien auf dem Gerät und die letzte fertige Partie |
