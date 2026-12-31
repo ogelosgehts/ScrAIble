@@ -33,8 +33,9 @@ export function laden() {
   return bereit;
 }
 
-export const gilt = async wort => { await laden(); return fragen("gilt", wort); };
-// Kennt man das Wort? Nur dafür da, was die Nachlese vorschlägt. Ob es gilt, sagt gilt().
+// "gilt", "niemals" oder "fehlt". Fehlt es nur in unserer Liste, kann es trotzdem gelten. Dann entscheidet man selbst, siehe zug.js.
+export const auskunft = async wort => { await laden(); return fragen("auskunft", wort); };
+// Kennt man das Wort? Nur dafür da, was die Nachlese vorschlägt. Ob es gilt, sagt auskunft().
 export const bekannt = async wort => { await laden(); return fragen("bekannt", wort); };
 
 // zeilen und bank wie in daten/aufgaben.js. Liefert die Liste aus zugliste() in zuggenerator.js.

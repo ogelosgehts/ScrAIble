@@ -10,6 +10,7 @@ export function hilfeZeigen({ raetsel = false } = {}) {
   const teil = (name, ...saetze) => el("section", {}, el("h3", {}, name), ...saetze.filter(Boolean).map(s => typeof s === "string" ? el("p", {}, s) : s));
   const amRaetsel = teil("Rätsel", "Du siehst eine Stellung aus einer Partie und sieben Steine. Gesucht ist der beste Zug. Meistens ist das der mit den meisten Punkten, manchmal zählt mehr, welche Steine übrig bleiben.",
     "„Prüfen“ sagt dir, wie gut dein Zug ist. Danach kannst du weitersuchen oder dir die Lösung zeigen lassen.",
+    "Fehlt ein Wort in unserer Liste, schlägst du im Duden nach und entscheidest selbst, ob es gilt.",
     `${TIPPE} auf ein Wort auf dem Brett, dann steht da, was es heißt.`);
   const d = el("dialog", { klasse: "spielhilfe", "aria-labelledby": "spielhilfe-titel" },
     el("div", { klasse: "menue-kopf" }, el("h2", { id: "spielhilfe-titel" }, "So geht’s"), schliessKnopf(() => d.close())),

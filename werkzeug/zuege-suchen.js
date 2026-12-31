@@ -2,6 +2,8 @@
 // und meldet Stellungen, in denen der beste Zug eine Aufgabe hergibt. Je Treffer eine Zeile JSON.
 //   node werkzeug/zuege-suchen.js zuege <Häufigkeitsliste> <Startwert> <Sekunden> > treffer.jsonl
 //   node werkzeug/zuege-suchen.js endspiel <Häufigkeitsliste> <Startwert> <Sekunden> > treffer.jsonl
+// Hat sich die Wortliste geändert, prüft es die vorhandenen: Stimmen Zahl der Züge, teuerster Zug, Rest und Endstände noch?
+//   node werkzeug/zuege-suchen.js nachrechnen <Häufigkeitsliste> [Nummern …]
 // Die Häufigkeitsliste ist content/2018/de/de_50k.txt aus https://github.com/hermitdave/FrequencyWords (CC BY-SA 4.0).
 // Sie bestimmt nur, welche Wörter als bekannt gelten, und gehört nicht ins Projekt.
 //
@@ -12,18 +14,19 @@ import fs from "node:fs";
 import { alleSteine, steinInfo, STEINE, BAENKCHEN, bonusAuf, feldPos, mischen } from "../regeln.js";
 import { entpacken, alleWoerter, zugliste } from "../zuggenerator.js";
 import { ZWEIER } from "../daten/zweier.js";
+import { AUFGABEN } from "../daten/aufgaben.js";
 import { pruefen, rest, restwert, schluessel } from "../aufgabe.js";
 import { graphBauen } from "./graph-bauen.js";
 
 const [was, liste, startwert, sekunden] = process.argv.slice(2);
-if (!["zuege", "endspiel"].includes(was) || !liste) {
-  console.error("node werkzeug/zuege-suchen.js zuege|endspiel <Häufigkeitsliste> <Startwert> <Sekunden>");
+if (!["zuege", "endspiel", "nachrechnen"].includes(was) || !liste) {
+  console.error("node werkzeug/zuege-suchen.js zuege|endspiel <Häufigkeitsliste> <Startwert> <Sekunden>\nnode werkzeug/zuege-suchen.js nachrechnen <Häufigkeitsliste> [Nummern …]");
   process.exit(1);
 }
-const schluss = Date.now() + (Number(sekunden) || 50) * 1000;
+const nachrechnen = was === "nachrechnen", schluss = nachrechnen ? 0 : Date.now() + (Number(sekunden) || 50) * 1000;
 
 // Derselbe Startwert findet dieselben Stellungen
-let zustand = Number(startwert) || 1;
+let zustand = nachrechnen ? 1 : Number(startwert) || 1;
 function zufall(n) {
   zustand = zustand + 0x6D2B79F5 | 0;
   let t = Math.imul(zustand ^ zustand >>> 15, 1 | zustand);
@@ -153,13 +156,14 @@ function nachZug(brett, ich, du, z, unten, oben, budget) {
   return z.punkte - abstandVon(legen(brett, z.gelegt), du, behalten, false, z.punkte - oben, z.punkte - unten, budget);
 }
 
+const bewerten = (brett, bank, gegner, zuege, knoten) => zuege.map(z => ({ ...z, abstand: nachZug(brett, bank, gegner, z, -Infinity, Infinity, { knoten }) }));
+const werteVon = bewertet => Object.fromEntries(bewertet.map(z => [schluessel(z.gelegt), z.abstand]));
+
 function endspielPruefen(brett, bank, gegner) {
   const zuege = zugliste(alle, brett, bank);
   if (zuege.length < 6) return;
   let bewertet;
-  try {
-    bewertet = zuege.map(z => ({ ...z, abstand: nachZug(brett, bank, gegner, z, -Infinity, Infinity, { knoten: 2500 }) }));
-  } catch (fehler) {
+  try { bewertet = bewerten(brett, bank, gegner, zuege, 2500); } catch (fehler) {
     if ("knoten" in fehler) return; // zu viele Möglichkeiten
     throw fehler;
   }
@@ -167,9 +171,28 @@ function endspielPruefen(brett, bank, gegner) {
   const teuerster = bewertet.toSorted((a, b) => b.punkte - a.punkte || b.abstand - a.abstand)[0];
   if (bester.abstand - zweiter.abstand < 3 || teuerster.punkte <= bester.punkte || bester.abstand - teuerster.abstand < 4) return;
   if (!pruefen({ brett }, bester.gelegt).woerter.every(w => bekannt(w.wort))) return;
-  const werte = Object.fromEntries(bewertet.map(z => [schluessel(z.gelegt), z.abstand]));
-  melden({ ...grundlage("endspiel", brett, bank, bester, zuege), gegner: gegner.join(""), teuer: kurz(teuerster), werte });
+  melden({ ...grundlage("endspiel", brett, bank, bester, zuege), gegner: gegner.join(""), teuer: kurz(teuerster), werte: werteVon(bewertet) });
 }
+
+// ---------- Vorhandene nachrechnen ----------
+
+const RIVALEN = 4; // so viele Züge mit dem besten Rest treten bei „Weniger ist mehr“ gegen die Lösung an, dazu der teuerste
+
+function nochmalRechnen(m) {
+  const bank = [...m.bank], zuege = zugliste(alle, m.brett, bank), selber = z => schluessel(z.gelegt) === schluessel(m.ent.split(","));
+  const sagen = text => console.log(`Rätsel ${m.nr} (${m.wort}, ${m.p}): ${text}`), zeigen = z => `${z.wort} ${z.punkte} (${z.gelegt.join()})`;
+  if (zuege.length !== m.zuege) sagen(`${zuege.length} Züge statt ${m.zuege}`);
+  if (zuege[0].punkte !== m.max) sagen(`der teuerste bringt ${zuege[0].punkte} statt ${m.max}: ${zeigen(zuege[0])}`);
+  if (m.th === "rest") {
+    const loesung = zuege.find(z => z.gelegt.join() === m.ent), nachRest = zuege.filter(z => !selber(z)).sort((a, b) => punkteUndRest(bank, b) - punkteUndRest(bank, a));
+    for (const z of new Set([zuege.find(z => z.gelegt.join() === m.gier.ent), zuege[0], ...nachRest.slice(0, RIVALEN)])) sagen(`Vorteil gegen ${zeigen(z)}: ${simulieren(m.brett, bank, loesung, z).join(", ")}`);
+  }
+  if (m.th !== "endspiel") return;
+  const werte = werteVon(bewerten(m.brett, bank, [...m.gegner], zuege, Infinity)), anders = [...new Set([...Object.keys(werte), ...Object.keys(m.werte)])].filter(k => werte[k] !== m.werte[k]);
+  sagen(anders.length ? `andere Endstände: ${anders.map(k => `${k} ${m.werte[k]} → ${werte[k]}`).join("; ")}` : "Endstände stimmen");
+}
+
+if (nachrechnen) for (const m of AUFGABEN) if (!startwert || process.argv.slice(4).includes(String(m.nr))) nochmalRechnen(m);
 
 // ---------- Partien ----------
 
