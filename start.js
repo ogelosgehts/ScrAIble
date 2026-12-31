@@ -16,6 +16,7 @@ import { hilfeZeigen } from "./spielhilfe.js";
 import { ueberZeigen } from "./ueber.js";
 import { brettKlein, SZENEN } from "./brettbild.js";
 import { schiebbar } from "./schieben.js";
+import { netzAbgleichen } from "./abgleich.js";
 import * as ton from "./ton.js";
 
 // Diese Seiten gehören zusammen und wechseln ohne Neuladen, siehe app.js.
@@ -24,6 +25,7 @@ export const istStart = adresse => SEITEN.some(s => adresse.endsWith(s));
 
 let scanner = null; // schließt die offene Kamera
 let lose = null;    // die Steine vom Schriftzug, siehe schieben.js
+let abgleich = null; // holt nebenbei, was in den Partien übers Internet passiert ist
 
 export function startseite() {
   if (!istStart(location.hash)) history.replaceState(null, "", "#start");
@@ -32,6 +34,7 @@ export function startseite() {
   ton.toeneSchalten((lesen("toene") ?? true) && lesen("partie")?.einstellungen?.toene !== false);
   window.addEventListener("hashchange", () => { if (istStart(location.hash)) seiteZeigen(); });
   seiteZeigen();
+  abgleich = netzAbgleichen(nachgucken);
 }
 
 const zurueck = () => { if (history.state?.vonStart) history.back(); else { history.replaceState(null, "", "#start"); seiteZeigen(); } };
@@ -51,7 +54,7 @@ function seiteZeigen() {
   if (!wie) uebersichtZeichnen();
 }
 
-const los = ziel => { if (ziel.weg !== "brett") history.pushState(null, "", `#${ziel.weg === "raum" ? "ipad" : ziel.weg}`); return hingehen(ziel); };
+const los = ziel => { if (ziel.weg !== "brett") history.pushState(null, "", `#${ziel.weg === "raum" ? "ipad" : ziel.weg}${ziel.raum ? `-${ziel.raum}` : ""}`); return hingehen(ziel); };
 
 // ---------- Die vier Karten ----------
 
@@ -73,6 +76,14 @@ function aufbauen() {
   $("#start-installieren").onclick = () => fragen("Als App nutzen", "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Läuft gerade eine Partie, scanne den Code dort noch einmal.", []);
   for (const k of document.querySelectorAll("#start [data-zurueck]")) k.onclick = zurueck;
   wieZeichnen();
+}
+
+// Übers Internet ist etwas passiert. Nur die Karten wechseln, sonst sprängen die losen Steine zurück.
+function nachgucken() {
+  if ($("#start").hidden || $("#start-haupt").hidden) return;
+  const offen = laufende();
+  if (Boolean(offen.length) === $("#start-weiter").hidden) return uebersichtZeichnen();
+  $("#start-weiter").replaceChildren(...offen.map(partieKarte));
 }
 
 function uebersichtZeichnen() {
@@ -114,14 +125,14 @@ function partieKarte(k) {
   const bild = k.brett ? brettKlein(k.brett) : SZENEN[k.weg === "netz" ? "netz" : "brett"]();
   const leute = k.leute.filter(l => !l.raus || l.punkte), zahl = n => String(n).replace("-", "−");
   return el("div", { klasse: "laeuft" },
-    el("button", { type: "button", klasse: "weiter", onclick: () => los({ weg: k.weg }) },
+    el("button", { type: "button", klasse: "weiter", onclick: () => los({ weg: k.weg, raum: k.raum }) },
       el("span", { klasse: "bild" }, bild),
       el("span", { klasse: "leute" }, ...leute.map(l => el("span", { klasse: `${l.dran ? "dran" : ""} ${l.raus ? "raus" : ""}`.trim() }, el("b", {}, l.name), l.punkte === undefined ? null : el("i", {}, zahl(l.punkte))))),
       el("span", { klasse: "stand" }, k.text),
-      el("span", { klasse: "los" }, "Weiterspielen")),
+      el("span", { klasse: "los" }, k.zuEnde ? "Ansehen" : "Weiterspielen")),
     el("button", { type: "button", klasse: "zu", "aria-label": "Partie entfernen", async onclick() {
       const wahl = await entfernenFragen(k);
-      if (wahl === "aufgeben") los({ weg: k.weg, aufgeben: true });
+      if (wahl === "aufgeben") los({ weg: k.weg, raum: k.raum, aufgeben: true });
       if (wahl === "weg") uebersichtZeichnen();
     } }, "✕"));
 }
@@ -139,14 +150,14 @@ function wieZeichnen() {
   $("#wie-brett").onclick = () => neu("brett");
 }
 
-// Auf jedem Weg liegt höchstens eine Partie. Bevor eine neue sie ersetzt, wird gefragt.
+// Übers Internet laufen beliebig viele Partien nebeneinander. Auf jedem anderen Weg liegt höchstens eine. Bevor eine neue sie ersetzt, wird gefragt.
 async function neu(weg) {
-  const alt = laufende().find(o => o.weg === weg);
+  const alt = weg !== "netz" && laufende().find(o => o.weg === weg);
   if (alt) {
     const wahl = await fragen("Hier läuft noch eine Partie", `${alt.leute.filter(l => !l.raus).map(l => l.name).join(", ")}: ${alt.text}.`, [["weiter", "Weiterspielen", "haupt"], ["neu", "Neue Partie", "", "Die alte geht verloren."]]);
     if (!wahl) return;
     if (wahl === "weiter") return los({ weg });
-    if (weg === "brett") entfernen(weg);
+    if (weg === "brett") entfernen({ weg });
   }
   los({ weg, neu: true });
 }
@@ -209,10 +220,12 @@ export function verstehen(text) {
 
 // Öffnet einen Weg ohne Umweg über die Adresse. inhalt: was der Scanner mitgebracht hat. neu: frische Partie.
 // aufgeben: Auf der Startseite wollte jemand die Partie los sein, siehe wege.js
-export async function hingehen({ weg, inhalt = null, neu = false, aufgeben = false }) {
+export async function hingehen({ weg, inhalt = null, neu = false, aufgeben = false, raum = null }) {
+  abgleich?.beenden(); // ab hier hält die Partie ihre Leitung selbst
+  abgleich = null;
   $("#start").hidden = $("#scanner").hidden = true;
   if (weg === "brett") { location.hash = "#brett"; return; }
   if (weg === "raum") { const ziel = inhalt ?? lesen("raum"); if (ziel) bankStarten(ziel); else location.hash = "#start"; return; }
   if (weg === "offline") return (await import("./offlinebank.js")).offlineBankStarten(inhalt);
-  return (await import("./handpartie.js")).handpartieStarten(weg, { inhalt, neu, aufgeben });
+  return (await import("./handpartie.js")).handpartieStarten(weg, { inhalt, neu, aufgeben, raum });
 }

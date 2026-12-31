@@ -18,6 +18,7 @@ import { standText, standLesen, zugDesTages, zugVorEinerWoche, teilText, bildTex
 import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as post from "./post.js";
+import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
@@ -954,6 +955,29 @@ test("Übers Internet", "Briefe werden geprüft, jüngere Fassungen erkannt", ()
   gleich(post.briefLesen({ ...brief, v: post.FASSUNG + 1 }).fehler, "neuer");
   const mit = mehr => ({ ...brief, stand: { ...a.stand, ...mehr } });
   for (const kaputt of [null, {}, { ...brief, ids: "x" }, { ...brief, stand: null }, mit({ beutel: [] }), mit({ letzterZug: { art: "gelegt", wer: 0, punkte: 1 } }), mit({ letzterZug: 5 }), mit({ spieler: [] }), mit({ auslosung: [999, 999] }), mit({ abrechnung: [{}, {}] }), mit({ passenInFolge: -3 })]) gleich(post.briefLesen(kaputt).fehler, "kaputt", JSON.stringify(kaputt)?.slice(0, 40));
+});
+
+// Diese Dateien fragen beim Laden den Bildschirm. Den gibt es auf der Kommandozeile nicht.
+globalThis.matchMedia ??= () => ({ matches: false });
+globalThis.screen ??= { width: 390, height: 844 };
+const { netzEinladungLesen } = await import("./briefkasten.js"), { einpacken, fachName } = await import("./umweg.js"), { mitLink } = await import("./hilfen.js");
+
+test("Übers Internet", "Der Link steht im Text der Einladung und lässt sich mitsamt Text einfügen", () => {
+  const raum = "abcdefghijkmnpqrstuvwxyz", schluessel = "A".repeat(21) + "-_" + "b".repeat(20), text = mitLink("Lust auf eine Partie? #Wort", `https://wortotter.de/#netz=${raum}.${schluessel}`);
+  ja(text.endsWith(`\n\nhttps://wortotter.de/#netz=${raum}.${schluessel}`), text);
+  for (const t of [text, `${text}\nBis gleich!`]) gleich(netzEinladungLesen(t), { raum, schluessel });
+  for (const t of [`https://wortotter.de/#raum=${raum}`, mitLink("Spiel mit uns.", `https://wortotter.de/#raum=${raum}`), `https://wortotter.de/#raum=${raum}\nBis gleich!`]) gleich(einladungLesen(t), { raum, vermittler: "" });
+});
+const FACHNAME = await fachName("abcdefghijkmnpqrstuvwxyz", "klingel");
+test("Übers Internet", "Umweg: Der Name vom Fach passt zum Briefkasten und verrät den Raum nicht", () => {
+  ja(/^[a-z0-9]{24}$/.test(FACHNAME) && FACHNAME !== "abcdefghijkmnpqrstuvwxyz", FACHNAME);
+});
+test("Übers Internet", "Umweg: Kein Brief wird zu groß, und keine Nachricht geht verloren", () => {
+  const n = laenge => ({ typ: "x", t: "a".repeat(laenge) }), alle = [n(10), n(20000), n(20000), n(50000), n(5), n(5)], schlange = [...alle], briefe = [];
+  while (schlange.length) briefe.push(einpacken(schlange));
+  gleich(briefe.map(b => b.length), [2, 1, 1, 2]);
+  gleich(briefe.flat(), alle);
+  gleich(einpacken([]), []);
 });
 
 // ---------- Verlauf für die Nachlese ----------

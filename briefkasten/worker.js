@@ -1,5 +1,6 @@
 // Briefkasten für Partien übers Internet: Je Partie ein Fach, darin liegt nur der letzte Stand. Er ist verschlüsselt,
 // der Schlüssel steht im Einladungslink und kommt nie hierher. Die Regeln kennen nur die Handys.
+// Im Gast-WLAN reden auch iPad und Handys darüber, siehe umweg.js. Hier sieht das genauso aus: ein Fach, ein Brief.
 //
 // Handy → Fach:  { typ: "ablegen", nr, daten } oder "ping"
 // Fach → Handy:  { typ: "stand", nr, daten }   nach dem Verbinden, bei neuer Post und wenn eine Nummer nicht passt. nr 0: leer

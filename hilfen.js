@@ -124,6 +124,17 @@ export function fragen(titel, text, knoepfe, abbruch) {
   });
 }
 
+// ---------- Teilen ----------
+
+// Die Adresse steht mit im Text, am Ende und in einer eigenen Zeile: Gibt man sie extra mit, lassen manche Apps sie weg
+// und schicken nur den Text. Ohne Teilen-Menü landet alles in der Zwischenablage.
+export const mitLink = (text, url) => `${text}\n\n${url}`;
+export async function linkTeilen(text, url) {
+  const alles = mitLink(text, url);
+  if (navigator.share) try { return await navigator.share({ text: alles }); } catch (e) { if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(alles); melden("Kopiert. Füge es jetzt in eine Nachricht ein."); return "kopiert"; } catch { melden("Teilen hat nicht geklappt"); }
+}
+
 // ---------- Der Weg zurück ----------
 
 // Auf jeder Seite derselbe Knopf an derselben Stelle: oben links, sofort da.

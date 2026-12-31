@@ -1,4 +1,4 @@
-// Leitung zum Briefkasten für Partien übers Internet, siehe briefkasten/worker.js. Er speichert nur verschlüsselte Stände.
+// Leitung zum Briefkasten für Partien übers Internet, siehe briefkasten/worker.js. Das iPad benutzt ihn als Umweg, siehe umweg.js. Er speichert nur verschlüsselte Stände.
 // Der Schlüssel steht im Einladungslink hinter "#" und verlässt damit nie eure Handys.
 
 import { lesen } from "./hilfen.js";
@@ -9,7 +9,7 @@ import { briefSchreiben, briefLesen } from "./post.js";
 // Sie ist kein Geheimnis. Solange sie leer ist, fehlt der Weg „Übers Internet“ bei „Zusammen spielen“.
 const ADRESSE = "wss://wortotter-briefkasten.gckb29vwjg.workers.dev";
 
-const adresse = () => lesen("briefkasten") || ADRESSE; // der gespeicherte Wert ist zum Ausprobieren
+export const adresse = () => lesen("briefkasten") || ADRESSE; // der gespeicherte Wert ist zum Ausprobieren
 export const erreichbar = () => Boolean(adresse());
 
 const PULS_MS = 25000, STILLE_MS = 8000, HOECHSTENS_MS = 20000;
@@ -17,8 +17,8 @@ const PULS_MS = 25000, STILLE_MS = 8000, HOECHSTENS_MS = 20000;
 // ---------- Einladung ----------
 
 const ROH = { name: "AES-GCM" };
-const alsText = bytes => { let t = ""; for (const b of bytes) t += String.fromCharCode(b); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
-const alsBytes = text => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), z => z.charCodeAt(0));
+export const alsText = bytes => { let t = ""; for (const b of bytes) t += String.fromCharCode(b); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+export const alsBytes = text => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), z => z.charCodeAt(0));
 
 export const neueEinladung = () => ({ raum: zufallsId(24), schluessel: alsText(crypto.getRandomValues(new Uint8Array(32))) });
 export const netzEinladung = ({ raum, schluessel }) => `${location.origin}${location.pathname}#netz=${raum}.${schluessel}`;
@@ -30,7 +30,7 @@ export function netzEinladungLesen(text) {
 // ---------- Leitung ----------
 
 // Raum und Nummer sind mit gesichert: Der Server kann keinen alten Stand unter neuer Nummer ausgeben.
-const siegel = (raum, nr) => new TextEncoder().encode(`${raum}:${nr}`);
+export const siegel = (raum, nr) => new TextEncoder().encode(`${raum}:${nr}`);
 
 // aufPost({ nr, stand, ids }) | aufPost({ nr, fehler }): letzter Stand auf dem Server, nr 0 heißt leer. aufAngenommen(nr), aufStatus(offen)
 export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus }) {

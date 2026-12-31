@@ -3,7 +3,7 @@
 // Ohne Erlaubnis steht nirgends, was gelegt wurde, denn am selben Tag knobeln alle am selben Rätsel.
 
 import { STEINE, bonusAuf, feldName, feldPos } from "./regeln.js";
-import { el, istIOS, lesen, schreiben, melden, danebenSchliesst, schliessKnopf, schief } from "./hilfen.js";
+import { el, istIOS, lesen, schreiben, melden, linkTeilen, danebenSchliesst, schliessKnopf, schief } from "./hilfen.js";
 import { knopf } from "./uebteile.js";
 import { bildText, teilText } from "./uebstand.js";
 
@@ -181,11 +181,7 @@ export function bildTeilen(m, tag, zug) {
   }, { klasse: "haupt", aus: true });
   const sichern = knopf("Bild speichern", () => el("a", { href: adresse, download: name }).click(), { klasse: kannBild ? "" : "haupt", aus: true });
   const nurLink = knopf("Nur den Link", async () => {
-    const worte = teilText(m.nr, tag, zug.punkte);
-    try {
-      if (navigator.share) await navigator.share({ text: worte, url });
-      else { await navigator.clipboard.writeText(`${worte}\n${url}`); nurLink.firstChild.textContent = "Kopiert"; }
-    } catch (e) { if (e.name !== "AbortError") melden("Teilen hat nicht geklappt"); }
+    if (await linkTeilen(teilText(m.nr, tag, zug.punkte), url) === "kopiert") nurLink.firstChild.textContent = "Kopiert";
   }, { klasse: "leise" });
 
   // Das Bild muss vor dem Tipp auf „Teilen“ fertig sein, sonst lässt der Browser das Teilen nicht mehr zu.

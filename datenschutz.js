@@ -1,5 +1,5 @@
 // „Datenschutz“: was Wortotter mit euren Daten macht. Aus „Über“, liegt im Gerät und geht auch ohne Internet.
-// Ändert sich etwas an verbindung.js, briefkasten.js, briefkasten/worker.js oder am Speicher, gehört es auch hierher. Dann STAND anpassen.
+// Ändert sich etwas an verbindung.js, umweg.js, briefkasten.js, briefkasten/worker.js oder am Speicher, gehört es auch hierher. Dann STAND anpassen.
 
 import { el, link, schliessKnopf, danebenSchliesst } from "./hilfen.js";
 
@@ -18,10 +18,11 @@ const TEILE = () => [
     "Wer den Link hat, kann alles mitlesen: Namen, Steine und Züge. Eure IP-Adressen seht ihr voneinander nicht.",
     ["30 Tage nach dem letzten Zug wird das Fach geleert. Cloudflare kann ältere Stände danach noch bis zu 30 Tage wiederherstellen, auch sie sind verschlüsselt. Mehr dazu: ", link("Datenschutz bei Cloudflare", "https://www.cloudflare.com/de-de/privacypolicy/"), "."]],
 
-  ["iPad und Handys", "Hier reden die Geräte direkt miteinander, und die Leitung ist verschlüsselt. Namen, Steine und Züge gehen nur zwischen Handys und iPad hin und her und werden auf diesen Geräten gespeichert. Damit sich die Geräte finden, tauschen sie ihre IP-Adressen aus. Jedes Handy erfährt die vom iPad, und das iPad die von jedem Handy.",
+  ["iPad und Handys", "Am liebsten reden die Geräte direkt miteinander, und die Leitung ist verschlüsselt. Namen, Steine und Züge gehen dann nur zwischen Handys und iPad hin und her und werden auf diesen Geräten gespeichert. Damit sich die Geräte finden, tauschen sie ihre IP-Adressen aus. Jedes Handy erfährt die vom iPad, und das iPad die von jedem Handy.",
     ["Beim Finden helfen Server von PeerJS, einem freien Projekt, auch sie laufen über Cloudflare. Sie bekommen eure IP-Adressen, eine zufällige Kennung und die Angaben zum Verbinden, aber keine Namen und keine Züge. Beim iPad beginnt das, sobald es den Code zum Scannen zeigt. Laut PeerJS steht das nur im Arbeitsspeicher und verschwindet normalerweise 60 Sekunden nach dem letzten Kontakt. Wo die Server stehen, sagt PeerJS dort nicht. Mehr dazu: ", link("Datenschutz bei PeerJS", "https://github.com/peers/peerjs-server/blob/master/PRIVACY.md"), "."],
     ["Außerdem fragt der Browser einen Server von Google, unter welcher Adresse das Gerät von außen zu erreichen ist (STUN). Google bekommt dabei die IP-Adresse. Mehr dazu: ", link("Datenschutz bei Google", "https://policies.google.com/privacy?hl=de"), "."],
-    "Geht es nicht direkt, kann die Leitung über einen Zwischenserver von PeerJS laufen (TURN). Der sieht die IP-Adressen und reicht nur Verschlüsseltes weiter.",
+    "Lässt euch das WLAN nicht zueinander, etwa ein Gast-WLAN, geht es über das Internet weiter: über denselben Server von Cloudflare wie bei Partien übers Internet. Das iPad verbindet sich mit ihm, sobald es das Brett zeigt, ein Handy erst, wenn es direkt nicht klappt. Alles ist vorher verschlüsselt. Der Schlüssel entsteht aus dem Code auf dem iPad und geht nicht an den Server. Cloudflare sieht eure IP-Adressen, zufällige Nummern und wann ihr verbunden seid. Die letzte Nachricht je Handy bleibt verschlüsselt bis zu 30 Tage liegen. Wer den Code vom iPad hat, kann mitlesen.",
+    "Es kann auch sein, dass die direkte Leitung über einen Zwischenserver von PeerJS läuft (TURN). Der sieht die IP-Adressen und reicht nur Verschlüsseltes weiter.",
     "Im Menü auf dem iPad lässt sich unter „Mehr“ ein eigener Server statt PeerJS eintragen. Er steht dann im Einladungslink, und auch die Handys verbinden sich dorthin."],
 
   ["Was auf deinem Gerät liegt", "Im Speicher des Browsers liegen eure Namen, laufende Partien samt Schlüssel, die letzte fertige Partie, dein Fortschritt beim Üben, deine Einstellungen und eine zufällige Kennung, an der das iPad dein Handy wiedererkennt. Das iPad merkt sich auch die letzten 150 Einträge dazu, wer wann verbunden war. Dazu kommen die Dateien der App, damit sie ohne Internet startet.",

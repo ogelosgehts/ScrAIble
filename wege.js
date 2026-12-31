@@ -1,14 +1,38 @@
 // Welche Partien auf diesem Gerät liegen. Jeder Weg hat seinen eigenen Platz im Speicher, so stören sie sich nicht.
+// Übers Internet laufen beliebig viele nebeneinander, eine je Einladung.
 
 import { lesen, schreiben, fragen, aufzaehlen } from "./hilfen.js";
 import { neuerStand } from "./partie.js";
 import { aktuell } from "./post.js";
 import { aufzuheben, endstandVon, partieLesen as zuegeLesen } from "./verlauf.js";
 
-const PLATZ = { reihum: "hand.reihum", netz: "hand.netz", code: "hand.code", offline: "offline" };
+const PLATZ = { reihum: "hand.reihum", code: "hand.code", offline: "offline" };
 
 export const partieLesen = weg => lesen(PLATZ[weg]);
 export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
+
+// ---------- Partien übers Internet ----------
+
+// Jede: { raum, schluessel, ich, name, fach, offenUm, zeit }. offenUm: zuletzt hier geöffnet, zeit: zuletzt etwas passiert
+const FERTIG_ZEIGEN_MS = 3 * 86400000;  // so lange steht eine beendete noch auf der Startseite, vielleicht kommt eine Revanche
+const BEHALTEN_MS = 31 * 86400000;      // danach ist sie auch auf dem Server weg
+
+export function netzPartien() {
+  const alle = lesen("hand.netze"), liste = Array.isArray(alle) ? alle : [], alt = lesen("hand.netz"); // hand.netz: Früher gab es nur eine
+  if (alt?.raum && alt.fach && !alt.weg && !liste.some(p => p.raum === alt.raum)) {
+    liste.push({ offenUm: 1, zeit: Date.now(), ...alt });
+    netzSchreiben(liste);
+  }
+  return liste.filter(p => p?.raum && p.fach).sort((a, b) => (b.offenUm ?? 0) - (a.offenUm ?? 0));
+}
+function netzSchreiben(liste) {
+  const jetzt = Date.now(), ok = schreiben("hand.netze", liste.filter(p => aktuell(p.fach)?.phase !== "ende" || jetzt - (p.zeit ?? 0) < BEHALTEN_MS));
+  if (ok && lesen("hand.netz")) schreiben("hand.netz", null);
+  return ok;
+}
+export const netzLesen = raum => netzPartien().find(p => p.raum === raum) ?? null;
+export const netzSichern = partie => netzSchreiben([...netzPartien().filter(p => p.raum !== partie.raum), partie]);
+export const netzEntfernen = raum => netzSchreiben(netzPartien().filter(p => p.raum !== raum));
 
 // ---------- Wo es beim Öffnen weitergeht ----------
 
@@ -56,6 +80,19 @@ function karte(weg, stand, ich = null) {
   return { weg, leute, brett: stand.brett, text: ich !== null && stand.amZug === ich ? "Du bist dran" : `${leute[stand.amZug].name} ist dran` };
 }
 
+// Übers Internet. raum: welche es ist. zuEnde: beendet, aber noch nicht lange her
+function netzKarte(p) {
+  const stand = aktuell(p.fach), leute = stand?.spieler ?? [], ich = p.name ? leute.findIndex(l => l.name === p.name) : p.ich ?? -1;
+  const fertig = k => ({ ...k, raum: p.raum });
+  if (!stand || stand.phase === "lobby") return fertig({ weg: "netz", leute: leute.map((l, i) => ({ name: l.name, ich: i === ich })), brett: null, text: stand && ich >= 0 ? "Warten auf Mitspieler" : "Du bist eingeladen" });
+  if (p.fach.offen) return fertig({ ...karte("netz", stand, ich < 0 ? null : ich), text: "Noch nicht gesendet" });
+  if (ich < 0) return null;
+  if (spielt(stand)) return leute[ich].raus ? null : fertig(karte("netz", stand, ich));
+  if (Date.now() - (p.zeit ?? 0) > FERTIG_ZEIGEN_MS) return null;
+  const k = karte("netz", stand, ich);
+  return fertig({ ...k, leute: k.leute.map(l => ({ ...l, dran: false })), text: "Zu Ende", zuEnde: true });
+}
+
 // Liefert { weg, text, leute, brett } für jede Partie, die noch läuft, die zuletzt gespielte zuerst.
 // leute: [{ name, punkte, raus, dran, ich }], brett: Feld → { stein, buchstabe } oder null, wenn dieses Gerät es nicht kennt
 export function laufende() {
@@ -67,27 +104,18 @@ export function laufende() {
     const p = partieLesen("offline");
     return p && { weg: "offline", leute: p.namen.map((name, i) => ({ name, ich: i === p.ich })), brett: null, text: "Neben dem iPad, offline" };
   });
-  versuchen(() => {
-    const p = partieLesen("netz");
-    if (!p || p.weg) return null;
-    const stand = aktuell(p.fach), leute = stand?.spieler ?? [], ich = p.name ? leute.findIndex(l => l.name === p.name) : p.ich ?? -1;
-    if (stand && stand.phase !== "lobby") {
-      if (p.fach.offen) return { ...karte("netz", stand, ich < 0 ? null : ich), text: "Noch nicht gesendet" };
-      return ich >= 0 && !leute[ich].raus && spielt(stand) ? karte("netz", stand, ich) : null;
-    }
-    return { weg: "netz", leute: leute.map((l, i) => ({ name: l.name, ich: i === ich })), brett: null, text: "Warten auf Mitspieler" };
-  });
+  for (const p of netzPartien()) versuchen(() => netzKarte(p));
   versuchen(() => {
     const p = lesen("bankpartie"), alt = p && Date.now() - p.zeit;
     return p?.offen && lesen("raum") && (p.offen === "spiel" ? alt < RAUM_GILT_MS : alt < FRISCH_MS && istFrisch())
       && { weg: "raum", leute: (p.leute ?? []).map(l => ({ ...l, punkte: undefined })), brett: null, text: "Neben dem iPad" };
   });
   const zuletzt = lesen("zuletzt");
-  return liste.sort((a, b) => (b.weg === zuletzt) - (a.weg === zuletzt));
+  return liste.sort((a, b) => Boolean(a.zuEnde) - Boolean(b.zuEnde) || (b.weg === zuletzt) - (a.weg === zuletzt));
 }
 
 // Was sich beim Öffnen der App von allein fortsetzt
-export const zuletztGespielt = () => istFrisch() ? laufende().find(o => o.weg === lesen("zuletzt")) ?? null : null;
+export const zuletztGespielt = () => istFrisch() ? laufende().find(o => o.weg === lesen("zuletzt") && !o.zuEnde && (o.weg !== "netz" || o.raum === netzPartien()[0].raum)) ?? null : null;
 
 // ---------- Entfernen ----------
 
@@ -95,15 +123,17 @@ const mitWem = ({ leute }) => aufzaehlen(leute.filter(l => !l.ich && !l.raus).ma
 
 // Fragt nach und nimmt die Partie von der Startseite. Liefert "weg", "aufgeben" (übers Internet: Die anderen sollen es erfahren) oder null.
 export async function entfernenFragen(k) {
+  if (k.zuEnde) { entfernen(k); return "weg"; }
   const mit = mitWem(k), offen = k.weg === "netz" && k.brett && k.leute.some(l => l.ich);
   const wahl = await fragen(mit ? `Partie mit ${mit} entfernen?` : "Partie entfernen?", offen ? "" : k.weg === "raum" || k.weg === "offline" ? `Auf dem iPad bleibt sie. Mit dem Code von dort kommst du wieder hinein.` : "Der Spielstand geht verloren.", offen
     ? [["aufgeben", "Aufgeben", "haupt", `${mit} ${k.leute.filter(l => !l.raus).length > 2 ? "spielen weiter." : "gewinnt."}`], ["weg", "Nur hier entfernen", "", `${mit} ${k.leute.filter(l => !l.raus).length > 2 ? "warten" : "wartet"} dann vergeblich.`]]
     : [["weg", "Entfernen", "haupt"], ["nein", "Behalten"]]);
-  if (wahl === "weg") entfernen(k.weg);
+  if (wahl === "weg") entfernen(k);
   return wahl === "weg" || wahl === "aufgeben" ? wahl : null;
 }
 
-export function entfernen(weg) {
+export function entfernen({ weg, raum: welche }) {
+  if (weg === "netz") return netzEntfernen(welche);
   if (weg === "raum") return schreiben("bankpartie", null);
   if (weg !== "brett") return partieSichern(weg, null);
   // Die Handys finden das Brett über dieselbe Kennung wieder, und die Einstellungen bleiben.

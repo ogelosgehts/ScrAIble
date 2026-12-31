@@ -1,5 +1,5 @@
-// Verbindung zwischen Brett und Bänkchen. Das Spiel kennt nur "senden" und "empfangen".
-// Für Plan B (gehosteter Echtzeitdienst) reicht es, brettseite() und handyseite() neu zu schreiben.
+// Direkte Verbindung zwischen Brett und Bänkchen im WLAN. Das Spiel kennt nur "senden" und "empfangen".
+// Lässt das WLAN die Geräte nicht zueinander, springt der Umweg übers Internet ein, siehe tisch.js und umweg.js.
 //
 // Zwei Dinge fallen unabhängig voneinander aus:
 //  - der Vermittler (PeerJS-Server), nötig nur zum Verbinden
@@ -41,7 +41,7 @@ export function einladung({ raum, vermittler }) {
 export function einladungLesen(text) {
   const t = String(text ?? "").trim();
   if (/^[a-z0-9]{16,64}$/.test(t)) return { raum: t, vermittler: "" };
-  const teile = new URLSearchParams(t.slice(t.indexOf("#") + 1));
+  const teile = new URLSearchParams(t.slice(t.indexOf("#") + 1).split(/\s/)[0]); // rundherum steht vielleicht noch der Text der Einladung
   const raum = teile.get("raum"), vermittler = teile.get("v") ?? "";
   if (!t.includes("#") || !/^[a-z0-9]{16,64}$/.test(raum ?? "")) return null;
   try { vermittlerOptionen(vermittler); } catch { return null; }
@@ -53,7 +53,8 @@ export function einladungLesen(text) {
 // aufNachricht(leitung, nachricht), aufGetrennt(leitung), aufVermittler("verbinde" | "verbunden" | "belegt" | "gestoert"),
 // aufRaumVerloren() nach 2 Minuten mit belegter Kennung. aufVergeblich(ja): Ein Handy meldet sich über den Vermittler,
 // aber die Leitung kommt nicht zustande. Meistens ist es in einem anderen WLAN oder im Gast-WLAN.
-export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt, aufVermittler, aufRaumVerloren, aufVergeblich = () => {} }) {
+// raumHalten(): Der Raum wird noch gebraucht, auch wenn der Vermittler ihn gerade nicht hergibt.
+export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt, aufVermittler, aufRaumVerloren, aufVergeblich = () => {}, raumHalten = () => false }) {
   const leitungen = new Set();
   const id = PRAEFIX + raum;
   let peer = null, beendet = false, versuche = 0, belegtSeit = null;
@@ -92,7 +93,7 @@ export function brettseite({ raum, token, vermittler, aufNachricht, aufGetrennt,
     if (beendet) return;
     if (sofort) { clearTimeout(wiederholung); wiederholung = null; versuche = 0; }
     if (wiederholung) return;
-    if (belegtSeit && Date.now() - belegtSeit > BELEGT_MAX_MS) { beenden(); aufRaumVerloren(); return; }
+    if (belegtSeit && Date.now() - belegtSeit > BELEGT_MAX_MS && !raumHalten()) { beenden(); aufRaumVerloren(); return; }
     aufVermittler(belegtSeit ? "belegt" : versuche < 3 ? "verbinde" : "gestoert");
     const pause = sofort ? 0 : Math.min(30000, 500 * 2 ** versuche);
     versuche++;

@@ -6,7 +6,7 @@
 
 import { JOKER_BUCHSTABEN, PERSONEN_BIS, steinInfo, pruefeEntwurf, istJoker, STRAFE_ANZWEIFELN } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon } from "./partie.js";
-import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge } from "./hilfen.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, linkTeilen, istIOS, istApp } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf, siegText, aufgegebenSatz } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -14,7 +14,7 @@ import { zugAbschicken, zugAnnehmen } from "./packen.js";
 import { qrBild } from "./qrbild.js";
 import { scannen } from "./scanner.js";
 import { verstehen } from "./start.js";
-import { partieLesen, partieSichern, zuletztMerken, aufheben } from "./wege.js";
+import { partieLesen, partieSichern, netzPartien, netzLesen, netzSichern, netzEntfernen, zuletztMerken, aufheben } from "./wege.js";
 import * as ecke from "./ecke.js";
 import * as post from "./post.js";
 import * as briefkasten from "./briefkasten.js";
@@ -33,7 +33,7 @@ let letzteAblage = { feld: null, zeit: 0 };
 let code = null;          // { kennung, nr, zeigen: Text des letzten eigenen Codes oder null, urteil }
 let brettStattCode = false, codeBild = { text: null, bild: null };
 // Nur für netz
-let netz = null;          // { raum, schluessel, ich, name, fach }. Den eigenen Platz findet der Name: Steigt jemand aus, rücken in der Revanche alle auf.
+let netz = null;          // { raum, schluessel, ich, name, fach, offenUm, zeit }, siehe wege.js. Den eigenen Platz findet der Name: Steigt jemand aus, rücken in der Revanche alle auf.
 let leitung = null, imNetz = false, gesendet = null, wartend = null;
 
 const name = i => stand.spieler[i].name;
@@ -47,9 +47,10 @@ const codeOffen = () => weg === "code" && Boolean(code.zeigen);
 // ---------- Start ----------
 
 // aufgeben: Jemand wollte die Partie auf der Startseite entfernen und den anderen Bescheid geben.
-export async function handpartieStarten(derWeg, { inhalt = null, neu = false, aufgeben = false } = {}) {
+// raum: welche der Partien übers Internet
+export async function handpartieStarten(derWeg, { inhalt = null, neu = false, aufgeben = false, raum = null } = {}) {
   weg = derWeg;
-  if (location.hash !== `#${weg}`) history.replaceState(null, "", `#${weg}`); // der Schlüssel aus der Einladung bleibt nicht in der Adresse stehen
+  if (location.hash !== `#${weg}` && !raum) history.replaceState(null, "", `#${weg}`); // der Schlüssel aus der Einladung bleibt nicht in der Adresse stehen
   if (!$("link[href='hand.css']")) document.head.append(el("link", { rel: "stylesheet", href: "hand.css" }));
   brett = kleinesBrett({ tippen: feldTippen, aufZoom: nah => { $("#ganzes-brett").hidden = !nah; } });
   bank = bankMit({ klasse: "hand", empfangen, ansicht, tun, verlassen, menue: menueZeigen, brett: { feldAn: brett.feldAn, ueberFeld: brett.ueberFeld, zielZeigen, legen: steinLegen } });
@@ -58,7 +59,7 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && weg === "reihum" && stand && stand.phase === "legen" && !zu) { zu = true; gerade = false; zeigen(); }
   });
-  if (weg === "netz") { await netzStarten(inhalt, neu); if (aufgeben && spielt()) aufgebenFragen(); return; }
+  if (weg === "netz") { netzStarten(inhalt, neu, raum); if (aufgeben && spielt()) aufgebenFragen(); return; }
 
   const alt = neu ? null : partieLesen(weg);
   if (alt && !pruefeStand(alt.stand)) ({ stand } = alt);
@@ -73,8 +74,8 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
 }
 
 function sichern() {
-  const wert = weg === "reihum" ? { stand } : weg === "code" ? { stand, ich, code } : netz;
-  if (!partieSichern(weg, wert)) melden("Die Partie wird hier nicht gespeichert. Ist der Browser im privaten Modus?", 8000);
+  if (weg === "netz" && netz.weg) return; // die gibt es nicht mehr
+  if (!(weg === "netz" ? netzSichern(netz) : partieSichern(weg, weg === "reihum" ? { stand } : { stand, ich, code }))) melden("Die Partie wird hier nicht gespeichert. Ist der Browser im privaten Modus?", 8000);
 }
 
 const namensFeld = (text, wert, mehr = {}) => el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", "aria-label": text, placeholder: text, value: wert ?? "", ...mehr });
@@ -472,18 +473,12 @@ async function zugEinlesen(paket) {
 
 // ---------- Übers Internet ----------
 
-function netzStarten(einladung, neu) {
-  const { weg: _, ...alles } = (!neu && partieLesen("netz")) || {}, alt = alles.raum ? alles : null;
-  if (einladung && alt?.raum !== einladung.raum) {
-    // Eine andere laufende Partie wird nicht still ersetzt.
-    if (alt && (alt.ich ?? null) !== null && post.aktuell(alt.fach)?.phase !== "ende") {
-      return fragen("Einladung annehmen?", `Deine laufende Partie übers Internet geht auf diesem ${GERAET} verloren.`, [["ja", "Annehmen", "haupt"], ["nein", "Bei der alten bleiben"]])
-        .then(wahl => netzOeffnen(wahl === "ja" ? { ...einladung, ich: null, fach: post.neuesFach() } : alt));
-    }
-    return netzOeffnen({ ...einladung, ich: null, fach: post.neuesFach() });
-  }
+// Es können beliebig viele nebeneinander laufen. Eine Einladung, die hier schon liegt, führt wieder in ihre Partie.
+function netzStarten(einladung, neu, raum) {
+  if (einladung) return netzOeffnen(netzLesen(einladung.raum) ?? { ...einladung, ich: null, fach: post.neuesFach() });
+  const alt = neu ? null : raum ? netzLesen(raum) : netzPartien()[0];
   if (alt) return netzOeffnen(alt);
-  if (!briefkasten.erreichbar()) return zumStart();
+  if (raum || !briefkasten.erreichbar()) return zumStart();
   netzFragen();
 }
 
@@ -509,6 +504,7 @@ function netzFragen() {
 // Den eigenen Platz findet der Name: Treten zwei gleichzeitig bei oder steigt jemand aus, verschieben sich die Plätze.
 // ich: null, solange dieses Handy keinen Platz hat
 function fachSetzen(fach) {
+  if (netz.fach !== fach || !netz.zeit) netz.zeit = Date.now();
   netz.fach = fach;
   const leute = post.aktuell(fach)?.spieler ?? [];
   if (!netz.name && netz.ich !== null) netz.name = leute[netz.ich]?.name ?? null; // so gespeichert in älteren Fassungen
@@ -518,7 +514,8 @@ function fachSetzen(fach) {
 
 function netzOeffnen(fach) {
   if (!briefkasten.erreichbar()) { melden("Partien übers Internet sind hier noch nicht eingerichtet.", 6000); return bank.zeigen({ typ: "blatt", inhalt: [titel("Das geht hier noch nicht")] }); }
-  netz = { name: null, ...fach };
+  netz = { name: null, ...fach, offenUm: Date.now() };
+  history.replaceState(history.state, "", `#netz-${netz.raum}`); // so findet auch das Neuladen die richtige
   fachSetzen(netz.fach);
   zuletztMerken("netz");
   sichern();
@@ -559,7 +556,7 @@ let netzStoerung = null;
 function netzFehler(art) {
   netzStoerung = art;
   // Eine gelöschte Partie soll sich nicht bei jedem Öffnen wieder vordrängen.
-  if (art === "weg") { netz.weg = true; sichern(); }
+  if (art === "weg") { netz.weg = true; netzEntfernen(netz.raum); }
   netzZeigen();
 }
 
@@ -610,11 +607,17 @@ function netzZeigen() {
     // Ausgestiegen, und die anderen haben schon die Revanche begonnen.
     if (netz.name) return bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Die anderen spielen weiter"), satz("In dieser Partie bist du nicht mehr dabei.")] });
     // Neues Handy: entweder ist noch ein Platz frei, oder jemand wechselt das Gerät.
-    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", text: `${erste} lädt dich zu einer Partie ein.${weitere.length ? ` ${aufzaehlen(weitere)} ${weitere.length > 1 ? "sind" : "ist"} schon dabei.` : ""}` });
+    if (da.phase === "lobby") return bank.zeigen({ typ: "nameFehlt", dazu: vielleichtInDerApp(), text: `${erste} lädt dich zu einer Partie ein.${weitere.length ? ` ${aufzaehlen(weitere)} ${weitere.length > 1 ? "sind" : "ist"} schon dabei.` : ""}` });
     return bank.zeigen({ typ: "werBistDu", namen: da.spieler.filter(p => !p.raus).map(p => p.name) });
   }
   einladungZeigen(da);
 }
+
+// Ein Link öffnet sich auf dem iPhone immer im Browser. Wer Wortotter schon auf dem Home-Bildschirm hat, will vielleicht dort spielen.
+const vielleichtInDerApp = () => istIOS && !istApp ? [
+  el("p", { klasse: "hinweis" }, "Wortotter liegt schon auf deinem Home-Bildschirm? Kopiere den Link und tippe dort auf „Einladung annehmen“."),
+  el("button", { type: "button", klasse: "leise", async onclick() { try { await navigator.clipboard.writeText(briefkasten.netzEinladung(netz)); melden("Link kopiert"); } catch { melden("Kopieren hat nicht geklappt"); } } }, "Link kopieren")
+] : [];
 
 function einladungZeigen(da) {
   const url = briefkasten.netzEinladung(netz), leute = da.spieler.map(p => p.name), erwartet = da.erwartet ?? 2, mehrere = erwartet > 2;
@@ -630,7 +633,7 @@ function einladungZeigen(da) {
     satz(!mehrere ? "Es geht los, sobald jemand dazukommt." : `Es geht los, sobald ihr zu ${ZU_WIE_VIELT[erwartet]} seid.`),
     ...mehrere ? [el("ul", { klasse: "dabei", "aria-label": "Wer schon da ist" }, ...leute.map(n => el("li", {}, n)), ...Array.from({ length: erwartet - leute.length }, () => el("li", { klasse: "frei" }, "frei")))] : [],
     codeBild.bild.cloneNode(true),
-    el("button", { type: "button", klasse: "haupt", "data-tun": "einladen" }, "Link teilen"),
+    el("button", { type: "button", klasse: "haupt", "data-tun": "einladen" }, "Einladung schicken"),
     ...!ich && leute.length > 1 ? [el("button", { type: "button", "data-tun": "losgehen" }, `Schon zu ${ZU_WIE_VIELT[leute.length]} anfangen`)] : [],
     satz("Wer den Link hat, kann mitspielen und alles mitlesen.", "hinweis")] });
 }
@@ -769,20 +772,15 @@ function urteilen(gueltig) {
   handeln(weg === "netz" ? { typ: "stimmen", wer: ich, gueltig } : { typ: "urteil", wer: "ipad", gueltig });
 }
 
-async function einladungTeilen() {
-  const url = briefkasten.netzEinladung(netz);
-  try {
-    if (navigator.share) await navigator.share({ title: "Wortotter", text: "Spiel mit mir Wortotter. In der App geht der Link über „Einladung annehmen“.", url });
-    else { await navigator.clipboard.writeText(url); melden("Link kopiert"); }
-  } catch (e) { if (e.name !== "AbortError") melden("Teilen hat nicht geklappt"); }
-}
+// Muss auch verstehen, wer noch nie von Wortotter gehört hat.
+const einladungTeilen = () => linkTeilen("Lust auf eine Partie Wortotter? 🦦 Wir legen abwechselnd Wörter, wann immer es gerade passt. Tippe auf den Link und gib deinen Namen ein, dann geht es los. Du brauchst keine App und keine Anmeldung.", briefkasten.netzEinladung(netz));
 
 async function menueZeigen() {
   const toene = lesen("toene") ?? true;
   const wahl = await fragen("Menü", "", [
     ["hilfe", "So geht’s"],
     ...weg === "code" && code.letzter && !code.zeigen ? [["code", "Letzten Code zeigen"]] : [],
-    ...weg === "netz" ? [["einladen", "Einladung noch einmal teilen"]] : [],
+    ...weg === "netz" ? [["einladen", "Einladung noch einmal schicken"]] : [],
     ["toene", toene ? "Töne ausschalten" : "Töne einschalten"]
   ]);
   if (wahl === "hilfe") hilfeZeigen();

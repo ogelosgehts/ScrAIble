@@ -100,6 +100,7 @@ button.leise:active:not(:disabled) { color: var(--text); }
 .zurueck::before { content: ""; width: 9px; height: 9px; margin-left: 3px; border: solid currentColor; border-width: 0 0 2.6px 2.6px; border-radius: 1px; rotate: 45deg; }
 .menueknopf { margin-left: auto; }
 .hinweis { color: var(--leise); font-size: 15px; }
+#name-dazu:empty { display: none; }
 .warnung { color: var(--warnung); }
 
 #meldung {

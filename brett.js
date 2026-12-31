@@ -2,10 +2,11 @@
 
 import { ANZAHL_STEINE, PERSONEN_BIS, bonusAuf, feldName, feldPos, steinInfo, pruefeEntwurf, istJoker, sieger } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, dabei, darfZweifeln, zweiflerVon, saubererName, rechnungVon, anheben, pruefeStand, neueKennung, alsDatei, ausDatei } from "./partie.js";
-import { brettseite, einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
+import { einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
+import { brettseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild, ruhig,
-  steineText, aufzaehlen, imWasser, zumStart, verlassenFragen, beiTippWeiter, danebenSchliesst
+  steineText, aufzaehlen, imWasser, zumStart, verlassenFragen, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
@@ -401,7 +402,7 @@ function beitreten(leitung, n) {
   if (neu && person >= 0) {
     const dauer = Number.isFinite(n.dauer) ? Math.max(0, n.dauer) : null;
     const name = nameVon(leitung);
-    protokollieren(`${name} verbunden${dauer === null ? "" : ` nach ${sekunden(dauer)}`}`, name, dauer);
+    protokollieren(`${name} verbunden${dauer === null ? "" : ` nach ${sekunden(dauer)}`}${leitung.umweg ? " übers Internet" : ""}`, name, dauer);
   }
   begruessen(leitung);
   verteilen();
@@ -625,7 +626,7 @@ function lobbyHinweis(da) {
   const lobby = stand.phase === "lobby", { spieler } = stand, name = i => spieler[i].name;
   const weg = spieler.flatMap((p, i) => p.raus || verbunden(i) ? [] : [p.name]), fehlen = `${aufzaehlen(weg)} ${weg.length === 1 ? "fehlt" : "fehlen"} noch.`;
   if (vermittlerStatus === "gestoert" && !da.length) return lobby ? "Das iPad ist offline. Zu zweit könnt ihr trotzdem spielen." : "Das iPad ist offline.";
-  if (vergeblich) return "Ein Handy kommt nicht durch. Ist es im selben WLAN? Gast-WLAN geht nicht.";
+  if (vergeblich) return "Ein Handy kommt nicht durch. Haben beide Geräte Internet?";
   if (!lobby) return spieltAllein(stand) ? "Scanne den Code. Wer dazukommt, kann eine Seite übernehmen." : weg.length ? "Scannt den Code. Eure Steine sind noch da." : spieler.length === 2 ? "Beide Handys sind verbunden." : "Alle Handys sind verbunden.";
   if (alleinWartet) return "Scanne den Code, dann geht es los.";
   if (tauscht) return `Mit wem tauscht ${spieler.find(p => p.token === tauscht).name} den Platz?`;
@@ -899,11 +900,7 @@ async function neuFragen() {
 }
 
 async function linkTeilen() {
-  const url = einladung({ raum: stand.raum, vermittler });
-  try {
-    if (navigator.share) await navigator.share({ title: "Wortotter", text: "Spiel mit uns Wortotter. In der App geht der Link über „Einladung annehmen“.", url });
-    else { await navigator.clipboard.writeText(url); melden("Link kopiert"); }
-  } catch (e) { if (e.name !== "AbortError") melden("Teilen hat nicht geklappt"); }
+  await teilen("Spiel mit uns Wortotter! Tippe auf den Link und gib deinen Namen ein, dann liegen deine Steine auf deinem Handy. Das Brett ist unser iPad. Du brauchst keine App und keine Anmeldung.", einladung({ raum: stand.raum, vermittler }));
 }
 
 async function dateiSichern() {

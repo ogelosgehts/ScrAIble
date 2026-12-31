@@ -8,7 +8,7 @@ Wortlegespiel: allein Rätsel lösen oder zu zweit, zu dritt und zu viert spiele
 
 | Ihr seid … | Mit Internet | Ohne Internet |
 | --- | --- | --- |
-| **zusammen, mit iPad** | [iPad und zwei bis vier Handys](#ipad-und-zwei-bis-vier-handys) | Zu zweit: [iPad ohne Internet](#ipad-ohne-internet) |
+| **zusammen, mit iPad** | [iPad und zwei bis vier Handys](#ipad-und-zwei-bis-vier-handys), auch im Gast-WLAN | Zu zweit: [iPad ohne Internet](#ipad-ohne-internet) |
 | **zusammen, nur Handys** | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [übers Internet](#übers-internet) | [Ein Handy herumreichen](#ein-handy-herumreichen), zu zweit auch [zwei Handys mit Codes](#zwei-handys-ohne-internet) |
 | **getrennt** | [Übers Internet](#übers-internet) | geht nicht |
 
@@ -42,8 +42,12 @@ Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu
 ## iPad und zwei bis vier Handys
 
 1. Die Seite auf dem iPad öffnen und „Zusammen spielen“, dann „Brett in der Mitte“ antippen. Es zeigt einen QR-Code.
-2. Jede Person scannt den Code mit dem eigenen Handy und gibt einen Namen ein. Alle Geräte brauchen dasselbe WLAN. Gast-WLAN und VPN gehen meistens nicht. Kommt ein Handy nicht durch, zeigt es ein Bild, an welcher Stelle es klemmt, und was hilft.
+2. Jede Person scannt den Code mit dem eigenen Handy und gibt einen Namen ein. Am besten sind alle im selben WLAN. Lässt das WLAN die Geräte nicht zueinander, wie viele Gast-WLANs, geht es nach ein paar Sekunden [von allein übers Internet](#wenn-das-wlan-nicht-mitmacht) weiter. Kommt ein Handy gar nicht durch, zeigt es ein Bild, an welcher Stelle es klemmt, und was hilft.
 3. Auf dem iPad „Partie starten“ antippen, sobald alle da sind. Ab drei Personen lässt sich vorher die Reihenfolge ändern: zwei Namen nacheinander antippen, dann tauschen sie den Platz.
+
+### Wenn das WLAN nicht mitmacht
+
+iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie über den [Briefkasten](#briefkasten-einrichten) im Internet. Niemand muss dafür etwas einstellen, und es spielt sich genauso. Es reicht, wenn jedes Gerät irgendwie Internet hat, ein Handy also auch über mobile Daten. Danach bleibt es für zwei Stunden beim Umweg und muss nicht jedes Mal warten. Ob jemand übers Internet verbunden ist, steht auf dem iPad im Menü unter „Mehr“.
 
 **Als App auf dem iPhone:** Seite in Safari öffnen, „Teilen“, dann „Zum Home-Bildschirm“. Danach in der App selbst den Code scannen. Der Scan mit der Kamera-App landet immer in Safari, und Safari und App teilen sich keinen Speicher. Die App merkt sich das iPad: Die Partie steht auf der Startseite, ein Tipp auf „Weiterspielen“ genügt.
 
@@ -85,8 +89,9 @@ Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das
 
 ## Übers Internet
 
-Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie, sagt, wie viele mitspielen, und schickt allen den Link. Die anderen tippen in der App auf „Einladung annehmen“ und scannen den Code oder fügen den Link ein. Sobald alle da sind, geht es los. Wer eingeladen hat, kann auch früher anfangen, dann bleiben die übrigen Plätze leer.
+Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie, sagt, wie viele mitspielen, und tippt auf „Einladung schicken“. Die anderen tippen in der Nachricht auf den Link und geben ihren Namen ein, eine App brauchen sie nicht. Wer Wortotter schon auf dem Home-Bildschirm hat, kopiert den Link und tippt dort auf „Einladung annehmen“. Sobald alle da sind, geht es los. Wer eingeladen hat, kann auch früher anfangen, dann bleiben die übrigen Plätze leer.
 
+- **Mehrere Partien nebeneinander:** So viele ihr wollt, auch neben einer Partie am iPad oder auf einem herumgereichten Gerät. Alle stehen auf der Startseite. Solange sie offen ist, holt sie die neuesten Züge und zeigt, wo du dran bist. Eine beendete Partie bleibt dort noch drei Tage, falls jemand eine Revanche startet.
 - **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
 - Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
 - Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
@@ -150,13 +155,16 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | --- | --- |
 | `regeln.js` | Steine, Brett, Platzierung, Wertung. Reine Funktionen |
 | `partie.js` | Phasen, erlaubte Aktionen, Sicht je Handy, Spielstand als Datei. Reine Funktionen |
-| `verbindung.js` | PeerJS, Wiederverbinden. Für einen anderen Dienst nur diese Datei ersetzen |
+| `tisch.js` | iPad und Handys: direkt im WLAN, sonst von allein der Umweg |
+| `verbindung.js` | Der direkte Weg: PeerJS, Wiederverbinden |
+| `umweg.js` | Der Umweg über den Briefkasten im Internet, wenn das WLAN die Geräte trennt |
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
 | `eingabe.js`, `offline.js`, `offlinebank.js` | iPad ohne Internet: Tasten und Code auf dem iPad, Rechnung des Handys (reine Funktionen), Handy daneben |
 | `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Namen, Einladung und Ablauf der drei Wege, kleines Brett, Aussehen |
 | `packen.js`, `qrbild.js`, `scanner.js` | Beutel und Zug als kurzer Code (reine Funktionen), QR-Codes zeichnen und lesen |
 | `post.js`, `briefkasten.js`, `briefkasten/` | Übers Internet: Was mit einem Brief passiert (reine Funktionen), verschlüsselte Leitung, der Server dazu |
-| `wege.js` | Merkt sich laufende Partien auf dem Handy und die letzte fertige Partie |
+| `wege.js` | Merkt sich laufende Partien auf dem Gerät und die letzte fertige Partie |
+| `abgleich.js` | Holt für die Startseite den neuesten Stand aller Partien übers Internet |
 | `verlauf.js` | Macht aus dem Verlauf einer Partie wieder alle Züge mit Brett, Bänkchen und Punkten. Reine Funktionen |
 | `sw.js`, `fassung.js` | Start ohne Internet und neue Fassungen: Dateien im Gerät, Seite dazu |
 | `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel |
@@ -210,7 +218,7 @@ Das Vorschaubild für geteilte Links ist `icons/vorschau.jpg`. Neu bauen: `node 
 
 ## Briefkasten einrichten
 
-Nur für Partien übers Internet, einmalig. Der Briefkasten ist ein kleiner [Cloudflare Worker](https://developers.cloudflare.com/workers/) im eigenen Konto, der kostenlose Tarif reicht weit. Er merkt sich je Partie nur den letzten Stand, und der ist verschlüsselt. Den Schlüssel kennt er nicht, er steht nur im Link hinter dem `#`. Zugangsdaten gehören nicht ins Repo und sind dort auch nirgends nötig.
+Für Partien übers Internet und für iPad und Handys im Gast-WLAN, einmalig. Der Briefkasten ist ein kleiner [Cloudflare Worker](https://developers.cloudflare.com/workers/) im eigenen Konto, der kostenlose Tarif reicht weit. Er merkt sich je Partie nur den letzten Stand, und der ist verschlüsselt. Den Schlüssel kennt er nicht, er steht nur im Link hinter dem `#`. Zugangsdaten gehören nicht ins Repo und sind dort auch nirgends nötig.
 
 1. Kostenloses Konto bei [Cloudflare](https://dash.cloudflare.com/sign-up) anlegen.
 2. In `briefkasten/wrangler.jsonc` steht bei `HERKUNFT`, von welchen Adressen die App kommen darf, mit Komma getrennt. Bei einer eigenen Kopie anpassen, ohne Pfad.
@@ -224,7 +232,7 @@ Nur für Partien übers Internet, einmalig. Der Briefkasten ist ein kleiner [Clo
    Am Ende steht die Adresse da, etwa `https://wortotter-briefkasten.name.workers.dev`. Im Browser geöffnet, antwortet sie „Der Briefkasten von Wortotter läuft“.
 4. Die Adresse in `briefkasten.js` bei `ADRESSE` eintragen, mit `wss://` statt `https://`. Dann `node werkzeug/fassung.js` und pushen. Die Adresse ist kein Geheimnis.
 
-Grenzen, damit niemand den Briefkasten missbraucht: höchstens 64 KB je Stand, 40 Nachrichten je Minute und Leitung, 10 Leitungen je Partie. Ein Briefkasten von vor den Partien zu viert erlaubt nur 6. Das reicht auch, `npx wrangler deploy` hebt es an. Nach 30 Tagen ohne Zug löscht sich eine Partie selbst.
+Grenzen, damit niemand den Briefkasten missbraucht: höchstens 64 KB je Stand, 40 Nachrichten je Minute und Leitung, 10 Leitungen je Partie. Ein Briefkasten von vor den Partien zu viert erlaubt nur 6. Das reicht auch, `npx wrangler deploy` hebt es an. Der Umweg für das iPad bleibt von selbst darunter: Vor dem 40. Brief übernimmt eine frische Leitung. Er braucht am Worker keine Änderung. Nach 30 Tagen ohne Zug löscht sich eine Partie selbst.
 
 Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und in der Browserkonsole `localStorage["wls.briefkasten"] = '"ws://localhost:8787"'`.
 

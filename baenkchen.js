@@ -8,7 +8,8 @@
 import { BAENKCHEN, JOKER_BUCHSTABEN, PERSONEN_BIS, mischen, sieger, umlegen } from "./regeln.js";
 import { PROTOKOLL } from "./partie.js";
 import { neueFassungHolen } from "./fassung.js";
-import { handyseite, einladung, zufallsId } from "./verbindung.js";
+import { einladung, zufallsId } from "./verbindung.js";
+import { handyseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
   steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser,
@@ -124,6 +125,7 @@ function empfangen(n) {
     namensfrage = n;
     $("#name-text").textContent = n.text ?? "";
     $("#name-text").hidden = !n.text;
+    einsetzen($("#name-dazu"), ...n.dazu ?? []);
     $("#name-knopf").textContent = n.knopf ?? "Mitspielen";
   } else if (n.typ === "werBistDu" && (warRaus ||= Boolean(stand?.raus))) {
     stand = null;
@@ -284,7 +286,8 @@ function zeichnen() {
 const RAT = {
   vermittler: { titel: "Dieses Handy ist offline", wo: "handy", pruefen: [["WLAN oder mobile Daten", "anschalten"]] },
   brettWeg: { titel: "Das iPad antwortet nicht", wo: "ipad", pruefen: [["iPad", "entsperren"], ["Wortotter", "dort öffnen"]] },
-  keinWeg: { titel: "Das WLAN trennt euch", wo: "mitte", pruefen: [["Dasselbe WLAN", "auf beiden"], ["Kein Gast-WLAN", ""], ["VPN", "ausschalten"]], sonst: "Sonst hilft ein Hotspot vom Handy." }
+  // Dann geht auch der Umweg nicht, siehe tisch.js.
+  keinWeg: { titel: "Kein Weg zum iPad", wo: "mitte", pruefen: [["Internet", "auf beiden prüfen"], ["Wortotter", "auf dem iPad neu öffnen"], ["VPN", "ausschalten"]], sonst: "Sonst hilft ein Hotspot vom Handy." }
 };
 const rat = () => RAT[grund] ?? RAT.keinWeg;
 function hilfe() {
