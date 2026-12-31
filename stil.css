@@ -55,8 +55,9 @@ body {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
-/* Der dunkle Tisch über einer hellen Seite, etwa Nachlese oder Scanner, bleibt auch unten dunkel. */
-html.kurz:has(#ueben.u-hell:not([hidden]), #bank.dran:not([hidden])):not(:has(#nachlese, #scanner:not([hidden]))) body { background: var(--feld); }
+/* Ab iOS 26 legt das System auch über die Statusleiste einen Verlauf in der Hintergrundfarbe der Seite. Auf hellen Seiten ist
+   sie deshalb hell. Der dunkle Tisch darüber, etwa Nachlese oder Scanner, bleibt oben und unten dunkel. */
+html:has(#ueben.u-hell:not([hidden]), #bank.dran:not([hidden])):not(:has(#nachlese, #scanner:not([hidden]))) body { background: var(--feld); }
 h1 { font-size: 28px; line-height: 1.15; text-wrap: balance; }
 h2 { font-size: 20px; line-height: 1.2; text-wrap: balance; }
 p { text-wrap: pretty; }
@@ -847,12 +848,15 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 
 #bank { position: fixed; inset: 0; display: flex; flex-direction: column; transition: background-color .25s, color .25s; }
 #bank > .blatt { flex: 1; min-height: 0; width: 100%; overflow: auto; justify-content: safe center; }
-/* Hell heißt: Du bist dran. Oben bleibt ein dunkler Streifen, dort steht die Uhrzeit in Weiß. */
+/* Hell heißt: Du bist dran. */
 #bank.dran {
   --text: var(--stein-text); --leise: #6A573C; --linie: #B6A17D; --tisch-hell: #F3E8CC;
   background: var(--feld) var(--birke); color: var(--text);
 }
 #bank::before { content: ""; flex: none; height: env(safe-area-inset-top); background: var(--tisch); }
+/* Vor iOS 26 steht die Uhrzeit immer in Weiß und braucht auf hellen Seiten den dunklen Streifen. Danach gäbe er mit dem Verlauf
+   vom System ein trübes Braun, also läuft das helle Holz bis ganz oben durch. anchor-name kennt Safari erst seit 26. */
+@supports (anchor-name: --a) { #bank.dran::before, #ueben.u-hell::before { background: none; } }
 #bank-leiste { padding-top: 6px; } /* die Höhe der Statusleiste steckt schon in dem Streifen darüber */
 #bank > .blatt { padding-top: 10px; }
 #bank.dran button.haupt:not(:disabled) { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }

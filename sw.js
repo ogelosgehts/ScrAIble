@@ -111,7 +111,7 @@ const DATEIEN = {
   "schieben.js": "b75f3bc4b9397785",
   "spielhilfe.js": "bc6d331e041f32f9",
   "start.js": "d345e1ef661454db",
-  "stil.css": "36cc53e6685c5590",
+  "stil.css": "cdfdc6d11b5ad483",
   "teilbild.js": "891ec94cd9e78942",
   "teuer.js": "20fec93ebcae745b",
   "tischphysik.js": "c57574f04fc1dadc",
