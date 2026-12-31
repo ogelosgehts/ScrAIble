@@ -112,7 +112,7 @@ Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie,
 - **Mehrere Partien nebeneinander:** So viele ihr wollt, auch neben einer Partie am iPad oder auf einem herumgereichten Gerät. Alle stehen auf der Startseite. Solange sie offen ist, holt sie die neuesten Züge und zeigt, wo du dran bist. Eine beendete Partie bleibt dort noch drei Tage, falls jemand eine Revanche startet.
 - **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
 - Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
-- Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
+- Unter dem Namen steht „Wird gesendet …“, bis der eigene Zug draußen ist, danach der Zug selbst. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
 - Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Ob falsches Zweifeln 5 Punkte kostet, legt fest, wer einlädt. Vor dem Anzweifeln steht es noch einmal da. Wer schon Steine liegen hat, findet sie danach wieder vor.
 - Es gibt keine Mitteilungen. Ob du dran bist, siehst du beim Öffnen.
 - Partien ohne Zug verschwinden nach 30 Tagen vom Server.

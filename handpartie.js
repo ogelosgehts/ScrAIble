@@ -904,12 +904,11 @@ function netzPlatz(gewaehlt) {
   netzZeigen();
 }
 
-// Klar anzeigen, ob der eigene Zug schon angekommen ist
+// Solange der eigene Zug noch nicht draußen ist oder die Verbindung fehlt, steht das da. Sonst null, dann steht dort der letzte Zug.
 function netzSatz() {
   if (weg !== "netz") return null;
   if (netz.fach.offen) return imNetz ? "Wird gesendet …" : "Kein Internet. Dein Zug ist gespeichert und geht raus, sobald es wieder klappt. Lass die App dafür offen.";
-  if (!imNetz) return "Verbinde … Vielleicht ist das nicht der neueste Stand.";
-  return stand.phase === "legen" && stand.amZug !== ich && stand.letzterZug?.wer === ich && stand.letzterZug.art !== "abgelehnt" ? `Angekommen. ${letzterSatz()}` : null;
+  return imNetz ? null : "Verbinde … Vielleicht ist das nicht der neueste Stand.";
 }
 
 // ---------- Knöpfe ----------

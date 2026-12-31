@@ -71,7 +71,7 @@ const DATEIEN = {
   "entwurf.js": "3415a273c9aaa365",
   "fassung.js": "a19b9d12aa867d72",
   "hand.css": "8424a4f6a88977dc",
-  "handpartie.js": "1606caa385bec7cd",
+  "handpartie.js": "71f8b6aeb6de6686",
   "hilfen.js": "d8011fefe7cf10f4",
   "icons/apple-touch-icon.png": "806bd31e668c6af3",
   "icons/icon-192.png": "b80d2bfbc717b93f",
