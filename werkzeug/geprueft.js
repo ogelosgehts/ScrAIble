@@ -31,6 +31,7 @@ ALSO ja scpf5u
 AM ja f3d4b2
 AMEN ja rb9acm
 AMI ja 4fxfuj
+AMPEL ja
 AMSEL ja
 AMT ja 1c2mjfw
 AN ja 1umwjtx
@@ -530,6 +531,7 @@ IRE ja to8se4
 IRIS ja b74xjy
 IRRST ja ftaxeo
 IS nein
+ISS ja
 IST ja 1qpp52m
 ITEM ja 12pi20u
 IX ja opnkaj
@@ -595,7 +597,9 @@ KINO ja
 KISTE ja yq9cen
 KLAUEN ja eavvbc
 KLEE ja rjc570
+KLIMBIM ja
 KLÖN ja 87z70
+KNASTER ja
 KO nein
 KOFFER ja
 KOK ja 3pqrfj
@@ -639,6 +643,7 @@ LAUB ja
 LAUFE ja 1pq3d69
 LAX ja eb3xub
 LE nein
+LEBEN ja
 LECKT ja b5zhw0
 LEE ja ajdzes
 LEID ja 1we7qzo
@@ -864,6 +869,7 @@ OXYD ja khm6xb
 OY nein
 PA nein
 PAGER ja q5fmhk
+PALME ja
 PAX ja 1vg3h0b
 PELZ ja
 PENCE ja 1mqv07h
@@ -928,6 +934,9 @@ REH ja 1vz5jfc
 REINES ja qmaixk
 REIS ja
 REIST ja 4amho0
+REITTIER ja
+RELATIV ja
+RENTNER ja
 REUE ja 1pn4n51
 REUSE ja
 REX ja 5om932
@@ -968,6 +977,7 @@ SALBE ja 1mc6pax
 SALZ ja ue929z
 SAM ja 1ohnh2p
 SAND ja
+SARG ja
 SAU ja qtbcww
 SAUCE ja 16n6869
 SAUGT ja 4w0p0m
@@ -1029,6 +1039,7 @@ SOWIE ja c6jei9
 SPROTTE ja
 ST ja 1wq2yy1
 STAMMEN ja 1i8rubs
+STARKEN ja
 STATUS ja 1mifwtu
 STEHEN ja 2tyczc
 STEIN ja
@@ -1077,6 +1088,7 @@ SÜHNE ja 8qamys
 SÜSSE ja 1wg8ee2
 TAFEL ja
 TANG ja
+TANKERS ja
 TASCHE ja 1r4ul0
 TASSE ja
 TAT ja eebu70
@@ -1106,6 +1118,7 @@ TOFU ja 1tifugq
 TOMATE ja
 TON ja tmguci
 TOREN ja pn1hq3
+TORTE ja
 TOY nein
 TRAUM ja
 TRAURIGE ja 1rw0hvc
@@ -1179,6 +1192,7 @@ VIP nein
 VIPER ja 16mvx8y
 VISA ja 1frrh64
 VISIONÄR ja 1y0xd4h
+VITALER ja
 VOGEL ja s7mgzp
 VOLKES ja o79qty
 VOM ja 1yq65u8

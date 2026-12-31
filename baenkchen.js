@@ -23,6 +23,7 @@ import * as neigung from "./neigung.js";
 import { steinwelt, neuerStein, antrieb as physikAntrieb } from "./physik.js";
 import * as ton from "./ton.js";
 import { hilfeZeigen } from "./spielhilfe.js";
+import * as plausch from "./plausch.js";
 
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const SCHUETTELN_AB = 9;    // m/s², das Handy ist in der Hand und immer ein wenig in Bewegung
@@ -328,6 +329,14 @@ function zeichnen() {
     $("#warten-text").textContent = fehlen.length ? `${aufzaehlen(fehlen)} ${fehlen.length > 1 ? "fehlen" : "fehlt"} noch.` : da.length ? "Startet die Partie auf dem iPad." : "Es fehlt noch ein Handy.";
   }
   if (sicht === "spiel" && stand) spielZeichnen(lange);
+  plausch.warten(sicht === "spiel" ? aufWen() : null);
+}
+
+// Auf wessen Zug dieses Gerät wartet, für den Otter. Beim Herumreichen, solange die Steine verdeckt liegen.
+// Neben dem iPad ohne Verbindung weiß das Handy nicht, wer dran ist.
+function aufWen() {
+  if (!stand || !verbunden || stand.phase !== "legen" || stand.allein || stand.duBistDran && !stand.verdeckt || antrieb?.klasse === "offline") return null;
+  return { zug: `${location.hash} ${zugVon(stand)} ${stand.amZug}`, name: stand.leute[stand.amZug].name };
 }
 
 // Was dazwischen nicht stimmt, soll man sehen und nicht lesen müssen: ein Bild mit der kaputten Stelle, darunter, was zu tun ist.

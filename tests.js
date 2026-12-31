@@ -23,6 +23,7 @@ import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
+import { FAKTEN, naechsterFakt } from "./daten/fakten.js";
 import { MOMENTE, sagen, momentVon, mitnehmen, schlusssatz } from "./otterbot.js";
 import { GEPRUEFT } from "./werkzeug/geprueft.js";
 import { OHNE_LUECKE } from "./werkzeug/lueckenbuch.js";
@@ -2677,6 +2678,24 @@ if (typeof document === "undefined") {
     gleich(s.einstellungen.strafeAnzweifeln, false);
     if (s.phase === "legen") s = senden(s, "beenden", s.amZug).stand;
     gleich(senden(s, "neuePartie", s.offen ? 1 - s.offen.wer : 0).stand.einstellungen.strafeAnzweifeln, false);
+  });
+
+  test("Otterfakten", "sind kurz genug, stehen nur einmal da und kommen ohne Gedankenstrich aus", () => {
+    const alle = Object.values(FAKTEN).flat();
+    gleich([alle.filter(f => f.length > 170), alle.filter((f, i) => alle.indexOf(f) !== i), alle.filter(f => /[–—]/.test(f)), alle.length > 400], [[], [], [], true]);
+  });
+  test("Otterfakten", "wiederholen sich erst, wenn alle dran waren, und dann kommen die ältesten zuerst", () => {
+    const anzahl = Object.values(FAKTEN).flat().length, gehoert = [], themen = [];
+    let gekannt = [], thema = null;
+    for (let i = 0; i < anzahl + 50; i++) {
+      const f = naechsterFakt(gekannt, thema);
+      ({ gekannt, thema } = f);
+      gehoert.push(f.satz); themen.push(thema);
+    }
+    gleich(new Set(gehoert.slice(0, anzahl)).size, anzahl);
+    for (let i = anzahl; i < gehoert.length; i++) gleich(gehoert.slice(i - Math.floor(anzahl / 2), i).includes(gehoert[i]), false, "schon wieder:");
+    gleich(themen.slice(1, 200).some((t, i) => t === themen[i]), false, "zweimal dasselbe Thema:");
+    gleich(gekannt.length, anzahl);
   });
 
   test("Wortprüfung", "kennt jede Datei in daten/", () =>

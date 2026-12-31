@@ -6,12 +6,13 @@ import { BEDEUTUNGEN } from "../daten/bedeutungen.js";
 import { ZWEIER, FALSCHE, GRUPPEN } from "../daten/zweier.js";
 import { DREIER, FALSCHE_DREIER } from "../daten/dreier.js";
 import { LIEBLINGE } from "../daten/lieblinge.js";
+import { FAKTEN } from "../daten/fakten.js";
 import { WOERTER } from "../kurzaufgaben.js";
 import { brettVon, woerterDurch, pruefen, urteil } from "../aufgabe.js";
 import { zugliste } from "../zuggenerator.js";
 
 // Jede Datei in daten/, die Wörter enthält. Kommt eine dazu, meldet sich tests.js, bis sie hier steht und unten mitgeprüft wird.
-export const WORTDATEIEN = ["aufgaben.js", "ausnahmen.js", "bedeutungen.js", "bekannt.bin", "dreier.js", "lieblinge.js", "woerter.bin", "zweier.js"];
+export const WORTDATEIEN = ["aufgaben.js", "ausnahmen.js", "bedeutungen.js", "bekannt.bin", "dreier.js", "fakten.js", "lieblinge.js", "woerter.bin", "zweier.js"];
 
 // Wort → wo es vorkommt. Alle müssen gelten.
 export function woerterDerApp(graph) {
@@ -30,6 +31,7 @@ export function woerterDerApp(graph) {
   dazu(DREIER, "daten/dreier.js");
   dazu(WOERTER, "kurzaufgaben.js");
   dazu(LIEBLINGE.keys(), "daten/lieblinge.js");
+  dazu(Object.values(FAKTEN).flat().join(" ").match(/(?<!\p{L})\p{Lu}{2,}(?!\p{L})/gu), "daten/fakten.js");
   dazu(Object.keys(BEDEUTUNGEN), "daten/bedeutungen.js");
   return orte;
 }

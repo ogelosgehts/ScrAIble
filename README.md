@@ -38,6 +38,7 @@ Das ist auf jedem Weg gleich:
 - **Ausnahmen:** Mit QR-Codes könnte das andere Handy den Zug schon haben. Zwei Handys mit Codes fragen deshalb vor dem Legen nach. Am iPad ohne Internet macht das Handy „gelegt“ rückgängig, das Wort auf dem Brett bleibt.
 - **Passen** steht neben „Tauschen“ und fragt noch einmal nach. Sind weniger als sieben Steine im Beutel, ist „Tauschen“ blass.
 - **Vorausplanen:** Während jemand anderes dran ist, kannst du deine Steine schon aufs Brett legen und siehst, was dein Wort bringt oder was noch nicht passt. Das sieht nur dein Gerät. Kommst du dran, liegt alles noch da, und du tippst auf „Legen“. Liegt auf einem Feld inzwischen ein Wort, kommt der Stein zurück aufs Bänkchen. Auch nach dem Neuladen ist der Entwurf noch da. Das geht übers Internet und bei zwei Handys mit Codes, dort nach „Brett zeigen“. Beim Herumreichen hat, wer wartet, kein Gerät, und neben dem iPad ist dafür der Platz über dem Bänkchen da.
+- **Der Otter erzählt:** Überlegt jemand länger als eine Minute, setzt sich bei allen, die warten, ein Otter aufs Bänkchen und erzählt etwas: über Otter, Wörter, Spiele, Tiere und das Weltall. Ein Stups, er grübelt kurz, und der nächste Fakt kommt. Jedes Gerät merkt sich, was es schon kennt, erst nach allen über 400 geht es von vorn los. Das ✕ schickt ihn bis zum nächsten Zug weg. Wer Brett oder Steine anfasst, hat eine halbe Minute Ruhe vor ihm. Kommt man selbst dran, ist er weg. Beim Herumreichen kommt er nur, solange die Steine verdeckt liegen. Am iPad ohne Internet kommt er nicht, dort weiß das Handy nicht, wer dran ist.
 - **Gilt nicht:** Wessen Wort nicht galt, liest das im nächsten eigenen Zug noch einmal, auch wenn inzwischen jemand gepasst oder gelegt hat.
 
 ## Zu dritt und zu viert
@@ -78,7 +79,7 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 
 **Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine verrutschen beim Kippen“ aus und wieder ein, auf dem Handy mit „Verrutschen beim Kippen ausschalten“.
 
-**Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und sobald ihr zu zweit seid, halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, grübelt am Rätsel des Tages, bis ihm der Kopf offen steht, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
+**Der Otter:** Er ist aus Filz und stört niemanden, der am Zug ist. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und sobald ihr zu zweit seid, halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, grübelt am Rätsel des Tages, bis ihm der Kopf offen steht, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
 
 **Allein spielen:** Ist niemand da, reicht ein Handy. Auf dem iPad in der Lobby „Allein spielen“ antippen und das Handy verbinden, in beliebiger Reihenfolge. Das Handy hält beide Bänkchen und dreht sich nach jedem Zug zur anderen Seite. Anzweifeln kostet dann nichts. Kommt doch noch jemand dazu, im Menü „Handy verbinden“ antippen: Das zweite Handy kann mitten in der Partie eine Seite übernehmen. Oben links führt „Beenden“ allein direkt zurück in die Lobby, und das Handy bleibt verbunden.
 
@@ -193,6 +194,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js` | Handy: Bänkchen |
+| `plausch.js` | Der Otter mit der Sprechblase, solange jemand anderes überlegt. Seine Fakten stehen in `daten/fakten.js`, neue einfach dazuschreiben |
 | `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
 | `spielhilfe.js` | „So geht’s“: Steine legen, Regeln und Punkte mit Bildern, der Rest zum Aufklappen |
@@ -213,7 +215,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `otterbot.js`, `buchstaben.js` | Was der Otter sagt (reine Funktionen, neue Sätze einfach dazuschreiben), seine Handschrift als Striche |
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, welche Züge zeigt der Otter, und wer lag wann wie weit zurück? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
-| `daten/` | 76 Turnierzüge, die Zweier, die teuren Dreier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und unsere Korrekturen an der Wortliste |
+| `daten/` | 76 Turnierzüge, die Zweier, die teuren Dreier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter, seine Fakten fürs Warten und unsere Korrekturen an der Wortliste |
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen und rechnet die vorhandenen nach. `luecken-suchen.js` sieht nach, ob unserer Liste ein Wort fehlt, das ein Rätsel besser löst. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |

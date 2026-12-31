@@ -268,6 +268,16 @@
   .hand #spiel-lage:has(> .k-code) > h1 { grid-area: 3 / 2; } .hand #spiel-lage:has(> .k-code) > p { grid-area: 4 / 2; justify-self: center; }
 }
 
+/* ---------- Der Otter beim Warten ---------- */
+
+/* Quer auf dem Handy sitzt er links über dem Brett, sonst läge die Blase auf „Anzweifeln“. */
+@media (orientation: landscape) and (max-height: 480px) { .hand #steine > .plausch { --o: 92px; left: auto; right: calc(100% + 14px); bottom: 0; width: min(42vw, 360px); } }
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 760px), (orientation: landscape) and (min-width: 900px) and (min-height: 481px) { .plausch { --o: 170px; } .blase p { font-size: 20px; } .blase small { font-size: 15px; } }
+/* Neben dem Code für das andere Handy: Er sitzt darunter, und der Code macht ihm Platz. */
+.hand #bank-spiel > .plausch { position: relative; inset: auto; grid-area: 3 / 1 / 4 / -1; justify-self: center; margin: 6px 12px 0; }
+.hand #bank-spiel:has(> .plausch) .k-code { width: min(100%, 420px, 62dvh, 100cqh - 330px); }
+@media (orientation: landscape) and (max-height: 480px) { .hand #bank-spiel > .plausch { display: none; } .hand #bank-spiel:has(> .plausch) .k-code { width: min(100cqh - 74px, 46vw); } }
+
 /* ---------- Am Ende ---------- */
 
 /* Der Otter feiert neben dem Ergebnis, nicht darüber: So bleibt für Brett, Zettel und Knöpfe derselbe Platz. */
