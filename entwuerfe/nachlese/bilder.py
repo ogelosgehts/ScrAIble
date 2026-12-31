@@ -1,7 +1,7 @@
-# Erzeugt die Bilder der Nachlese mit Nano Banana Pro über OpenRouter und stellt sie frei. Braucht numpy, scipy, Pillow.
-#   OPENROUTER_API_KEY=… python3 bilder.py malen /tmp/roh heft staunt     kostet etwa 0,14 $ je Bild
+# Erzeugt die Bilder der Nachlese mit Nano Banana 3 über OpenRouter und stellt sie frei. Braucht numpy, scipy, Pillow.
+#   OPENROUTER_API_KEY=… python3 bilder.py malen /tmp/roh heft staunt     kostet ein paar Cent je Bild
 #   python3 bilder.py freistellen /tmp/roh heft staunt                    schreibt bilder/otter/heft.webp und so weiter
-# Für eine neue Haltung reicht eine Zeile in OTTER. Nur nötig, wenn Bilder dazukommen oder anders aussehen sollen.
+# Für eine neue Haltung reicht eine Zeile in OTTER oder VERKLEIDET. Nur nötig, wenn Bilder dazukommen oder anders aussehen sollen.
 import base64, concurrent.futures, io, json, os, sys, urllib.request
 
 ORT = os.path.dirname(os.path.abspath(__file__))
@@ -19,6 +19,35 @@ OTTER = {  # Name: (Format, Haltung)
     "heft": ("3:4", "sitting facing the viewer, holding a small open exercise book with both paws in front of the belly and reading in it, eyes looking down into the book, wearing tiny round wire reading glasses. The cover of the book is plain blue cardboard without any writing. No pencil."),
     "denker": ("1:1", "thinking extremely hard, brain overheating: sitting facing the viewer, both paws pressed against its temples, eyes squinting upwards, comically strained face with puffed cheeks. The top of its head is cut open in one clean horizontal line above the ears, like the hinged lid of a cookie jar, and the felt lid with the fur on it is flipped open to the back. The inside of the head is a neat hollow lined with cream felt, cute and toy-like, absolutely no brain, nothing gory. Out of the open head burst chunky light maple wooden letter tiles, each with exactly one bold dark capital letter (A, K, U and one with a question mark), flying upwards in a small fountain, together with two small puffs of white felt steam."),
 }
+
+# Der verkleidete Otter zu den Themen in daten/lieblinge.js. Nichts Rosa oder Lila, das verschwindet beim Freistellen.
+VERKLEIDET = {
+    "schwips": ("3:4", "sitting lopsided and a little wobbly, giddy and silly like after a long summer party: head tilted far to one side, dreamy half-closed eyes looking in slightly different directions, goofy blissful crooked grin, one paw holding a small coconut shell drink with a straw and a tiny teal and yellow paper umbrella, the other paw raised in a vague greeting. A slightly crooked garland of green felt seaweed around its neck. Three little clear glass-like bubbles rise from its mouth as if it just hiccuped. No pencil."),
+    "gespenst": ("3:4", "dressed up as a ghost: a white felt bed sheet is draped over the whole otter with two round holes cut out, through which its black bead eyes look, both arms raised under the sheet to scare someone, the brown feet and the tip of the tail peek out at the bottom. Very cute, not scary. No pencil."),
+    "koenig": ("3:4", "as a king: wearing a slightly too large golden felt crown that sits crooked, and a red felt cape with a white fur trim, chest out, chin raised, eyes proudly half closed, holding a sceptre made of a wooden stick with a small dark blue mussel shell on top. No pencil."),
+    "detektiv": ("3:4", "as a detective: wearing a beige felt trench coat with the collar turned up and a small brown checked deerstalker hat, holding a round magnifying glass in front of one eye so that the eye looks comically large, the other eye suspiciously narrowed. No pencil."),
+    "pirat": ("3:4", "as a pirate: wearing a black felt pirate hat with a small white fish skeleton on it and a black eye patch over one eye, a red and white striped scarf around its neck, holding up a small wooden toy sword, cheeky bold grin. No pencil."),
+    "rocker": ("3:4", "as a rock star: standing with legs apart, wearing black sunglasses and a small black studded leather vest, playing a tiny teal electric guitar with both paws, head thrown back, mouth wide open singing loudly, a short thick mohawk made of solid dark brown felt with a clean outline on its head, all other fur short and dense. No pencil."),
+    "kaffee": ("3:4", "after far too much coffee: sitting bolt upright, clutching a huge cream-coloured ceramic coffee mug with both paws, eyes extremely wide open and round with a lot of white around tiny black pupils, stiff jittery grin with a few teeth showing, one thick solid felt tuft of fur standing straight up on its head like a paintbrush, all other fur short, dense and smooth with a clean outline. Two small puffs of white felt steam above the mug. No writing on the mug. No pencil."),
+    "koch": ("3:4", "as a cook: wearing a tall white felt chef's hat that is slightly crooked and a small white apron, licking its lips with closed happy eyes, cream smeared around its mouth, holding a big wooden spoon in one paw and a small blue bowl in the other. No pencil."),
+    "friert": ("3:4", "freezing: wrapped in a much too long thick knitted scarf in red and cream stripes and a knitted bobble hat in the same pattern pulled down to the eyes, arms tightly wrapped around itself, teeth chattering, a small clear icicle hanging from its nose, a few white felt snowflakes on hat and shoulders. No pencil."),
+    "urlaub": ("3:4", "on holiday: leaning back completely relaxed in a small wooden deck chair with yellow and white striped fabric, seen from a three-quarter front view, wearing orange sunglasses and a small straw hat, paws folded behind its head, feet crossed, content smile. No pencil."),
+    "schlaeft": ("3:4", "fast asleep while sitting: wearing a long blue felt nightcap with a white pompom hanging down to the side, eyes closed, head resting on a big cream pillow which it hugs with both arms, mouth slightly open, one little clear bubble at its nose. No pencil."),
+    "astronaut": ("3:4", "as an astronaut: wearing a white felt space suit with small orange and blue buttons and a round clear glass helmet through which its amazed happy face is clearly visible, floating weightlessly slightly tilted with arms and legs spread. No text, no flags. No pencil."),
+    "sport": ("3:4", "doing sports: wearing a red terry cloth headband and red wristbands, lifting a small dumbbell made of a wooden stick with a round grey pebble on each end above its head with both arms trembling, face comically strained, puffed cheeks, clear sweat drops flying off. No pencil."),
+    "reich": ("3:4", "filthy rich: sitting on a heap of shiny golden coins, wearing a small black top hat and a golden monocle, a few golden coins in its paws which it lets trickle down, smug satisfied smile. No symbols or writing on the coins. No pencil."),
+    "buero": ("3:4", "as a tired office clerk: wearing a white shirt collar and a loosened blue tie, tiny rectangular glasses that slipped down its nose, one elbow resting on a tall crooked stack of white paper sheets beside it, holding a wooden rubber stamp in the other paw, exhausted dry look directly at the viewer. No writing on the paper. No pencil."),
+    "zauberer": ("3:4", "as a magician: wearing a small dark blue felt cape with yellow stars, holding a black magic wand with white tips in one paw, with the other paw pulling a light maple wooden letter tile with the single bold dark capital letter Z out of a black top hat that stands in front of it, eyes wide with surprise at its own trick, a few yellow felt stars flying out of the hat. No pencil."),
+    "kichert": ("3:4", "giggling at something silly and a bit embarrassing: a wooden clothes peg is clipped on its nose, eyes squeezed shut with laughter, cheeks puffed, one paw pressed on its belly, the other paw waving away a small light green felt cloud floating next to it. No pencil."),
+    "schreck": ("3:4", "terrified and hiding: cowering behind one oversized light maple wooden letter tile that stands upright in front of it, showing exactly one bold dark capital letter H. Both paws clutch the upper edge of the tile. Above it only the upper half of the head is visible: eyebrows raised high, extremely wide open round eyes showing a lot of white around small black pupils, staring in panic to the side, ears laid flat, mouth hidden behind the tile. The tail and the feet peek out at the sides. Comic, not sad. No pencil."),
+    "drama": ("3:4", "as an overacting stage diva: sitting on the ground, leaning far back, the back of one paw pressed against its forehead, eyes closed, mouth open in a theatrical sob, two big shiny blue felt teardrops flying off, a long dark green silk scarf draped around its neck and over its shoulder, the other arm stretched out dramatically. No pencil."),
+    "roboter": ("3:4", "in a homemade robot costume: a brown cardboard box around its belly with big colourful bottle caps glued on as buttons, a smaller open cardboard box on its head as a helmet with a bent wire antenna and a small yellow ball on top, its face clearly visible in the opening, arms held stiffly at right angles, very serious face. No writing. No pencil."),
+    "verliebt": ("3:4", "head over heels in love: hugging a large bright red felt heart with both arms, cheek pressed against it, dreamy eyes looking up, blissful smile, three small bright red felt hearts floating above its head. No pencil."),
+    "regen": ("3:4", "in the rain and loving it: wearing a bright yellow felt raincoat with the hood up and small yellow rubber boots, one arm stretched out to catch the rain, face turned up with an open happy smile, a small teal umbrella held upside down in the other paw like a bowl to collect water, several blue felt raindrops around it. No pencil."),
+    "tanzt": ("3:4", "dancing disco: standing on its hind feet, one arm pointing diagonally up to the sky, the other paw on its hip, hip pushed out to the side, wearing a small white disco suit vest with a big collar, cool confident look, one small shiny silver mirror ball hanging above on a thin string. No pencil."),
+    "gaertner": ("3:4", "in the garden: wearing a wreath of yellow and white felt daisies and green leaves on its head, holding a small green metal watering can in one paw, squinting cross-eyed at a small round felt bumblebee which sits on the tip of its nose, careful smile. No pencil."),
+}
+OTTER |= VERKLEIDET
 
 FLACH = """Product photo seen straight from above, soft neutral light. The background must be exactly like in the first reference photo: one completely flat, evenly saturated pure magenta #FF00FF like a digital cut-out, no gradient, no vignette, no shadow at all, no pink reflections on the objects. No text. Ignore the otter in the reference, it only shows the background and the material. """
 DINGE = {  # Name: (Format, Auftrag, Vorlagen)
@@ -47,7 +76,7 @@ def malen(ordner, name):
 
     form, text, vorlagen = (OTTER[name][0], GLEICH + OTTER[name][1], [*FILZ, VORLAGE]) if name in OTTER else (DINGE | SZENE)[name]
     inhalt = [{"type": "text", "text": text}] + [{"type": "image_url", "image_url": {"url": als_url(v)}} for v in vorlagen]
-    auftrag = {"model": os.environ.get("MODELL", "google/gemini-3-pro-image"), "messages": [{"role": "user", "content": inhalt}], "modalities": ["image", "text"], "image_config": {"aspect_ratio": form}}
+    auftrag = {"model": os.environ.get("MODELL", "google/gemini-nano-banana-3"), "messages": [{"role": "user", "content": inhalt}], "modalities": ["image", "text"], "image_config": {"aspect_ratio": form}}
     kopf = {"Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', 'platzhalter')}"}
     try:
         antwort = json.load(urllib.request.urlopen(urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", json.dumps(auftrag).encode(), kopf), timeout=170))
@@ -126,7 +155,7 @@ def freistellen(ordner, name):
             d[:, :u] = e[:, :u] * np.sqrt(w.T) + e[:, n:] * np.sqrt(1 - w.T)
         im = Image.fromarray(np.uint8(np.dstack([np.zeros((*d.shape, 3)), np.clip(d, 0, 1) * 255])), "RGBA")
         return ablegen(im, name, 160 if name == "pfote" else 320, guete=55, schneiden=name == "pfote")
-    breite, hoehe = MASSE.get(name, (None, 640))
+    breite, hoehe = MASSE.get(name, (None, 480 if name in VERKLEIDET else 640))
     return ablegen(frei(pfad, kleinteile=.00002 if name == "spaene" else .002, dunkles=name == "denker"), name, breite, hoehe, 82 if name in OTTER else 75)
 
 

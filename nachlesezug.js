@@ -10,7 +10,7 @@ import { momentVon } from "./otterbot.js";
 import { notiz } from "./nachleseschluss.js";
 import * as ton from "./ton.js";
 
-const ARTEN = { rot: "Mehr Punkte", blau: "Mehr übrig", gruen: "Anderer Platz", muschel: "Otters Liebling" };
+const ARTEN = { rot: "Mehr Punkte", blau: "Mehr übrig", gruen: "Anderer Platz", muschel: "Otters Fundstück" };
 const FARBE = { eigen: "--graphit", rot: "--rot", blau: "--blau", gruen: "--gruen", muschel: "--graphit" }; // der Otter schreibt mit seinem eigenen Bleistift
 const STERN = "M50 8L62 38L94 40L69 60L78 92L50 74L22 92L31 60L6 40L38 38Z", KRINGEL = "M44 -2C16 -6 -4 18 0 52C4 88 18 108 38 106C60 102 68 74 64 44C61 18 48 -4 26 0";
 const TEMPO = 1.5; // Einheiten je Millisekunde
@@ -107,6 +107,7 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
     if (blatt.isConnected) satzEinpassen(kopf);
     if (a && !buch.aufgedeckt.has(schluessel(art))) {
       buch.aufgedeckt.add(schluessel(art));
+      if (art === "muschel") buch.muschelMerken(a.wort);
       const alt = $(`[data-art="${art}"]`, zeilen), neu = andereZeile(a);
       // Der Knopf selbst bleibt stehen, damit er den Fokus behält und kein zweiter Tipp ins Leere geht.
       alt.setAttribute("aria-label", neu.getAttribute("aria-label"));

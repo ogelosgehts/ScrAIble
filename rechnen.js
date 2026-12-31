@@ -5,6 +5,7 @@
 import { pruefen, rest, restwert, schluessel } from "./aufgabe.js";
 import { UNGEWOHNT } from "./daten/zweier.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
+import { WITZE, stammVon } from "./daten/witze.js";
 import { hauptwort, endstandVon, rundenVon } from "./verlauf.js";
 
 const MEHR_AB = 5;        // so viel muss ein Zug samt Rest bringen, damit Blau etwas zu sagen hat. Eine Faustregel.
@@ -14,11 +15,11 @@ const STATIONEN = { 2: 3, 3: 2, 4: 2 }; // so viele Züge zeigt der Otter je Per
 const woerterVon = (brett, gelegt) => pruefen({ brett }, gelegt).woerter.map(w => w.wort);
 
 // liste: aus zugliste(), der teuerste zuerst. gilt(wort): Steht es im Wortgraphen? bekannt(wort): Kennt man es?
-// gehabt und verworfen: siehe vorwissen().
+// gehabt und verworfen: siehe vorwissen(). neulich: Lieblingswörter aus den letzten Partien. Die kommen nur, wenn sonst keins passt.
 // Liefert { nr, wer, art, punkte, wort, woerter, merken, fremd, andere, hoechste, gewinnAmRest }.
 // andere sind höchstens drei Züge { art, wort, punkte, gelegt, woerter, merken }, art ist rot, blau, gruen oder muschel.
 // merken: Wörter mit Merkzettel. fremd: eigene Wörter, die nicht im Wortgraphen stehen.
-export function blickwinkel(zug, liste, { gilt, bekannt, gehabt = [], verworfen = [] }) {
+export function blickwinkel(zug, liste, { gilt, bekannt, gehabt = [], verworfen = [], neulich = [] }) {
   const { nr, wer, art, brett, bank, gelegt, punkte, beutel } = zug, liegt = art === "gelegt";
   const eigene = gelegt.length ? woerterVon(brett, gelegt) : [], wort = hauptwort(zug).toUpperCase() || null;
   const eigener = schluessel(gelegt), merken = woerter => woerter.filter(w => UNGEWOHNT.includes(w));
@@ -33,8 +34,11 @@ export function blickwinkel(zug, liste, { gilt, bekannt, gehabt = [], verworfen 
   // Ist der Beutel leer, zählt der Rest nichts mehr. Und wer getauscht hat, hat genau dafür schon etwas getan.
   const blau = liegt && beutel ? hoechster(andere, samtRest) : null;
   const gruen = liegt ? mehr.find(selbesWort) ?? null : null;
-  const liebling = z => LIEBLINGE.has(z.wort.toUpperCase()) && !gehabt.includes(z.wort.toUpperCase());
-  const muschel = hoechster(andere.filter(liebling), z => z.wort.length * 1000 + z.punkte);
+  const schon = new Set(gehabt.map(stammVon)), letztens = new Set(neulich.map(stammVon));
+  const liebling = z => LIEBLINGE.has(z.wort.toUpperCase()) && !schon.has(stammVon(z.wort.toUpperCase()));
+  // Erst etwas Neues, dann etwas mit einem eigenen Witz, dabei lieber HAI als HAIS, dann das längste
+  const reiz = z => { const w = z.wort.toUpperCase(); return (letztens.has(stammVon(w)) ? 0 : 1e6) + (WITZE.has(w) ? stammVon(w) === w ? 2e5 : 1e5 : 0) + w.length * 1000 + z.punkte; };
+  const muschel = hoechster(andere.filter(liebling), reiz);
 
   const gezeigt = [], dazu = (art, z) => {
     if (!z || gezeigt.some(l => schluessel(l.gelegt) === schluessel(z.gelegt))) return;
@@ -69,7 +73,8 @@ export function stationen(ergebnisse, personen = 2) {
   const WERT = {
     treffer: e => e.punkte >= e.hoechste && e.punkte >= 12 ? e.punkte : 0,
     rot: e => (nach(e, "rot")?.punkte ?? 0) - e.punkte,
-    muschel: e => nach(e, "muschel")?.wort.length ?? 0,
+    // Etwas zum Lachen: am liebsten ein Wort mit eigenem Witz, das ihr selbst gelegt habt
+    muschel: e => WITZE.has(e.wort) ? 200 : WITZE.has(nach(e, "muschel")?.wort) ? 100 + nach(e, "muschel").wort.length : nach(e, "muschel")?.wort.length ?? 0,
     gruen: e => (nach(e, "gruen")?.punkte ?? 0) - e.punkte,
     blau: e => nach(e, "blau") ? e.gewinnAmRest : 0
   };

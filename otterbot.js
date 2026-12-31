@@ -4,11 +4,12 @@
 
 import { rest } from "./aufgabe.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
+import { WITZE } from "./daten/witze.js";
 import { UNGEWOHNT } from "./daten/zweier.js";
 import { punkteText } from "./regeln.js";
 
 // Je Moment eine Haltung und vier bis sechs Sätze. Sie bekommen { w: Wort, p: Punkte, P: "12 Punkte", eigene: Punkte des gelegten Zugs }.
-// Liefert ein Satz null, passt er gerade nicht. Der erste ist der, den man beim allerersten Mal liest.
+// Ab „essen“ sind es die Themen aus daten/lieblinge.js, dort verkleidet sich der Otter. Liefert ein Satz null, passt er gerade nicht. Der erste ist der, den man beim allerersten Mal liest.
 export const MOMENTE = {
   gruss: ["stift", [
     ({ n }) => `Ich hab mitgeschrieben. ${n} fand ich spannend.`,
@@ -83,22 +84,160 @@ export const MOMENTE = {
     ({ w, p }) => `${w} für ${p}. Am liebsten auf dem Rücken.`,
     ({ w }) => `${w}! Dafür lass ich jeden Stift fallen.`,
     ({ w, P }) => `${w}, ${P}. Wer kommt mit?`]],
-  faulenzen: ["muschel", [
+  faulenzen: ["schlaeft", [
+    ({ w }) => `${w}. Nur noch fünf Minuten.`,
     ({ w }) => `${w}! Damit kenn ich mich aus.`,
     ({ w, P }) => `${w}, ${P}. Das ist mein Fachgebiet.`,
     ({ w, p }) => `${w} für ${p}. Klingt gemütlich.`,
     ({ w }) => `${w}. Schön warm, so mag ich das.`]],
-  treibgut: ["muschel", [
+  treibgut: ["flasche", [
     ({ w }) => `${w}! So was treibt bei uns oft vorbei.`,
     ({ w, p }) => `${w} für ${p}. Das heb ich auf.`,
     ({ w }) => `${w}! Kommt in meine Sammlung.`,
     ({ w, P }) => `${w}, ${P}. Damit spiel ich gern.`]],
-  verwandte: ["muschel", [
-    ({ w }) => w === "OTTER" ? "OTTER! Das bin ja ich." : null,
+  verwandte: ["winkt", [
     ({ w, p }) => `${w} für ${p}. Kenn ich persönlich.`,
     ({ w }) => `${w}! Endlich jemand aus der Nachbarschaft.`,
     ({ w, P }) => `${w}, ${P}. Schöne Grüße nach Hause.`,
     ({ w }) => `${w}! Den Namen merk ich mir.`]],
+  schwips: ["schwips", [
+    ({ w }) => `${w}! Hicks. Das war nur Apfelsaft.`,
+    ({ w, p }) => `${w} für ${p}. Warum dreht sich das Brett?`,
+    ({ w, p }) => p > 1 ? `${w}, ${p} Punkte. Oder ${2 * p}? Ich seh alles doppelt.` : null,
+    ({ w }) => `${w}! Ich hab nur am Korken geschnuppert.`,
+    ({ w }) => `${w}. Psst, nicht so laut legen.`]],
+  gespenst: ["gespenst", [
+    ({ w, p }) => `Buh! ${w} für ${p}.`,
+    ({ w }) => `${w}! Keine Angst, ich bin’s nur.`,
+    ({ w, P }) => `${w}, ${P}. Heute Nacht bleibt das Licht an.`,
+    ({ w }) => `${w}! Wer hat da gerade geheult?`,
+    ({ w, p }) => `${w} für ${p}. Das Laken brauch ich nachher noch.`]],
+  koenig: ["koenig", [
+    ({ w, P }) => `${w}, ${P}. Ab jetzt bitte Majestät.`,
+    ({ w }) => `${w}! Verbeugen reicht, knien muss nicht sein.`,
+    ({ w, p }) => `${w} für ${p}. Das Volk darf jetzt klatschen.`,
+    ({ w }) => `Wir, der Otter, finden ${w} angemessen.`,
+    ({ w }) => `${w}! Endlich ein Wort mit Stil.`]],
+  detektiv: ["detektiv", [
+    ({ w, p }) => `${w} für ${p}. Niemand verlässt das Bänkchen.`,
+    ({ w }) => `${w}! Der Fall ist gelöst. Welcher Fall?`,
+    ({ w, P }) => `${w}, ${P}. Wo wart ihr, als das Q verschwand?`,
+    ({ w }) => `${w}. Ich hätte da noch eine Frage.`,
+    ({ w }) => `${w}! Die Spur riecht nach Fisch.`]],
+  pirat: ["pirat", [
+    ({ w, p }) => `Arrr! ${w} für ${p}.`,
+    ({ w }) => `${w}! Alle Muscheln an Deck!`,
+    ({ w, P }) => `${w}, ${P}. Den Rest versenken wir.`,
+    ({ w }) => `${w}! Das Brett ist ab jetzt mein Schiff.`,
+    ({ w, p }) => `${w} für ${p}. Die Klappe trag ich nur fürs Foto.`]],
+  rocker: ["rocker", [
+    ({ w }) => `${w}! Ich hör euch nicht!`,
+    ({ w, p }) => `${w} für ${p}. Zugabe!`,
+    ({ w, P }) => `${w}, ${P}. Das kommt auf mein erstes Album.`,
+    ({ w }) => `${w}! Die Nachbarn klopfen schon.`,
+    ({ w }) => `${w}. Den Takt schlag ich mit der Muschel.`]],
+  kaffee: ["kaffee", [
+    ({ w, p }) => `${w} für ${p}. Das ist erst meine elfte Tasse.`,
+    ({ w }) => `${w}! Ich bin wach. Seid ihr auch wach?`,
+    ({ w }) => `${w}! Ich hab die Partie schon dreimal gelesen.`,
+    ({ w, P }) => `${w}, ${P}. Meine Pfoten zittern gar nicht.`,
+    ({ w }) => `${w}. Schlafen kann ich im Winter.`]],
+  kueche: ["koch", [
+    ({ w, p }) => `${w} für ${p}. Eine Prise Muschel fehlt noch.`,
+    ({ w }) => `${w}! Ich hab nur probiert. Dreimal.`,
+    ({ w, P }) => `${w}, ${P}. Den Löffel leck ich ab.`,
+    ({ w }) => `${w}! Wer das legt, muss auch kochen.`,
+    ({ w }) => `${w}. Und was gibt es dazu?`]],
+  friert: ["friert", [
+    ({ w }) => `${w}! B-b-brrr.`,
+    ({ w, p }) => `${w} für ${p}. Wer hat das Fenster aufgelassen?`,
+    ({ w, P }) => `${w}, ${P}. Mein Schnurrbart ist eingefroren.`,
+    ({ w }) => `${w}! Rückt mal alle ein bisschen zusammen.`,
+    ({ w }) => `${w}. Und dabei hab ich schon Fell an.`]],
+  urlaub: ["urlaub", [
+    ({ w }) => `${w}! Ich bin dann mal weg.`,
+    ({ w, p }) => `${w} für ${p}. Kann mir jemand den Rücken eincremen?`,
+    ({ w, P }) => `${w}, ${P}. Den Rest les ich nach dem Nickerchen.`,
+    ({ w }) => `${w}! Die Liege ist besetzt. Von mir.`,
+    ({ w }) => `${w}. Ansichtskarte folgt.`]],
+  astronaut: ["astronaut", [
+    ({ w, P }) => `${w}, ${P}. Bodenstation, bitte kommen.`,
+    ({ w }) => `${w}! Ein kleiner Zug für euch, ein großer für die Otterheit.`,
+    ({ w, p }) => `${w} für ${p}. Hier oben gibt es keine Muscheln.`,
+    ({ w }) => `${w}! Drei, zwei, eins, platsch.`,
+    ({ w }) => `${w}. Von hier oben ist das Brett winzig.`]],
+  sport: ["sport", [
+    ({ w }) => `${w}! Und eins, und zwei, und Pause.`,
+    ({ w, p }) => `${w} für ${p}. Morgen hab ich Muskelkater.`,
+    ({ w, P }) => `${w}, ${P}. Das zählt für heute als Sport.`,
+    ({ w }) => `${w}! Ich feuer euch lieber vom Rand an.`,
+    ({ w }) => `${w}. Zehn Stück davon. Oder eins.`]],
+  reich: ["reich", [
+    ({ w, p }) => `${w} für ${p}. Wechselt mir das jemand in Muscheln?`,
+    ({ w }) => `${w}! Die nächste Runde Fisch geht auf mich.`,
+    ({ w, P }) => `${w}, ${P}. Den Rest legt mein Butler.`,
+    ({ w }) => `${w}! Ich hab reingebissen. Ist echt.`,
+    ({ w }) => `${w}. Das kommt unters Kopfkissen.`]],
+  buero: ["buero", [
+    ({ w, p }) => `${w} für ${p}. Bitte in dreifacher Ausfertigung.`,
+    ({ w }) => `${w}! Dafür bin ich nicht zuständig.`,
+    ({ w, P }) => `${w}, ${P}. Ziehen Sie bitte eine Nummer.`,
+    ({ w }) => `${w}. Ab zwölf ist Fischpause.`,
+    ({ w }) => `${w}! Stempel drauf, fertig.`]],
+  zauberer: ["zauberer", [
+    ({ w, p }) => `Simsalabim: ${w} für ${p}.`,
+    ({ w }) => `${w}! Eben war das noch nicht da.`,
+    ({ w, P }) => `${w}, ${P}. Wie das geht, verrat ich nicht.`,
+    ({ w }) => `${w}! Und gleich verschwindet euer Q.`,
+    ({ w }) => `${w}. Zieht einen Stein, irgendeinen.`]],
+  kichert: ["kichert", [
+    ({ w }) => `${w}! Hihi.`,
+    ({ w, p }) => `${w} für ${p}. Ich war das nicht.`,
+    ({ w, P }) => `${w}, ${P}. Kann mal jemand das Fenster aufmachen?`,
+    ({ w }) => `${w}! Und meine Mutter liest hier mit.`,
+    ({ w }) => `${w}. Wie alt sind wir eigentlich?`]],
+  schreck: ["schreck", [
+    ({ w }) => `${w}! Wo? Wo?`,
+    ({ w, p }) => `${w} für ${p}. Sagt mir, wenn es weg ist.`,
+    ({ w, P }) => `${w}, ${P}. Ich bin gar nicht da.`,
+    ({ w }) => `${w}! Ich bleib lieber hinter dem Stein.`,
+    ({ w }) => `${w}. Habt ihr das auch gehört?`]],
+  drama: ["drama", [
+    ({ w }) => `${w}! Und der Vorhang fällt.`,
+    ({ w, p }) => `${w} für ${p}. Reicht mir ein Taschentuch.`,
+    ({ w, P }) => `Ach, ${w}! Ach, ${P}!`,
+    ({ w }) => `${w}. Das spiel ich euch gern dreimal vor.`,
+    ({ w, P }) => `${w}, ${P}. Niemand leidet so schön wie ich.`]],
+  roboter: ["roboter", [
+    ({ w, P }) => `Piep. ${w}, ${P}. Piep.`,
+    ({ w }) => `${w}! Otterbot kann das. Otterbot kann alles.`,
+    ({ w, p }) => `${w} für ${p}. Bitte nicht nass machen.`,
+    ({ w }) => `${w}. Habt ihr mich schon aus- und wieder eingeschaltet?`,
+    ({ w, P }) => `${w}, ${P}. Das ist keine Pappe, das ist Technik.`]],
+  verliebt: ["verliebt", [
+    ({ w }) => `${w}! Hach.`,
+    ({ w, p }) => `${w} für ${p}. Mir ist ganz warm ums Fell.`,
+    ({ w, P }) => `${w}, ${P}. Das schreib ich in mein Tagebuch.`,
+    ({ w }) => `${w}! Ich schau kurz weg.`,
+    ({ w }) => `${w}. Meint ihr etwa mich?`]],
+  regen: ["regen", [
+    ({ w }) => `${w}! Endlich schönes Wetter.`,
+    ({ w, p }) => `${w} für ${p}. Den Schirm halt ich lieber andersrum.`,
+    ({ w, P }) => `${w}, ${P}. Trocken wird es noch früh genug.`,
+    ({ w }) => `${w}! Wer zuerst in der Pfütze ist.`,
+    ({ w }) => `${w}. Und ihr sitzt drinnen?`]],
+  tanzt: ["tanzt", [
+    ({ w }) => `${w}! Macht mal Platz da.`,
+    ({ w, p }) => `${w} für ${p}. Und Hüfte!`,
+    ({ w, P }) => `${w}, ${P}. Ich tanz auch ohne Musik.`,
+    ({ w }) => `${w}! Wer führt?`,
+    ({ w }) => `${w}. Die Kugel hab ich selbst aufgehängt.`]],
+  gaertner: ["gaertner", [
+    ({ w }) => `${w}! Nicht bewegen. Da sitzt was auf meiner Nase.`,
+    ({ w, p }) => `${w} für ${p}. Das gieß ich gleich mal.`,
+    ({ w, P }) => `${w}, ${P}. Riecht fast so gut wie Fisch.`,
+    ({ w }) => `${w}! So was wächst auch zwischen meinen Zehen.`,
+    ({ w }) => `${w}. Hübsch, aber satt macht das nicht.`]],
   getauscht: ["gruebelt", [
     () => "Neue Steine, neues Glück.",
     () => "Ab in den Beutel damit.",
@@ -123,10 +262,10 @@ export const MOMENTE = {
 
 // Sucht den Satz, der am längsten nicht dran war. gesagt: Kennungen der bisherigen Sätze, der letzte hinten.
 // So kommt keiner zweimal in einer Partie, solange es noch andere gibt, und der nächste Abend fängt mit frischen an.
-// Liefert { haltung, satz, kennung }.
+// Hat das Wort einen eigenen Witz, kommt der zuerst dran. Liefert { haltung, satz, kennung }.
 export function sagen(moment, werte, gesagt = []) {
-  const [haltung, saetze] = MOMENTE[moment];
-  return saetze.map((bauen, i) => ({ haltung, satz: bauen(werte), kennung: `${moment}-${i}` })).filter(s => s.satz)
+  const [haltung, saetze] = MOMENTE[moment], witz = LIEBLINGE.get(werte.w) === moment && WITZE.get(werte.w);
+  return [...witz ? [{ haltung, satz: witz.satz, kennung: `witz-${witz.stamm}` }] : [], ...saetze.map((bauen, i) => ({ haltung, satz: bauen(werte), kennung: `${moment}-${i}` }))].filter(s => s.satz)
     .reduce((a, s) => gesagt.lastIndexOf(s.kennung) < gesagt.lastIndexOf(a.kennung) ? s : a);
 }
 
@@ -134,15 +273,18 @@ export function sagen(moment, werte, gesagt = []) {
 // lecker: Der Otter hat diesen Zug wegen der Muschel ausgesucht. Liefert die ersten beiden Angaben für sagen().
 export function momentVon({ bank, gelegt }, e, art, lecker = false) {
   const a = art === "eigen" ? e : e.andere.find(x => x.art === art), werte = { w: a.wort, p: a.punkte, P: punkteText(a.punkte), eigene: e.punkte, f: e.fremd[0] };
+  // Zu manchen Wörtern hat der Otter einen Witz. Der geht vor, auch wenn ihr das Wort selbst gelegt habt. Sonst verkleidet er sich nur,
+  // wo er nichts Wichtigeres zu sagen hat: nicht bei Blau, denn das muss er erklären, und nicht, wenn der Zug kaum teurer ging.
+  const thema = LIEBLINGE.get(a.wort), witz = WITZE.has(a.wort);
   if (art === "eigen") {
     if (e.art !== "gelegt") return [e.art, werte];
     if (e.fremd.length) return ["fremd", werte];
-    return [lecker ? "lecker" : e.punkte >= e.hoechste ? "spitze" : "eigen", { ...werte, ruf: e.punkte >= 20 ? "!" : "." }];
+    return [witz ? thema : lecker ? "lecker" : e.punkte >= e.hoechste ? "spitze" : thema ?? "eigen", { ...werte, ruf: e.punkte >= 20 ? "!" : "." }];
   }
-  if (art === "muschel") return [LIEBLINGE.get(a.wort), werte];
   if (art === "gruen") return ["gruen", werte];
+  if (witz || art === "muschel") return [thema, werte];
   if (a.gelegt.length === 7) return ["sieben", werte];
-  if (art === "rot") return ["rot", werte];
+  if (art === "rot") return [thema ?? "rot", werte];
   const jokerBleibt = rest([...bank], a.gelegt).includes("_") && !rest([...bank], gelegt).includes("_");
   return [jokerBleibt ? "joker" : "blau", werte];
 }

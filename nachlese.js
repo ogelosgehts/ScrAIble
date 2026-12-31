@@ -33,7 +33,18 @@ function buchVon(partie) {
     fehler: false, rechnet: false,
     aufgedeckt: new Set(), // "7-rot": Dieses Wort hat der Stift schon hingeschrieben
     angesehen: new Set(),  // Wörter, deren Merkzettel jemand aufgeklappt hat
-    spruch: gemerkt()
+    spruch: gemerkt(), ...muschelheft(`${zuege.map(z => z.punkte)}`)
+  };
+}
+
+// Welche Lieblingswörter hat der Otter auf diesem Gerät zuletzt hingeschrieben? Die kommen erst wieder, wenn ihm nichts Neues einfällt.
+// Was zu dieser Partie gehört, zählt nicht mit, sonst stünde beim nächsten Öffnen etwas anderes da.
+const NEULICH = 150;
+function muschelheft(partie) {
+  const heft = () => lesen("muscheln") ?? []; // [[Wort, Partie], ...], das neueste hinten
+  return {
+    neulich: heft().filter(([, p]) => p !== partie).map(([w]) => w),
+    muschelMerken: wort => schreiben("muscheln", [...heft().filter(([w]) => w !== wort), [wort, partie]].slice(-NEULICH))
   };
 }
 
@@ -59,7 +70,7 @@ async function rechnen(b, neues) {
   try {
     const { verworfen } = vorwissen(b.zuege, []);
     while (b.fertig.length < b.zuege.length && offen?.buch === b) {
-      b.fertig.push(await nachlesen(b.zuege[b.fertig.length], { verworfen, gehabt: vorwissen([], b.fertig).gehabt }));
+      b.fertig.push(await nachlesen(b.zuege[b.fertig.length], { verworfen, neulich: b.neulich, gehabt: vorwissen([], b.fertig).gehabt }));
       neues();
     }
     if (b.fertig.length === b.zuege.length) b.stellen = stationen(b.fertig, b.namen.length);

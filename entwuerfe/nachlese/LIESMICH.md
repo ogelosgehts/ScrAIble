@@ -29,11 +29,11 @@ Alle freigestellt, zusammen knapp 500 KB. Sie liegen jetzt bei den Bildern der A
 | `gruebelt` | Der eigene Zug, bevor ein Stift angetippt ist | `bilder/otter/` |
 | `zeigt` | Rot und Blau. Die Pfote zeigt nach rechts, also links vom Text aufstellen | `bilder/otter/` |
 | `kopfstand` | Grün: dasselbe Wort, anderer Platz | `bilder/otter/` |
-| `muschel` | Otters Liebling und Schluss | `bilder/otter/` |
+| `muschel` | Otters Fundstück und Schluss | `bilder/otter/` |
 | `staunt` | Ein eigener Zug, den der Otter nicht teurer kennt | `bilder/otter/` |
 | `heft` | Lesebrille und Heft: für das Warten beim Rechnen und zum Nachschlagen. Im Entwurf nicht zu sehen | `bilder/otter/` |
 | `stift-grau`, `stift-rot`, `stift-blau`, `stift-gruen` | Liegen am Blattrand vor den Zeilen und schreiben aufs Brett. Die Spitze zeigt nach rechts | `bilder/nachlese/` |
-| `muschel-klein` | Statt eines Stifts vor Otters Liebling | `bilder/nachlese/` |
+| `muschel-klein` | Statt eines Stifts vor Otters Fundstück | `bilder/nachlese/` |
 | `schraffur` | Prämienfelder und Fläche unter der Kurve. Nahtlose Maske, die Farbe kommt aus CSS | `bilder/nachlese/` |
 | `pfote` | Fortschritt: ein nasser Abdruck je Station. Maske, die Farbe kommt aus CSS | `bilder/nachlese/` |
 | `klebeband` | Hält die Merkzettel | `bilder/nachlese/` |

@@ -129,9 +129,10 @@ Nur zu zweit. Jedes Handy hat das ganze Spiel. Nach jedem Zug zeigt es einen QR-
 Nach der Partie knickt am Punktezettel eine Ecke um, und ein Otter schaut dahinter hervor. Antippen öffnet die Nachlese mit dem Otterbot. Auf jedem Handy liegt dafür am Ende ein kleiner Zettel mit allen Endständen, mit und ohne iPad. Wer nicht will, startet wie immer die Revanche.
 
 - **Kurve:** Wer lag wann vorn? Zu zweit ist es eine Linie um die Mitte. Ab drei Personen hat jede ihre eigene, oben ist vorn, und der Abstand nach unten ist der Rückstand. Die Holzsteine führen zu den Zügen, die der Otter spannend fand: zu zweit höchstens drei je Person, sonst zwei. Ein Tipp auf die Kurve öffnet jeden anderen Zug.
-- **Ein Zug:** Das Brett von damals auf Karopapier. Neben den Buntstiften stehen erst nur leere Kästchen, zum Raten. Antippen, und der Stift schreibt das Wort hin. Rot bringt mehr Punkte, Blau lässt bessere Steine übrig, Grün ist dasselbe Wort an anderer Stelle, und die Muschel ist ein Wort, das dem Otter gefällt. Um einen Joker kommt ein Kringel.
+- **Ein Zug:** Das Brett von damals auf Karopapier. Neben den Buntstiften stehen erst nur leere Kästchen, zum Raten. Antippen, und der Stift schreibt das Wort hin. Rot bringt mehr Punkte, Blau lässt bessere Steine übrig, Grün ist dasselbe Wort an anderer Stelle, und die Muschel ist ein Wort, zu dem dem Otter etwas einfällt. Um einen Joker kommt ein Kringel.
 - **Nur Wörter, die man kennt:** Der Otter schlägt nichts vor, was kaum jemand kennt. Was ihr abgelehnt habt, schlägt er auch nicht vor.
 - **Merkzettel:** Bei ungewohnten Zweiern steht „Was heißt SÄ?“ neben der Zugnummer. Am Ende kleben ein paar Zettel zum Mitnehmen.
+- **Kostüme:** Zu über 1.200 Wörtern aus gut zwei Dutzend Themen verkleidet sich der Otter, zu rund 250 davon hat er einen eigenen Witz. GIN bringt ihn ins Wanken, bei HAI versteckt er sich. Das passiert auch bei Wörtern, die ihr selbst gelegt habt. Was er auf diesem Gerät neulich erst vorgeschlagen hat, kommt erst wieder, wenn ihm nichts Neues einfällt.
 - **Der Otterbot** benotet niemanden. Er nimmt immer den Satz, der am längsten nicht dran war, auch über mehrere Abende.
 - **Letztes Wort:** Solange es noch angezweifelt werden kann, fragt die Ecke erst nach. Die Nachlese würde sonst verraten, ob es gilt. Am Handy fragt sie nur, wer es anzweifeln darf. Sagt eine Person ja, gilt es für alle, und wer die Frage noch offen hatte, liest das. Wer das Wort gelegt hat, sieht auf dem Zettel, auf wen es noch wartet. Danach knickt die Ecke um, und es klopft.
 - **Mit dem iPad:** Nach dem Ende schickt es die Partie an alle Handys. Ab da braucht ihr es nicht mehr. Vorher kennt jedes Handy nur die eigenen Steine. Startet jemand die Revanche, während ihr noch blättert, steht das oben, und ihr könnt trotzdem zu Ende lesen. Hat das iPad kein Internet, gibt es die Nachlese nur dort.
@@ -215,13 +216,13 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `otterbot.js`, `buchstaben.js` | Was der Otter sagt (reine Funktionen, neue Sätze einfach dazuschreiben), seine Handschrift als Striche |
 | `rechnen.js` | Nachlese: Was ging bei einem Zug noch, welche Züge zeigt der Otter, und wer lag wann wie weit zurück? Reine Funktionen |
 | `wortschatz.js` | Liest `daten/bekannt.bin`: Welche Wörter kennt man? Reine Funktionen |
-| `daten/` | 76 Turnierzüge, die Zweier, die teuren Dreier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter, seine Fakten fürs Warten und unsere Korrekturen an der Wortliste |
+| `daten/` | 76 Turnierzüge, die Zweier, die teuren Dreier und alle Wörter der Übungsbretter mit Bedeutung, der Wortgraph, die bekannten Wörter, die Lieblingswörter vom Otter und seine Witze dazu, seine Fakten fürs Warten und unsere Korrekturen an der Wortliste |
 | `werkzeug/` | `fassung.js` schreibt die Dateiliste in `sw.js`. Für `daten/`: `graph-bauen.js` baut den Wortgraphen, `bekannt-bauen.js` danach die bekannten Wörter, `zuege-suchen.js` sucht neue Stellungen und rechnet die vorhandenen nach. `luecken-suchen.js` sieht nach, ob unserer Liste ein Wort fehlt, das ein Rätsel besser löst. `woerter-pruefen.js` sieht nach, ob Wörter gelten und ihre Bedeutung stimmt, das Ergebnis steht in `geprueft.js` |
 | `tests.js`, `tests.html` | Testfälle für Regeln, Ablauf, alle Wege, Punktezettel, Üben und die Dateiliste |
 | `experiment.html` | Versuch aus Ticket #5, getrennt vom Spiel: Lesen sich iPad und Handy gegenseitig, Bildschirm an Bildschirm? |
 | `entwuerfe/nachlese/` | Entwurf der Nachlese, getrennt vom Spiel. Was wo eingebaut ist, steht dort in `LIESMICH.md` |
 | `bilder/` | Papier, Pappe und Leinen als kleine Kacheln, erzeugt mit `bilder/erzeugen.py`. Die Hölzer sind mit einem Bildmodell erzeugt und nahtlos gemacht: `tisch` Eiche, `birke` heller Tisch, `nuss` Rahmen und Bänkchen, `stein` Ahorn |
-| `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt, die neueren mit `entwuerfe/nachlese/bilder.py`. Der gekritzelte Otter steht als Striche in `zettel.js` |
+| `bilder/otter/` | Otter und Wasser aus Filz, mit einem Bildmodell erzeugt und freigestellt, die neueren und die Kostüme mit `entwuerfe/nachlese/bilder.py`. Der gekritzelte Otter steht als Striche in `zettel.js` |
 | `bilder/nachlese/` | Stifte, Schraffur, Pfoten und Klebeband für die Nachlese, erzeugt mit `entwuerfe/nachlese/bilder.py` |
 | `klaenge/` | Echte Aufnahmen von Holz, Stoff und Papier, geschnitten mit `klaenge/erzeugen.py` |
 

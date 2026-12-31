@@ -23,6 +23,7 @@ import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
+import { WITZE } from "./daten/witze.js";
 import { FAKTEN, naechsterFakt } from "./daten/fakten.js";
 import { MOMENTE, sagen, momentVon, mitnehmen, schlusssatz } from "./otterbot.js";
 import { GEPRUEFT } from "./werkzeug/geprueft.js";
@@ -1793,17 +1794,43 @@ test("Kurve", "Hauptwort: samt dem, was schon lag, Joker klein, bei einem Stein 
 // ---------- Nachlese: Was der Otter sagt ----------
 
 const WERTE = { w: "FEUCHTFRÖHLICHE", f: "FEUCHTFRÖHLICHE", p: 112, P: "112 Punkte", eigene: 14, n: "Sechs Stellen", ruf: "!" };
-test("Otterbot", "sagt nie, was er nicht sagen soll, und höchstens zwei Sätze", () => {
-  const tabu = /fehler|verpasst|leider|besser|optimal|schade|falsch|schlecht/i;
+const TABU = /fehler|verpasst|leider|besser|optimal|schade|falsch|schlecht/i, satzzahl = s => (s.match(/[.!?…]( |$)/g) ?? []).length;
+test("Otterbot", "sagt nie, was er nicht sagen soll, und höchstens zwei Sätze, bei seinen Lieblingen drei", () => {
+  const themen = [...LIEBLINGE.values()];
   for (const [moment, [, saetze]] of Object.entries(MOMENTE)) {
     const alle = saetze.flatMap(s => [WERTE, { ...WERTE, w: "OTTER" }].map(s)).filter(Boolean);
     gleich(saetze.length >= 4 && saetze.length <= 6, true, `Anzahl bei ${moment}:`);
-    gleich(alle.find(s => tabu.test(s)), undefined, moment);
-    gleich(alle.find(s => (s.match(/[.!?…]( |$)/g) ?? []).length > (moment === "essen" ? 3 : 2)), undefined, moment);
+    gleich(alle.find(s => TABU.test(s)), undefined, moment);
+    gleich(alle.find(s => satzzahl(s) > (themen.includes(moment) ? 3 : 2)), undefined, moment);
     gleich(alle.find(s => /undefined|null|NaN/.test(s)), undefined, moment);
   }
   gleich(schlusssatz("AUSTERN"), "Was besser war, entscheidet ihr. Ich bin für AUSTERN.");
   gleich(schlusssatz(null), "Was besser war, entscheidet ihr. Ich hab jetzt Hunger.");
+});
+test("Otterbot", "Witze: nur zu Lieblingen, kurz, freundlich und mit dem Wort darin", () => {
+  gleich([...WITZE.keys()].filter(w => !LIEBLINGE.has(w)), []);
+  for (const [wort, { satz, stamm }] of WITZE) {
+    if (satz.length > 75 || satzzahl(satz) > 4 || TABU.test(satz) || satz.includes("{")) throw new Error(`${wort}: ${satz}`);
+    ja(new RegExp(`(?<!\\p{L})(${wort}|${stamm})(?!\\p{L})`, "u").test(satz), `${wort} fehlt in: ${satz}`);
+    gleich(LIEBLINGE.get(wort), LIEBLINGE.get(stamm), `${wort} und ${stamm}:`);
+  }
+});
+test("Otterbot", "erzählt den Witz zuerst, danach Sätze aus dem Thema, und bei GIN und GINS nicht zweimal denselben", () => {
+  const erster = sagen("schwips", { ...WERTE, w: "GIN" });
+  gleich([erster.haltung, erster.satz, erster.kennung], ["schwips", WITZE.get("GIN").satz, "witz-GIN"]);
+  gleich(sagen("schwips", { ...WERTE, w: "GINS" }, [erster.kennung]).kennung, "schwips-0");
+  gleich(sagen("rot", { ...WERTE, w: "GIN" }).kennung, "rot-0", "in anderen Momenten kein Witz:");
+});
+test("Otterbot", "verkleidet sich auch zu Wörtern, die ihr selbst gelegt habt", () => {
+  const e = (wort, mehr = {}) => ({ art: "gelegt", wort, punkte: 10, hoechste: 26, fremd: [], andere: [{ art: "rot", wort: "GIN", punkte: 12, gelegt: ["A1G"] }, { art: "blau", wort: "TEEKANNE", punkte: 9, gelegt: ["A1T"] }], ...mehr });
+  const moment = (...a) => momentVon({ bank: "GINTEEX", gelegt: ["A1X"] }, ...a)[0];
+  gleich(moment(e("GIN"), "eigen"), "schwips");
+  gleich(moment(e("GIN", { hoechste: 10 }), "eigen", true), "schwips", "der Witz geht vor:");
+  gleich(moment(e("TEEKANNE"), "eigen"), "kaffee");
+  gleich(moment(e("TEEKANNE", { hoechste: 10 }), "eigen"), "spitze", "ohne Witz geht das Lob vor:");
+  gleich(moment(e("GIN", { art: "abgelehnt" }), "eigen"), "abgelehnt");
+  gleich(moment(e("GIN", { fremd: ["GINX"] }), "eigen"), "fremd");
+  gleich([moment(e("HAUS"), "rot"), moment(e("HAUS"), "blau")], ["schwips", "blau"], "Blau muss er erklären:");
 });
 test("Otterbot", "wiederholt sich erst, wenn alle dran waren", () => {
   let gesagt = [];
@@ -1869,7 +1896,7 @@ test("Nachlese", "Rot: der teuerste mit anderem Wort, nur wenn er mehr bringt", 
 });
 test("Nachlese", "Blau: billiger als Rot, aber der Rest ist besser. Nicht bei leerem Beutel", () => {
   const zug = zugAuf([], "IILREÖ_", ["E8L", "F8Ö", "G8w", "H8E"]), e = nachlesen(zug);
-  gleich([nurArt(e, "rot"), nurArt(e, "blau")], [[["ERDÖL", 28]], [["ÖL", 20]]]);
+  gleich([nurArt(e, "rot"), nurArt(e, "blau")], [[["LIKÖRE", 30]], [["ÖL", 20]]]);
   ja(e.gewinnAmRest >= 5, `nur ${e.gewinnAmRest}`);
   gleich(nurArt(nachlesen({ ...zug, beutel: 0 }), "blau"), [], "Beutel leer");
   gleich(nurArt(nachlesen(zugAuf([], "IILREÖ_", ["H8Ö", "I8L"])), "blau"), [], "schon selbst gelegt");
@@ -1878,10 +1905,13 @@ test("Nachlese", "Grün: dasselbe Wort an anderer Stelle", () => {
   gleich(nurArt(nachlesen(zugAuf([], "FISCHAU", wortAuf("FISCH", "G8"))), "gruen"), [["FISCH", 32]]);
   gleich(nurArt(nachlesen(zugAuf([], "FISCHAU", wortAuf("AUF", "H8"))), "gruen"), []);
 });
-test("Nachlese", "Muschel: das längste Lieblingswort, jedes nur einmal", () => {
-  const zug = zugAuf([], "FISCHAU", wortAuf("AUF", "H8"));
-  gleich(nurArt(nachlesen(zug), "muschel"), [["FISCH", 32]]);
-  gleich(nurArt(nachlesen(zug, { gehabt: ["FISCH"] }), "muschel"), []);
+test("Nachlese", "Muschel: erst etwas Neues, dann ein Witz, dann das längste, jedes nur einmal", () => {
+  const zug = zugAuf([], "FISCHAU", wortAuf("AUF", "H8")), gin = zugAuf([], "GINSXXX", wortAuf("INS", "H8")), wort = (...a) => nurArt(nachlesen(...a), "muschel")[0]?.[0];
+  gleich([wort(zug), wort(zug, { gehabt: ["HAI"] })], ["HAI", "FISCH"]);
+  gleich([wort(zug, { neulich: ["HAIS"] }), wort(zug, { neulich: ["HAI", "FISCH"] })], ["FISCH", "HAI"], "neulich schon, aber sonst fällt ihm nichts ein:");
+  gleich([wort(gin), wort(gin, { gehabt: ["GINS"] })], ["GIN", undefined], "GIN und GINS sind eins:");
+  const eis = zugAuf([], "EISIGXX", wortAuf("SIE", "H8"));
+  gleich([wort(eis), wort(eis, { neulich: ["EIS", "EI"] })], ["EIS", "EISIG"], "der Witz geht vor, Neues noch mehr:");
   ja(nachlesen(zugAuf([], "TÜMPELX", wortAuf("LE", "H8"))).andere.some(z => z.wort === "TÜMPEL"), "selten, kennt aber jeder");
   gleich([...LIEBLINGE.keys()].filter(w => !hat(GRAPH, w)), []);
 });
@@ -1901,22 +1931,28 @@ test("Nachlese", "Kein Zug doppelt, nur bekannte Wörter, Zweier mit Merkzettel"
 });
 test("Nachlese", "Getauscht, gepasst, abgelehnt und Wörter, die nicht im Heft stehen", () => {
   const getauscht = nachlesen(zugAuf([], "IILREÖ_", [], { art: "getauscht", punkte: 0 }));
-  gleich([getauscht.wort, getauscht.punkte, getauscht.andere.map(z => z.art)], [null, 0, ["rot"]]);
+  gleich([getauscht.wort, getauscht.punkte, getauscht.andere.map(z => z.art)], [null, 0, ["rot", "muschel"]]);
   const abgelehnt = zugAuf([], "FISCHAU", wortAuf("SCHAF", "H8"), { art: "abgelehnt", punkte: 0 }), wissen = vorwissen([abgelehnt], []);
   gleich(wissen.verworfen, ["SCHAF"]);
   gleich(nachlesen(abgelehnt, wissen).andere.filter(z => z.woerter.includes("SCHAF")), []);
-  gleich(nachlesen(zugAuf([], "FISCHAU", wortAuf("AUF", "H8")), wissen).andere.map(z => z.wort), ["SCHUF", "FISCH"], "auch in anderen Zügen nicht");
+  gleich(nachlesen(zugAuf([], "FISCHAU", wortAuf("AUF", "H8")), wissen).andere.map(z => z.wort), ["SCHUF", "HAI"], "auch in anderen Zügen nicht");
   gleich(vorwissen([abgelehnt, { ...abgelehnt, art: "gelegt" }], []).verworfen, [], "später doch angenommen");
   const fremd = nachlesen(zugAuf([], "FISCHAU", wortAuf("CHAU", "H8")));
   gleich([fremd.wort, fremd.fremd], ["CHAU", ["CHAU"]]);
   gleich(nachlesen(zugAuf(["H8E", "H9I", "G10D"], "SUNA___", ["H10A"])).wort, "EIA", "ein Stein, zwei Wörter: Das längere zählt");
 });
-test("Nachlese", "Die Beispielpartie hat dieselben sechs Stellen wie im Entwurf", () => {
+test("Nachlese", "Die Beispielpartie: sechs Stellen, keine Muschel doppelt", () => {
   const fertig = [];
   for (const zug of BEISPIEL) fertig.push(nachlesen(zug, vorwissen(BEISPIEL, fertig)));
-  gleich(stationen(fertig).map(s => s.nr + 1), [1, 2, 8, 15, 17, 22]);
+  gleich(stationen(fertig).map(s => s.nr + 1), [2, 7, 15, 17, 22, 24]);
   const muscheln = fertig.flatMap(e => nurArt(e, "muschel").map(([wort]) => wort));
   gleich(new Set(muscheln).size, muscheln.length);
+});
+test("Nachlese", "Stellen: Ein selbst gelegtes Wort mit Witz zeigt der Otter gern", () => {
+  const zug = (nr, wort, andere = []) => ({ nr, wer: nr % 2, art: "gelegt", wort, punkte: 5, hoechste: 30, gewinnAmRest: 0, andere });
+  const alle = [zug(0, "HAUS"), zug(1, "GIN"), zug(2, "HAUS", [{ art: "muschel", wort: "FORELLE" }])];
+  gleich(stationen(alle).map(s => [s.nr, s.art]), [[1, "muschel"]]);
+  gleich(stationen([alle[0], alle[2]]).map(s => s.nr), [2]);
 });
 test("Nachlese", "Stellen: für beide höchstens drei, nie Tausch, Passen oder Abgelehntes", () => {
   const eintrag = (nr, wer, art, punkte, rot) => ({ nr, wer, art, punkte, hoechste: Math.max(punkte, rot), gewinnAmRest: 0, andere: rot > punkte ? [{ art: "rot", wort: "X", punkte: rot }] : [] });
