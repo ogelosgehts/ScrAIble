@@ -10,7 +10,7 @@
   background: var(--feld) var(--birke); color: var(--text); overflow: hidden;
 }
 .u-hell button.haupt:not(:disabled) { background: var(--stein-text); border-color: var(--stein-text); color: var(--feld); }
-.u-hell button:active:not(:disabled) { background: #DCCBA3; }
+.u-hell button:not(.feld, .u-platz):active:not(:disabled) { background: #DCCBA3; }
 .u-hell button.haupt:active:not(:disabled) { background: #4A4238; }
 
 #ueben button b, #ueben button small, .u-auswahl button b, .u-auswahl button small { display: block; }

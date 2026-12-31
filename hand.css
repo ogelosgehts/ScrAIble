@@ -1,20 +1,33 @@
 /* Partien nur mit Handys: Brett und Bänkchen zusammen auf einem Bildschirm. Kommt erst dazu, wenn jemand so spielt. */
 
 /* Kopf und Meldung haben eine feste Höhe, damit das Brett nicht springt. Den Rest bekommt das Brett. */
-.hand #bank-spiel { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 2fr) minmax(0, 1fr); padding-bottom: max(10px, var(--unten)); }
+.hand #bank-spiel { container-type: size; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 2fr) minmax(0, 1fr); padding-bottom: max(10px, var(--unten)); }
 .hand #spiel-lage { grid-area: 1 / 1 / 2 / -1; } .hand #spiel-brett { grid-area: 2 / 1 / 3 / -1; } .hand #steine, #spiel-papier { grid-area: 3 / 1 / 4 / -1; }
 .hand #spiel-neben { grid-area: 4 / 1; } .hand #spiel-haupt { grid-area: 4 / 2; }
 .hand #spiel-lage { min-height: 86px; justify-content: flex-start; gap: 4px; padding: 0 10px 6px; }
 .hand #spiel-lage h1 { font-size: 23px; }
-.hand #spiel-lage p { max-width: 44ch; font-size: 16px; line-height: 1.25; }
+.hand #spiel-lage p { max-width: 44ch; font-size: 18px; line-height: 1.2; }
+@media (max-width: 350px) { .hand #spiel-lage p { font-size: 16px; } .hand .k-zuletzt { gap: 6px; } .hand .k-zuletzt button { padding: 6px 8px; } }
 .hand #spiel-lage .hinweis { margin: 0; font-size: 15px; }
-.hand #spiel-lage .vorschau { margin-top: 4px; font-size: 19px; font-weight: 700; }
+.hand #spiel-lage .vorschau { margin-top: 4px; font-size: 20px; font-weight: 700; }
 .hand #spiel-lage .grund { margin-top: 4px; font-size: 17px; }
 .hand .ohne-brett { grid-template-rows: minmax(0, 1fr) 0 auto auto !important; }
 .hand .ohne-brett #spiel-lage { gap: 12px; }
 .hand .ohne-brett #spiel-lage > .stapel { margin-top: 4px; }
 
-/* In der Leiste oben: wer mitspielt, die Punkte und wie voll der Beutel noch ist. */
+/* Das letzte Wort steht im Satz. Wo Platz ist, liegt es dort als kleine Steine, siehe unten. */
+.k-wort { white-space: nowrap; }
+.k-wort .wort { display: none; }
+
+/* Der Beutel steht auf dem Handy rechts neben der Meldung, dort nimmt er dem Brett nichts weg. */
+.hand #beutel { --breite: 58px; grid-area: 1 / 1 / 2 / -1; place-self: start end; margin-right: 10px; padding: 8px 6px 14px; }
+.hand #beutel b { left: auto; right: 0; top: auto; bottom: 2px; padding: 2px 8px 0 15px; font-size: 21px; transform-origin: 100% 50%; background-image: radial-gradient(circle at 8px 50%, #4b3a25 2px, transparent 2.5px), url(bilder/papier.webp); }
+.hand #beutel b::before { display: none; }
+.hand #beutel .stein { --mass: 15px; }
+.hand #beutel.weg { display: none; }
+.hand #spiel-lage:has(+ #beutel:not(.weg)) { padding-right: 80px; }
+
+/* In der Leiste oben: wer mitspielt und die Punkte. */
 #bank-mitte { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .k-leute { min-width: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 0 16px; font-size: 17px; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
 .k-leute > span { display: grid; min-width: 0; font-weight: 600; } .k-leute b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
@@ -24,15 +37,20 @@
 /* Ab drei Personen stehen Name und Punkte nebeneinander, je zwei in einer Zeile. Gekürzt wird der Name, nie die Punkte. */
 :is(.zu3, .zu4) { grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 12px; font-size: 14px; }
 :is(.zu3, .zu4) > span { display: flex; justify-content: center; white-space: pre; }
-.im-beutel { flex: none; display: grid; place-items: end center; width: 32px; height: 36px; padding-bottom: 5px; color: #29251F; font-size: 14px; font-weight: 700; line-height: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M10 9C3 15 1 23 2.500 30C4 35 28 35 29.500 30C31 23 29 15 22 9L24.500 3C20 1 12 1 7.500 3Z' fill='%23C9B083' stroke='%2359452C' stroke-width='1.300'/%3E%3Cpath d='M9 9.500H23' stroke='%23F3E8CC' stroke-width='2.400' stroke-linecap='round'/%3E%3C/svg%3E") 50% 50% / contain no-repeat; }
 @media (min-width: 700px) { .k-leute { grid-template-columns: none; grid-auto-flow: column; gap: 0 26px; font-size: 20px; } .k-leute b { font-size: 17px; } }
 .k-zuletzt { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
 
 .hand #spiel-brett { container-type: size; position: relative; display: grid; place-items: center; min-height: 0; }
 #ganzes-brett { position: absolute; right: 8px; bottom: 6px; min-height: 44px; padding: 4px 14px; border-radius: 22px; font-size: 15px; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
+#bank #ganzes-brett:active:not(:disabled) { background: #4A4238; }
 
-.hand #tisch { display: none; }
+/* Der Tisch zum Ausprobieren liegt überall dort, wo er dem Brett nichts wegnimmt: auf jedem iPad, auf dem Handy in der App.
+   Reicht der Platz nicht, etwa in Safari mit seinen Leisten, bleibt er weg. Liegt nach dem Drehen noch etwas darauf, bleibt er stehen. */
+.hand #tisch { padding: 4px 6px 6px; }
+.hand #tisch:not(.benutzt) { display: none; }
+@container (orientation: portrait) and (max-aspect-ratio: 100/174) { .hand #tisch:not(.benutzt) { display: flex; } }
+@container (orientation: landscape) and (min-height: 272px) and (max-height: 480px) { .hand #tisch:not(.benutzt) { display: flex; } }
 .hand #steine { justify-self: center; margin-top: 8px; }
 .hand #steine.in-bewegung { position: relative; z-index: 5; } /* über dem Brett, dorthin lassen sich Steine ziehen */
 .hand .mulde { height: calc(var(--mass) * 1.1); }
@@ -77,6 +95,51 @@
   .hand #spiel-lage p { font-size: 15px; }
   .hand #spiel-lage .hinweis { font-size: 14px; }
 }
+/* iPad hochkant: Das Brett ist so groß, wie es geht, darunter der Tisch und das Bänkchen, daneben der Beutel. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 760px) {
+  .hand #bank-spiel { max-width: 1000px; }
+  .hand #tisch:not(.benutzt) { display: flex; }
+  .hand #steine { --mass: min((100cqw - 220px) / 7, 66px); margin-right: 172px; }
+  .hand #beutel { --breite: 132px; grid-area: 3 / 1 / 4 / -1; place-self: end; margin: 0 8px 4px 0; padding: 26px 8px 20px; }
+  .hand #beutel b { right: 4px; bottom: 6px; padding: 3px 12px 2px 20px; font-size: 27px; background-image: radial-gradient(circle at 10px 50%, #4b3a25 2.6px, transparent 3px), url(bilder/papier.webp); }
+  .hand #beutel .stein { --mass: 21px; }
+  .hand #bank-spiel:not(.ohne-brett) #spiel-lage { height: 122px; }
+  .hand #spiel-papier { align-self: end; margin-top: calc(2.2 * min((100cqw - 220px) / 7, 66px) + 38px - 138px); } /* so hoch wie Tisch und Bänkchen, damit das Brett am Ende nicht springt */
+}
+/* iPad und Computer quer: links das Brett über die ganze Höhe, rechts alles andere */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 481px) {
+  .hand #bank-spiel {
+    --brett: min(100dvh - 62px - env(safe-area-inset-top) - max(10px, var(--unten)), 100vw - 430px);
+    max-width: calc(var(--brett) + 640px); padding-left: 8px; grid-template: minmax(0, 1fr) repeat(4, auto) / var(--brett) minmax(0, 1fr); padding-top: 6px;
+  }
+  .hand #spiel-brett { grid-area: 1 / 1 / 6 / 2; }
+  .hand #spiel-lage { grid-area: 1 / 2; }
+  .hand #beutel { --breite: 160px; grid-area: 2 / 2; place-self: end center; margin: 0; padding: 26px 30px 12px 8px; }
+  .hand #beutel b { right: 0; bottom: 4px; padding: 3px 12px 2px 20px; font-size: 27px; background-image: radial-gradient(circle at 10px 50%, #4b3a25 2.6px, transparent 3px), url(bilder/papier.webp); }
+  .hand #beutel .stein { --mass: 21px; }
+  @media (max-height: 690px) { .hand #beutel { --breite: 96px; padding: 8px 26px 6px 8px; } .hand #beutel b { bottom: -2px; } }
+  .hand #tisch:not(.benutzt) { display: flex; }
+  .hand #steine { --mass: min((max(420px, 100cqw - 100cqh) - 60px) / 7, 66px); }
+  .hand #steine, #spiel-papier { grid-area: 3 / 2; }
+  .hand #spiel-neben { grid-area: 4 / 2 !important; padding: 0 8px; }
+  .hand #spiel-haupt { grid-area: 5 / 2 !important; min-height: 56px; }
+  .hand #bank-spiel.ohne-brett { max-width: 620px; padding-left: 0; grid-template: minmax(0, 1fr) 0 repeat(3, auto) / 0 minmax(0, 1fr) !important; }
+}
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 760px), (orientation: landscape) and (min-width: 900px) and (min-height: 481px) {
+  .hand #spiel-lage:has(+ #beutel:not(.weg)) { padding-right: 10px; }
+  .hand #spiel-lage h1 { font-size: 30px; }
+  .hand #spiel-lage p { max-width: none; font-size: 23px; font-weight: 600; }
+  .hand #spiel-lage .hinweis { font-size: 18px; font-weight: 400; }
+  .hand #spiel-lage .vorschau { font-size: 27px; }
+  .hand #spiel-lage .grund { font-size: 20px; }
+  .k-zuletzt { flex-wrap: wrap; gap: 6px 16px; }
+  .k-zuletzt button { font-size: 17px; padding-inline: 18px; }
+  .k-wort > span { display: none; }
+  .k-wort .wort { display: inline-flex; --mass: min(38px, (100cqw - 60px) / var(--anzahl)); margin: 0 3px; padding: 4px; vertical-align: middle; }
+  .k-leute { font-size: 23px; line-height: 1.1; } .k-leute b { font-size: 19px; }
+  .hand #spiel-neben button { font-size: 17px; }
+  .hand #spiel-haupt button { font-size: 20px; }
+}
 /* Handy quer: links das Brett, rechts alles andere */
 @media (orientation: landscape) and (max-height: 480px) {
   .hand #bank-spiel { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(0, .7fr) minmax(0, .45fr); padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
@@ -88,8 +151,9 @@
   .hand #spiel-haupt, .hand #spiel-neben:empty + #spiel-haupt { grid-area: 3 / 3; }
   .hand #spiel-neben:empty + #spiel-haupt { grid-column: 2 / 4; }
   .hand .ohne-brett { grid-template: minmax(0, 1fr) 0 auto / 0 minmax(0, 1fr) minmax(0, .5fr) !important; }
+  .hand .ohne-brett #spiel-lage p { font-size: 16px; }
   /* Der Code nimmt die ganze Höhe, der Text steht daneben. */
   .hand #spiel-lage:has(> .k-code) { display: grid; grid-template: auto 1fr auto auto 1fr / auto minmax(0, 1fr); gap: 4px 20px; }
-  .hand #spiel-lage > .k-code { grid-area: 1 / 1 / 6 / 2; width: min(100dvh - 82px, 46vw); }
+  .hand #spiel-lage > .k-code { grid-area: 1 / 1 / 6 / 2; width: min(100cqh - 74px, 46vw); }
   .hand #spiel-lage:has(> .k-code) > h1 { grid-area: 3 / 2; } .hand #spiel-lage:has(> .k-code) > p { grid-area: 4 / 2; justify-self: center; }
 }

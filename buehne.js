@@ -12,7 +12,7 @@ import * as lage from "./lage.js";
 import * as ton from "./ton.js";
 
 const SANFT = "cubic-bezier(.4, 0, .2, 1)";
-const AUFSETZEN_MS = 125;
+const AUFSETZEN_MS = 125, LANDETAKT_MS = 170, SCHILD_MS = 1900;
 let lauf = null;
 
 const buehne = () => $("#buehne");
@@ -113,11 +113,14 @@ async function zaehlen(l, w, nr) {
 }
 
 // aufschreiben läuft genau einmal, sobald gezählt ist, spätestens bei einem Abbruch.
-export function wertungZeigen({ woerter, extra, aufschreiben }) {
+// kommt: Felder der Steine, die jemand anderes gelegt hat. Sie landen erst noch, einer nach dem anderen in Leserichtung.
+// schild: So steht das Ergebnis kurz neben dem Wort, für Partien ohne iPad. Dort liegt kein Zettel neben dem Brett.
+export function wertungZeigen({ woerter, extra, aufschreiben, kommt = [], schild = null }) {
   let steht = false;
   const notieren = () => { if (!steht) { steht = true; aufschreiben(); } };
   return auffuehren(async l => {
-    if (ruhig()) return;
+    if (ruhig()) return kommt.length ? ton.klack() : undefined;
+    if (kommt.length) await ankommen(l, kommt);
     // Einmal mit der Hand am Wort entlang, dann liegt es ordentlich.
     lage.geraderuecken(woerter[0].felder.map(f => f.feld), { still: true });
     await l.warten(260);
@@ -127,7 +130,7 @@ export function wertungZeigen({ woerter, extra, aufschreiben }) {
     if (extra) { // alle sieben: Da haut schon mal jemand auf den Tisch
       await l.warten(120);
       ton.klopfen(1.4);
-      for (const stein of document.querySelectorAll("#brett .stein")) {
+      for (const stein of document.querySelectorAll("#brett .stein, .k-brett .stein")) {
         stein.animate([{ transform: "none" }, { transform: `translateY(-${5 + Math.random() * 7}%) rotate(${(Math.random() - 0.5) * 5}deg)`, easing: "ease-in" }, { transform: "none" }], { duration: 190, easing: "ease-out" });
       }
       lage.stossen(0.7);
@@ -135,7 +138,33 @@ export function wertungZeigen({ woerter, extra, aufschreiben }) {
       await l.warten(230);
     }
     await l.warten(60);
+    if (!schild) return;
+    notieren();
+    l.flaeche.append(schildBauen(woerter[0].felder.at(-1).feld, schild));
+    await l.warten(SCHILD_MS);
   }, notieren);
+}
+
+// Alle Steine liegen schon da und sind nur noch nicht zu sehen. Bricht es ab, ist deshalb sofort alles, wie es sein soll.
+async function ankommen(l, felder) {
+  const wartet = new Map(felder.map(feld => [feld, steinAuf(feld)?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 60000 })]));
+  const leer = (feld, ja) => { const { classList } = zelleVon(feld); classList.toggle("gelupft", ja); classList.toggle("belegt", !ja && Boolean(steinAuf(feld))); };
+  const freigeben = feld => { wartet.get(feld)?.cancel(); wartet.delete(feld); leer(feld, false); };
+  for (const feld of felder) leer(feld, true);
+  try {
+    await l.warten(320);
+    for (const feld of felder) {
+      freigeben(feld);
+      landen(feld);
+      await l.warten(LANDETAKT_MS);
+    }
+  } finally { for (const feld of [...wartet.keys()]) freigeben(feld); }
+}
+
+// Ein Pappschildchen am letzten Stein. Am Rand rückt es nach innen.
+function schildBauen(feld, text) {
+  const { x, y } = feldPos(feld), links = x > 11, unten = y < 1;
+  return el("b", { klasse: "punktschild", "aria-hidden": "true", style: `left:${(links ? x + 0.2 : x + 0.88) / 15 * 100}%;top:${(unten ? y + 0.9 : y + 0.1) / 15 * 100}%;translate:${links ? "-100%" : "0"} ${unten ? "0" : "-70%"}` }, text);
 }
 
 // ---------- Steine kommen und gehen ----------
@@ -160,12 +189,15 @@ export function abnehmen(felder) {
   for (const feld of felder) {
     const stein = steinAuf(feld);
     if (!stein) continue;
-    const { x, y } = feldPos(feld);
-    const bild = el("div", { klasse: "abbild", style: `left:${(x + 0.5) / 15 * 100}%;top:${(y + 0.5) / 15 * 100}%` }, stein.cloneNode(true));
-    buehne().append(bild);
-    bild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(-16%) scale(1.5) rotate(${(Math.random() - 0.5) * 14}deg)`, opacity: 0 }], { duration: 200, easing: "ease-in", fill: "both" })
-      .finished.then(() => bild.remove(), () => bild.remove());
+    abhebenLassen(feld, stein.cloneNode(true));
   }
+}
+
+function abhebenLassen(feld, stein) {
+  const { x, y } = feldPos(feld), bild = el("div", { klasse: "abbild", style: `left:${(x + 0.5) / 15 * 100}%;top:${(y + 0.5) / 15 * 100}%` }, stein);
+  buehne().append(bild);
+  bild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(-16%) scale(1.5) rotate(${(Math.random() - 0.5) * 14}deg)`, opacity: 0 }], { duration: 200, easing: "ease-in", fill: "both" })
+    .finished.then(() => bild.remove(), () => bild.remove());
 }
 
 // Ebenfalls vor dem Neuzeichnen: Die Steine werden vom Brett genommen und fallen in den Beutel.
@@ -176,18 +208,38 @@ export function einpacken(felder, { takt = 90 } = {}) {
   return Promise.all(felder.map((feld, i) => {
     const stein = steinAuf(feld);
     if (!stein) return null;
-    const r = stein.getBoundingClientRect(), x = hin.x - r.left - r.width / 2, y = hin.y - r.top - r.height / 2;
-    const bild = el("div", { klasse: "fliegt", style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--mass:${r.width / 0.95}px` }, stein.cloneNode(true));
-    bild.firstChild.style.translate = "none";
-    document.body.append(bild);
-    const dreh = (Math.random() - 0.5) * 220, warte = i * takt;
-    return bild.animate([
-      { transform: "none", easing: "cubic-bezier(.3, 0, .5, 1)" },
-      { transform: `translate(${x * 0.55}px, ${Math.min(y * 0.55, 0) - 46 + Math.max(y, 0) * 0.3}px) rotate(${dreh * 0.5}deg) scale(1.12)`, offset: 0.55, easing: "cubic-bezier(.6, 0, .9, .6)" },
-      { transform: `translate(${x}px, ${y}px) rotate(${dreh}deg) scale(.3)`, opacity: 1, offset: 0.97 },
-      { transform: `translate(${x}px, ${y}px) rotate(${dreh}deg) scale(.3)`, opacity: 0 }
-    ], { duration: 420, delay: warte, fill: "both" }).finished
-      .then(beutel.aufnehmen, () => {}).then(() => bild.remove());
+    return fliegen(stein.cloneNode(true), stein.getBoundingClientRect(), hin, i * takt);
+  }));
+}
+
+function fliegen(stein, r, hin, warte) {
+  const x = hin.x - r.left - r.width / 2, y = hin.y - r.top - r.height / 2;
+  const bild = el("div", { klasse: "fliegt", style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--mass:${r.width / 0.95}px` }, stein);
+  stein.style.translate = "none";
+  document.body.append(bild);
+  const dreh = (Math.random() - 0.5) * 220;
+  return bild.animate([
+    { transform: "none", easing: "cubic-bezier(.3, 0, .5, 1)" },
+    { transform: `translate(${x * 0.55}px, ${Math.min(y * 0.55, 0) - 46 + Math.max(y, 0) * 0.3}px) rotate(${dreh * 0.5}deg) scale(1.12)`, offset: 0.55, easing: "cubic-bezier(.6, 0, .9, .6)" },
+    { transform: `translate(${x}px, ${y}px) rotate(${dreh}deg) scale(.3)`, opacity: 1, offset: 0.97 },
+    { transform: `translate(${x}px, ${y}px) rotate(${dreh}deg) scale(.3)`, opacity: 0 }
+  ], { duration: 420, delay: warte, fill: "both" }).finished
+    .then(beutel.aufnehmen, () => {}).then(() => bild.remove());
+}
+
+// Nach dem Neuzeichnen, für Partien ohne iPad: Dort entscheidet ihr über ein Wort, ohne das Brett zu sehen. Die Steine liegen
+// deshalb noch kurz da, wo sie waren, und gehen dann. steine: [{ feld, buchstabe, punkte, nr }]
+// inBeutel: sonst heben sie nur ab. Liefert eine Zusage wie einpacken().
+export function wegnehmen(steine, { inBeutel }) {
+  if (ruhig() || document.hidden) return Promise.resolve();
+  const hin = inBeutel && beutel.oeffnung();
+  return Promise.all(steine.map(({ feld, buchstabe, punkte, nr }, i) => {
+    const stein = steinBild(buchstabe, punkte, nr);
+    if (hin) {
+      const r = zelleVon(feld).getBoundingClientRect(), rand = r.width * 0.025;
+      return fliegen(stein, { left: r.left + rand, top: r.top + rand, width: r.width - 2 * rand, height: r.height - 2 * rand }, hin, 550 + i * 130);
+    }
+    abhebenLassen(feld, stein);
   }));
 }
 

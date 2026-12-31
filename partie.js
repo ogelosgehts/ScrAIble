@@ -79,6 +79,9 @@ export function naechste(s, person) {
 // So oft hintereinander gepasst ist Schluss: alle zweimal
 export const passenBisEnde = s => 2 * dabei(s).length;
 
+// Woran sich das zuletzt gelegte Wort wiedererkennen lässt, auch nach dem Neuladen. null: Zuletzt wurde nichts gelegt.
+export const wortKennung = s => s.letzterZug?.art === "gelegt" ? s.letzterZug.felder.map(f => `${f}${s.brett[f]?.stein}`).join(" ") : null;
+
 // Alle außer der Person, die es gelegt hat, dürfen das offene Wort anzweifeln.
 export const darfZweifeln = (s, wer) => Boolean(s.offen) && s.offen.wer !== wer && Boolean(s.spieler[wer]) && !s.spieler[wer].raus;
 

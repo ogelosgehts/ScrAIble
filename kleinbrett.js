@@ -15,8 +15,9 @@ export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
   const zellen = new Map(), flaeche = el("div", { klasse: "k-flaeche" }), rahmen = el("div", { klasse: "k-brett", role: "group", "aria-label": "Brett" }, flaeche);
   for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
     const feld = feldName(x, y), art = bonusAuf(feld);
-    const zelle = el("button", { type: "button", klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld, title: FELDNAME[art] });
-    zellen.set(feld, { zelle, ort: `Zeile ${y + 1}, Spalte ${x + 1}`, leer: feld === MITTE ? "★" : KUERZEL[BRETT[y][x]] ?? "", steht: null });
+    const leer = feld === MITTE ? "★" : KUERZEL[BRETT[y][x]] ?? "";
+    const zelle = el("button", { type: "button", klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld, "data-kuerzel": leer, title: FELDNAME[art] });
+    zellen.set(feld, { zelle, ort: `Zeile ${y + 1}, Spalte ${x + 1}`, leer, steht: null });
     flaeche.append(zelle);
   }
 

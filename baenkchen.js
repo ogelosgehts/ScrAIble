@@ -15,7 +15,7 @@ import {
   steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser,
   zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter
 } from "./hilfen.js";
-import { schuettbeutel } from "./beutel.js";
+import { schuettbeutel, hochnehmen, abstellen } from "./beutel.js";
 import { zuletztMerken, letztePartie, partieMerken, mitPunkten } from "./wege.js";
 import { ketteBild } from "./brettbild.js";
 import * as ecke from "./ecke.js";
@@ -434,7 +434,7 @@ const verdeckt = new Set();   // liegen schon da, aber mit der Rückseite nach o
 const unterwegs = new Set();  // gezogen, aber noch nicht angekommen
 let ziehenAb = null, ziehenLauf = 0;
 // Wer allein spielt oder das Handy herumreicht, hat mehrere Bänkchen darauf. Die anderen warten hier, bis sie wieder dran sind.
-const leereBaenke = bekannt => Array.from({ length: PERSONEN_BIS }, () => ({ plaetze: [...LEER], bekannt: bekannt && new Set() }));
+const leereBaenke = bekannt => Array.from({ length: PERSONEN_BIS }, () => ({ plaetze: [...LEER], bekannt: bekannt ? new Set() : null }));
 let sitz = null, baenke = leereBaenke(false);
 
 const tischSteine = () => plaetze.slice(BAENKCHEN).filter(nr => nr !== null);
@@ -597,7 +597,7 @@ async function aufdecken() {
 // ---------- Der Beutel über dem Bänkchen ----------
 
 const BEUTEL_BREIT = 170;
-let beutel = null; // { bild, mund } solange er zu sehen ist
+let beutel = null; // { bild, mund, fort } solange er zu sehen ist. fort: wohin er wieder verschwindet
 
 function beutelHolen() {
   const r = $("#reihe").getBoundingClientRect();
@@ -606,17 +606,20 @@ function beutelHolen() {
   const mund = { x: r.left + r.width / 2, y: Math.max(hoch * 0.5, r.top - 130) };
   bild.style.cssText = `left:${mund.x - BEUTEL_BREIT / 2}px;top:${mund.y - hoch * 0.94}px;width:${BEUTEL_BREIT}px`;
   $("#bank").append(bild);
-  bild.animate([{ transform: `translateY(${-mund.y - 40}px) rotate(-16deg)` }, { transform: "translateY(4px) rotate(5deg)", offset: 0.7 }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2, .7, .3, 1)" });
+  // Steht der Beutel auf diesem Bildschirm, ist es derselbe: Er hebt dort ab und dreht sich um. Sonst kommt er von oben.
+  const steht = hochnehmen();
+  const dort = steht && `translate(${steht.left + steht.width / 2 - mund.x}px, ${steht.top + steht.height / 2 - mund.y + hoch * 0.44}px) rotate(-172deg) scale(${(steht.width / BEUTEL_BREIT).toFixed(3)})`;
+  if (steht) bild.style.transformOrigin = "50% 50%";
+  bild.animate([{ transform: dort ?? `translateY(${-mund.y - 40}px) rotate(-16deg)` }, { transform: "translateY(4px) rotate(5deg)", offset: 0.7 }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2, .7, .3, 1)" });
   ton.rasseln(0.6, { wann: 0.12 }); // steht für alles, was gleich herausfällt und sich umdreht
-  beutel = { bild, mund };
+  beutel = { bild, mund, fort: dort ?? `translateY(${-mund.y - 60}px) rotate(12deg)` };
 }
 
 function beutelWeg() {
   if (!beutel) return;
-  const { bild, mund } = beutel;
+  const { bild, fort } = beutel, weg = () => { bild.remove(); if (!beutel) abstellen(); };
   beutel = null;
-  bild.animate([{ transform: "none" }, { transform: `translateY(${-mund.y - 60}px) rotate(12deg)` }], { duration: 300, easing: "cubic-bezier(.5, 0, .9, .5)", fill: "forwards" })
-    .finished.then(() => bild.remove(), () => bild.remove());
+  bild.animate([{ transform: "none" }, { transform: fort }], { duration: 300, easing: "cubic-bezier(.5, 0, .9, .5)", fill: "forwards" }).finished.then(weg, weg);
 }
 
 const beutelRucken = () => beutel?.bild.firstChild.animate(
@@ -826,11 +829,19 @@ function reiheAnschliessen() {
   }
   const mitte = m => { const r = m.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
+  // Liegt der Tisch gleich unter dem Brett, wäre sonst der Finger noch auf dem Tisch und der Stein schon auf dem Brett.
+  // Zum Tisch hin schwebt er deshalb immer weniger hoch, so ist auch die unterste Reihe noch zu treffen.
+  const tischkante = () => {
+    const r = $("#tisch").getBoundingClientRect();
+    return antrieb?.brett && r.width && [15, 40, 60].some(weg => antrieb.brett.feldAn(r.left + r.width / 2, r.top - weg)) ? r.top : Infinity;
+  };
+  const hoeherUeber = y => UEBER_DEM_FINGER * Math.max(0, Math.min(1, (ziehen.kante - y) / 60));
+
   steine.addEventListener("pointerdown", e => {
     const platz = e.target.closest(".platz");
     if (!platz || ziehen || e.button > 0) return;
     const von = mulden.indexOf(platz.parentElement);
-    ziehen = { platz, von, nach: von, ziel: null, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: mulden.map(mitte), laeuft: false, letztesX: e.clientX, ruhe: null };
+    ziehen = { platz, von, nach: von, ziel: null, zeiger: e.pointerId, x: e.clientX, y: e.clientY, orte: mulden.map(mitte), kante: tischkante(), laeuft: false, letztesX: e.clientX, ruhe: null };
     try { steine.setPointerCapture(e.pointerId); } catch { /* Zeiger schon wieder weg */ }
   });
   steine.addEventListener("pointermove", e => {
@@ -845,7 +856,7 @@ function reiheAnschliessen() {
       platz.classList.add("gezogen");
     }
     if (antrieb?.brett && stand.phase === "legen" && stand.duBistDran && !auswahl && !verdeckt.has(Number(platz.dataset.stein))) {
-      const hoeher = e.pointerType === "mouse" ? 0 : UEBER_DEM_FINGER, feld = antrieb.brett.feldAn(e.clientX, e.clientY - hoeher);
+      const hoeher = e.pointerType === "mouse" ? 0 : hoeherUeber(e.clientY), feld = antrieb.brett.feldAn(e.clientX, e.clientY - hoeher);
       ziehen.ziel = antrieb.brett.zielZeigen(feld);
       if (feld) {
         platz.style.transform = antrieb.brett.ueberFeld(ziehen.ziel, { x: e.clientX, y: e.clientY - hoeher }, orte[von], platz.offsetWidth);
