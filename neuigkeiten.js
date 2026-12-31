@@ -9,7 +9,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 const NEUIGKEITEN = [
   ["2027-01-01",
     ["neu", "Otter mit Kleiderschrank", "Beim Erzählen hat er tagsüber Kaffee dabei, ab 18 Uhr trägt er Schlafanzug. Danke an Toto für die Idee!"],
-    ["besser", "Für jede Person ein Otter", "Beim Warten auf die anderen war immer nur einer zu sehen. Jetzt bringt jede Person ihren eigenen mit."]],
+    ["besser", "Für jede Person ein Otter", "Beim Warten auf die anderen war immer nur einer zu sehen. Jetzt bringt jede Person ihren eigenen mit."],
+    ["repariert", "Startseite passt wieder aufs Handy", "Nach einer Partie zu viert war sie zu breit und rechts abgeschnitten."]],
   ["2026-12-31",
     ["neu", "Der Otter verkleidet sich", "In der Nachlese fällt ihm zu viel mehr Wörtern etwas ein, auch zu euren eigenen. Legt mal GIN, HAI oder PUPS."],
     ["repariert", "Punkte in der Nachlese", "Neben den Stiften steht wieder, wie viele Punkte jedes Wort gebracht hätte."],
