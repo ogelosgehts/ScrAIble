@@ -623,19 +623,26 @@ export function ausfuehren(stand, aktion, zufall = zufallszahl) {
 // Der Zettel einer Person, wie man ihn von Hand führt: Summe, darunter der nächste Posten, darunter die neue Summe.
 // Liefert [{ art: "summe" | "posten", wert, weg, haken, alle }]. weg: durchgestrichen, weil das Wort nicht galt.
 // haken: zu Unrecht angezweifelt. alle: Zug mit allen sieben Steinen.
-export function rechnungVon(stand, person, mitAbrechnung = true) {
+// mitText: An jeder Zeile steht noch, woher sie kommt, etwa das Wort. Dann gibt es auch { art: "ohne", was } für Züge ohne Punkte.
+// Was auf den Bänkchen lag oder getauscht wurde, kommt hier nie vor, denn alle dürfen den Zettel sehen.
+export function rechnungVon(stand, person, mitAbrechnung = true, mitText = false) {
   const zeilen = [], abrechnung = stand.abrechnung?.[person] ?? 0;
-  let summe = 0, letzter = 0, zuletztGelegt = null;
-  const dazu = (wert, mehr = {}) => {
+  let summe = 0, letzter = 0, zuletztGelegt = null, leer = true;
+  const dazu = (wert, was, mehr = {}) => {
     letzter = zeilen.length;
     summe += wert;
-    if (letzter) zeilen.push({ art: "posten", wert, ...mehr }, { art: "summe", wert: summe });
-    else zeilen.push({ art: "summe", wert, ...mehr });
+    if (mitText && was) mehr = { ...mehr, was };
+    if (leer) zeilen.push({ art: "summe", wert, ...mehr });
+    else zeilen.push({ art: "posten", wert, ...mehr }, { art: "summe", wert: summe });
+    leer = false;
   };
+  const woerter = z => (Array.isArray(z.woerter) ? z.woerter : []).map(w => String(w?.wort ?? "")).filter(Boolean).join(", ");
   for (const z of stand.verlauf) {
     const eigen = z.wer === person;
     if (z.art === "gelegt") zuletztGelegt = z.wer;
-    if (z.art === "gelegt" && eigen) dazu(z.punkte, z.extra ? { alle: true } : {});
+    if (z.art === "gelegt" && eigen) dazu(z.punkte, woerter(z), z.extra ? { alle: true } : {});
+    if (mitText && eigen && z.art === "gepasst") zeilen.push({ art: "ohne", was: "gepasst" });
+    if (mitText && eigen && z.art === "getauscht") zeilen.push({ art: "ohne", was: `${Number(z.anzahl)} getauscht` });
     if (z.art === "abgelehnt" && eigen) {
       const weg = zeilen.slice(letzter);
       for (const zeile of weg) zeile.weg = true;
@@ -644,10 +651,10 @@ export function rechnungVon(stand, person, mitAbrechnung = true) {
     }
     if (z.art === "zuUnrechtAngezweifelt") {
       if (zuletztGelegt === person && zeilen[letzter]) zeilen[letzter].haken = true;
-      if (eigen && z.strafe) dazu(-z.strafe);
+      if (eigen && z.strafe) dazu(-z.strafe, "falsch gezweifelt");
     }
   }
-  if (mitAbrechnung && abrechnung) dazu(abrechnung);
+  if (mitAbrechnung && abrechnung) dazu(abrechnung, "übrige Steine");
   // Der Verlauf ist nur Beiwerk. Passt er nicht zum Punktestand, zählt der Punktestand.
   const soll = stand.spieler[person].punkte - (mitAbrechnung ? 0 : abrechnung);
   return summe === soll ? zeilen : [{ art: "summe", wert: soll }];

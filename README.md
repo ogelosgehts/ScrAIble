@@ -37,13 +37,14 @@ Das ist auf jedem Weg gleich:
 - **Rückgängig:** Falsch gelegt? Der Knopf steht gleich nach dem Legen unten neben „Mischen“. Die Punkte sind wieder weg, die gelegten Steine zurück auf dem Bänkchen, die nachgezogenen zurück im Beutel (beim nächsten Legen kommen dieselben wieder), und du bist noch einmal dran. Zustimmen muss niemand, die anderen lesen nur, was du zurückgenommen hast. Es geht, bis jemand anderes etwas tut: einen Stein legt, tauscht, passt oder das Wort anzweifelt. Übers Internet zählt erst der fertige Zug, beim Herumreichen das Aufdecken. Auch das letzte Wort der Partie lässt sich so zurücknehmen, Tauschen und Passen nicht.
 - **Ausnahmen:** Mit QR-Codes könnte das andere Handy den Zug schon haben. Zwei Handys mit Codes fragen deshalb vor dem Legen nach. Am iPad ohne Internet macht das Handy „gelegt“ rückgängig, das Wort auf dem Brett bleibt.
 - **Passen** steht neben „Tauschen“ und fragt noch einmal nach. Sind weniger als sieben Steine im Beutel, ist „Tauschen“ blass.
+- **Vorausplanen:** Während jemand anderes dran ist, kannst du deine Steine schon aufs Brett legen und siehst, was dein Wort bringt oder was noch nicht passt. Das sieht nur dein Gerät. Kommst du dran, liegt alles noch da, und du tippst auf „Legen“. Liegt auf einem Feld inzwischen ein Wort, kommt der Stein zurück aufs Bänkchen. Auch nach dem Neuladen ist der Entwurf noch da. Das geht übers Internet und bei zwei Handys mit Codes, dort nach „Brett zeigen“. Beim Herumreichen hat, wer wartet, kein Gerät, und neben dem iPad ist dafür der Platz über dem Bänkchen da.
 - **Gilt nicht:** Wessen Wort nicht galt, liest das im nächsten eigenen Zug noch einmal, auch wenn inzwischen jemand gepasst oder gelegt hat.
 
 ## Zu dritt und zu viert
 
 Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu zweit, mit diesen Folgen:
 
-- **Anzweifeln** dürfen alle, die das Wort nicht gelegt haben, bis die nächste Person ihren ersten Stein legt. Gilt es doch, zahlt nur, wer gezweifelt hat.
+- **Anzweifeln** dürfen alle, die das Wort nicht gelegt haben, bis die nächste Person ihren ersten Stein legt. Hat jede ein eigenes Gerät mit Brett, zählt erst das fertige Wort. Gilt es doch, zahlt nur, wer gezweifelt hat.
 - **Abstimmen** übers Internet: Es gilt, was mehr als die Hälfte sagt, zu dritt also zwei, zu viert drei.
 - **Schluss** ist, wenn alle zweimal hintereinander gepasst haben oder jemand mit dem letzten Stein fertig wird. Diese Person bekommt dann die Restpunkte von allen anderen.
 - **Jemand muss weg?** Oben links auf „Start“ und dann auf „Aufgeben“ tippen. Die Steine kommen in den Beutel, die Punkte bleiben auf dem Zettel, und die anderen spielen weiter. Bis zum nächsten Zug lesen sie, wer aufgegeben hat. Gewinnen kann nur, wer bis zum Ende dabei ist. Bei der Revanche fehlt diese Person dann. Am iPad kann sie nach der Partie über „Zur Lobby“ wieder einsteigen.
@@ -71,9 +72,11 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 
 **Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt. Das gilt auch, wenn Brett und Bänkchen auf demselben Gerät sind: auf jedem iPad und auf Handys, wenn die App auf dem Home-Bildschirm liegt. Im Browser und auf kleinen Handys reicht der Platz dafür nicht, dort ist das Brett wichtiger.
 
+**Du bist dran:** Das Handy neben dem iPad klopft kurz, wie übers Internet, und vibriert, wenn es das kann. Töne lassen sich dort im Menü für jedes Handy einzeln ausschalten. Sind sie am iPad aus, bleiben alle still.
+
 **Anzweifeln:** Ein gelegtes Wort zählt sofort. [Zurücknehmen](#verlegt-gepasst-nicht-gegolten) kann es nur, wer es gelegt hat. Wer es nicht glaubt, tippt auf dem eigenen Handy „Anzweifeln“, bevor der nächste Stein liegt. Danach ist das Wort angenommen. Entschieden wird gemeinsam auf dem iPad. Gilt das Wort nicht, sind die Punkte weg und die gelegten Steine gehen zurück in den Beutel. Die nachgezogenen bleiben, es ist also wie ein Tausch. Gilt es doch, kostet das Anzweifeln 5 Punkte (im Menü abschaltbar).
 
-**Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine verrutschen beim Kippen“ aus und wieder ein.
+**Zum Anfassen:** Die Steine liegen nie ganz gerade. Antippen rückt einen Stein zurecht, Darüberstreichen eine ganze Reihe. Der Beutel lässt sich schütteln. Kippt jemand das iPad oder stößt an den Tisch, verrutschen die Steine ein wenig, aber nie auf ein anderes Feld. iPad und iPhone fragen dafür einmal je App-Start um Erlaubnis, das iPad beim Start der Partie, das Handy bei „Mitspielen“. Wer ablehnt, wird nicht wieder gefragt. Wer es sich anders überlegt oder es ruhiger mag, schaltet im Menü „Steine verrutschen beim Kippen“ aus und wieder ein, auf dem Handy mit „Verrutschen beim Kippen ausschalten“.
 
 **Der Otter:** Er ist aus Filz und taucht nur auf, wenn gerade niemand nachdenkt. Unten in der Lobby schläft er im Wasser, bis das erste Handy da ist. Dann winkt er, und sobald ihr zu zweit seid, halten sie sich an der Pfote. Die Handys zeigen dasselbe. Er bringt die Einladung als Flaschenpost, prüft angezweifelte Wörter mit der Lupe, sitzt im leeren Beutel, grübelt am Rätsel des Tages, bis ihm der Kopf offen steht, jubelt oder klatscht am Ende auf dem Handy und wird auf dem iPad unter die höchste Punktzahl gekritzelt.
 
@@ -98,6 +101,10 @@ Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das
 
 Auf dem iPad füllt das Brett den Bildschirm, hochkant und quer. Legt jemand anderes ein Wort, landen die Steine einer nach dem anderen und werden gezählt. Ein Tipp irgendwohin überspringt das. Hell unterlegt ist immer das letzte Wort. Der Beutel zeigt, wie viele Steine noch drin sind, und lässt sich auch hier schütteln. Das ist übers Internet und mit zwei Handys genauso.
 
+**Punktezettel:** Oben steht auf einem Streifen Papier, wer wie viele Punkte hat. Antippen holt den ganzen Zettel hervor, mit allen Zügen, Wörtern und Zwischenständen. Ein Tipp daneben legt ihn wieder weg.
+
+**Nachschlagen:** Zweifelt jemand ein Wort an, liegt es als Steine da, daneben der Weg in den Duden. Auf dem iPad bleibt dabei auch das Brett zu sehen.
+
 ## Übers Internet
 
 Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie, sagt, wie viele mitspielen, und tippt auf „Einladung schicken“. Die anderen tippen in der Nachricht auf den Link und geben ihren Namen ein, eine App brauchen sie nicht. Wer Wortotter schon auf dem Home-Bildschirm hat, kopiert den Link und tippt dort auf „Einladung annehmen“. Sobald alle da sind, geht es los. Wer eingeladen hat, kann auch früher anfangen, dann bleiben die übrigen Plätze leer.
@@ -106,7 +113,7 @@ Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie,
 - **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
 - Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
 - Unter dem Namen steht, ob der eigene Zug angekommen ist. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
-- Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Ob falsches Zweifeln 5 Punkte kostet, legt fest, wer einlädt. Vor dem Anzweifeln steht es noch einmal da. Wer dran ist und schon Steine liegen hat, findet sie danach wieder vor.
+- Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Ob falsches Zweifeln 5 Punkte kostet, legt fest, wer einlädt. Vor dem Anzweifeln steht es noch einmal da. Wer schon Steine liegen hat, findet sie danach wieder vor.
 - Es gibt keine Mitteilungen. Ob du dran bist, siehst du beim Öffnen.
 - Partien ohne Zug verschwinden nach 30 Tagen vom Server.
 
@@ -135,7 +142,7 @@ Gerechnet wird auf dem Gerät, auch ohne Internet. Partien, die vor dieser Fassu
 
 „Üben“ braucht nur ein Gerät und keine Verbindung. Es steht auf der Startseite, auf dem iPad auch nach dem Ende der Partie im Menü, auf dem Handy auch beim Warten und nach dem Ende der Partie.
 
-**Rätsel:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was ist der beste Zug?“. Steine aufs Brett ziehen, oder Feld antippen (erneut: Pfeil dreht), dann die Steine. Erst den Stein und dann das Feld geht auch. Am Computer lässt sich das Wort nach einem Klick aufs Feld einfach schreiben. „Hilfe“ erklärt Regeln und bunte Felder. Im Code heißen die Rätsel „Züge“. Oft ist der teuerste Zug nicht der beste.
+**Rätsel:** 76 Stellungen mit Brett und Bänkchen, dazu die Frage „Was ist der beste Zug?“. Steine aufs Brett ziehen, oder Feld antippen (erneut: Pfeil dreht), dann die Steine. Erst den Stein und dann das Feld geht auch. Am Computer lässt sich das Wort nach einem Klick aufs Feld einfach schreiben. „Hilfe“ erklärt Regeln und bunte Felder. Auf dem iPad ist das Brett so groß wie in einer Partie. Im Code heißen die Rätsel „Züge“. Oft ist der teuerste Zug nicht der beste.
 
 1. **Prüfen:** Ist es nicht der beste Zug, stehen erst nur Punkte, Platz und manchmal ein Hinweis da, wie nah er liegt. Die Steine bleiben liegen. „Weiter suchen“ geht, so oft man will, „Lösung zeigen“ steht immer daneben. Fast genauso gut gilt auch als gelöst.
    Fehlt ein Wort in unserer Liste, fragt die App wie in der Partie: Gilt es? Der Duden ist einen Tipp entfernt, entscheiden muss man selbst. Danach zählt der Zug wie jeder andere, auch als gelöst, und bringt er mehr als unsere Lösung, steht das da. Beim Teilen steht „mit eigenem Wort“ dabei. Das Gerät merkt sich das Wort. Auf seinem Zettel lässt es sich mit „Gilt doch nicht“ zurücknehmen. Sicher sagt die App nur bei Wörtern mit zwei und drei Buchstaben und bei Namen nein, denn da ist die Liste vollständig nachgesehen.
@@ -173,6 +180,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
 | `eingabe.js`, `offline.js`, `offlinebank.js` | iPad ohne Internet: Tasten und Code auf dem iPad, Rechnung des Handys (reine Funktionen), Handy daneben |
 | `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Namen, Einladung und Ablauf der drei Wege, kleines Brett, Aussehen |
+| `entwurf.js` | Steine probeweise legen, auch wenn jemand anderes dran ist, und sie auf einen neuen Stand übertragen. Reine Funktionen |
 | `packen.js`, `qrbild.js`, `scanner.js` | Beutel und Zug als kurzer Code (reine Funktionen), QR-Codes zeichnen und lesen |
 | `post.js`, `briefkasten.js`, `briefkasten/` | Übers Internet: Was mit einem Brief passiert (reine Funktionen), verschlüsselte Leitung, der Server dazu |
 | `wege.js` | Merkt sich laufende Partien auf dem Gerät und die letzte fertige Partie |
@@ -181,6 +189,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `sw.js`, `fassung.js` | Start ohne Internet und neue Fassungen: Dateien im Gerät, Seite dazu |
 | `buehne.js`, `beutel.js` | Bewegungen auf dem Brett, Stoffbeutel, beides mit und ohne iPad |
 | `zettel.js`, `lage.js` | Punktezettel mit Bleistift, wie schief die Steine liegen |
+| `punkteblatt.js` | Derselbe Punktezettel zum Aufklappen, für Partien nur mit Handys. Mit den Wörtern dazu |
 | `physik.js` | Reibung, Rutschen und Anstoßen der Steine. Reine Rechnung, ruht, solange nichts rutscht |
 | `neigung.js`, `ton.js` | Kippen und Stöße spüren, Geräusche abspielen. Für alle Geräte |
 | `baenkchen.js` | Handy: Bänkchen |

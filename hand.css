@@ -11,9 +11,34 @@
 .hand #spiel-lage .hinweis { margin: 0; font-size: 15px; }
 .hand #spiel-lage .vorschau { margin-top: 4px; font-size: 20px; font-weight: 700; }
 .hand #spiel-lage .grund { margin-top: 4px; font-size: 17px; }
+/* Letzter Zug und eigener Entwurf stehen zusammen da. Damit das Brett dabei bleibt, wo es ist, rückt alles etwas enger. */
+.hand #spiel-lage p > small { font-size: 14px; font-weight: 400; }
+.hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) { gap: 1px; }
+.hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) :is(.vorschau, .grund) { margin: 0; font-size: 18px; }
+.hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) .grund { font-size: 16px; }
+@media (max-width: 350px) { .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) :is(.vorschau, .grund) { font-size: 16px; } .hand #spiel-lage p > small { font-size: 13px; } }
+@media (max-width: 699px), (max-height: 480px) {
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; place-items: center; column-gap: 8px; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) > .k-zuletzt { display: contents; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) h1 { font-size: 20px; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) .k-zuletzt > p { grid-area: 2 / 1; font-size: 16px; }
+  .hand #spiel-lage:has(.k-zuletzt > button):has(.vorschau, .grund) .k-zuletzt > button { grid-area: 1 / 2 / 3 / 3; }
+  .hand #spiel-lage:has(.k-zuletzt > button) > :is(.vorschau, .grund) { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) { padding-bottom: 0; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) h1 { font-size: 19px; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) p { font-size: 16px; line-height: 1.15; }
+}
 .hand .ohne-brett { grid-template-rows: minmax(0, 1fr) 0 auto auto !important; }
 .hand .ohne-brett #spiel-lage { gap: 12px; }
 .hand .ohne-brett #spiel-lage > .stapel { margin-top: 4px; }
+.hand #spiel-lage > .stapel.zu-zweit { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hand .zu-zweit .knopf { padding-inline: 4px; overflow-wrap: anywhere; }
+.hand #spiel-lage > .weitere { align-items: center; }
+
+/* Beim Nachschlagen braucht der Text mehr Platz. Bänkchen und Beutel machen ihn frei, das Brett bleibt. */
+.hand #bank-spiel.beim-pruefen #spiel-lage { height: auto; gap: 10px; justify-content: center; }
+.hand #bank-spiel.beim-pruefen #spiel-lage > .otter { display: none; }
 
 /* Das letzte Wort steht im Satz. Wo Platz ist, liegt es dort als kleine Steine, siehe unten. */
 .k-wort { white-space: nowrap; }
@@ -27,17 +52,65 @@
 .hand #beutel.weg { display: none; }
 .hand #spiel-lage:has(+ #beutel:not(.weg)) { padding-right: 80px; }
 
-/* In der Leiste oben: wer mitspielt und die Punkte. */
+/* In der Leiste oben: ein Streifen vom Punktezettel. Der Pfeil sagt, dass noch mehr daran hängt, siehe punkteblatt.js. */
 #bank-mitte { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
-.k-leute { min-width: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 0 16px; font-size: 17px; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
-.k-leute > span { display: grid; min-width: 0; font-weight: 600; } .k-leute b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.k-leute .dran b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.k-leute > span:not(.dran) b { font-weight: 500; }
+.k-leute, #bank .k-leute:active:not(:disabled) {
+  --karo: linear-gradient(rgb(84 120 150 / .18) 1px, transparent 1px) 0 6px / 13px 13px, linear-gradient(90deg, rgb(84 120 150 / .18) 1px, transparent 1px) 7px 0 / 13px 13px;
+  min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, auto)); align-items: center; gap: 0 18px; min-height: 46px; padding: 2px 30px 1px 14px; border: 0; border-radius: 2px;
+  background: url(bilder/papier.webp), var(--karo), var(--papier); color: var(--graphit); font: 700 22px/1 var(--hand); text-align: center; font-variant-numeric: tabular-nums; rotate: -.4deg; box-shadow: 0 1px 0 #C5BBA1, 0 3px 8px rgb(20 10 2 / .4);
+}
+.k-leute::after { content: ""; position: absolute; right: 12px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid var(--graphit); border-width: 0 2.4px 2.4px 0; border-radius: 1px; rotate: 45deg; }
+#bank .k-leute:active { filter: brightness(.93); }
+.k-leute > span { display: grid; min-width: 0; } .k-leute b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 2px; font-size: 18px; opacity: .72; }
+.k-leute .dran b { opacity: 1; text-decoration: underline double; text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
 .k-leute .raus { opacity: .55; } .k-leute .raus b { text-decoration: line-through; }
-/* Ab drei Personen stehen Name und Punkte nebeneinander, je zwei in einer Zeile. Gekürzt wird der Name, nie die Punkte. */
-:is(.zu3, .zu4) { grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 12px; font-size: 14px; }
-:is(.zu3, .zu4) > span { display: flex; justify-content: center; white-space: pre; }
-@media (min-width: 700px) { .k-leute { grid-template-columns: none; grid-auto-flow: column; gap: 0 26px; font-size: 20px; } .k-leute b { font-size: 17px; } }
+.k-leute .kurz { display: none; }
+/* Zu dritt stehen drei Spalten nebeneinander, zu viert je zwei in einer Zeile. Gekürzt wird der Name, nie die Punkte. */
+.zu3 { grid-template-columns: repeat(3, minmax(0, auto)); }
+.zu4 { gap: 0 14px; font-size: 19px; }
+.zu4 > span { display: flex; align-items: baseline; justify-content: space-between; white-space: pre; }
+@media (max-width: 699px) {
+  .k-leute .lang { display: none; } .k-leute .kurz { display: inline; }
+  .hand .leiste:has(.zu3, .zu4) { gap: 6px; }
+  .k-leute:is(.zu3, .zu4) { column-gap: 10px; padding: 2px 25px 1px 8px; } .k-leute:is(.zu3, .zu4)::after { right: 8px; }
+}
+/* Wird es eng, bleiben von „Start“ und „Menü“ nur die Zeichen, damit die Namen Platz haben. */
+@media (max-width: 359px) { .hand .leiste { gap: 6px; } }
+@media (max-width: 359px) { .hand .leiste > button { width: 44px; padding: 0; font-size: 0; justify-content: center; } .hand .menueknopf::before { content: "☰"; font-size: 19px; } }
+@media (min-width: 360px) and (max-width: 480px) { .hand .leiste:has(.zu3, .zu4) > button { width: 44px; padding: 0; font-size: 0; justify-content: center; } .hand .leiste:has(.zu3, .zu4) .menueknopf::before { content: "☰"; font-size: 19px; } }
+@media (min-width: 700px) { .k-leute, .zu3, .zu4 { grid-template-columns: none; grid-auto-flow: column; gap: 0 26px; font-size: 25px; } .k-leute b { font-size: 21px; } .zu4 > span { display: grid; } }
+
+/* Der ganze Punktezettel, siehe punkteblatt.js. Schrift und Zeilen kommen vom großen auf dem iPad, siehe stil.css. */
+.punkteblatt {
+  width: min(94vw, 460px); max-height: 88dvh; padding: 0; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 2px; rotate: .4deg; color: var(--graphit); font-family: var(--hand);
+  background: url(bilder/papier.webp), linear-gradient(rgb(84 120 150 / .2) 1px, transparent 1px) 0 8px / 17px 17px, linear-gradient(90deg, rgb(84 120 150 / .2) 1px, transparent 1px) 8px 0 / 17px 17px, var(--papier);
+  box-shadow: 0 1px 0 #CFC6AE, 0 2px 0 #E9E1CC, 0 3px 0 #C5BBA1, 0 12px 30px rgb(0 0 0 / .6);
+}
+.punkteblatt:has(.spalte:nth-child(3)) { width: min(96vw, 680px); }
+.punkteblatt[open] { display: flex; flex-direction: column; overflow: hidden; }
+.punkteblatt .menue-kopf { flex: none; padding: 2px 2px 0 16px; } .punkteblatt .menue-kopf .zu { margin: 0; color: var(--graphit); } .punkteblatt .menue-kopf .zu:active { background: none; }
+.punkteblatt .menue-kopf h2 { font-size: 21px; opacity: .72; }
+.punkteblatt .spalten { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 0 4px 14px; outline: none; }
+.punkteblatt > p { padding: 0 12px 16px; text-align: center; font-size: 21px; }
+.punkteblatt .spalte { container-type: inline-size; display: block; min-height: auto; padding: 0 0 4px; } .punkteblatt .spalte + .spalte { border-left: 2px solid rgb(61 59 58 / .35); }
+.punkteblatt .spalte .name { position: sticky; z-index: 1; top: 0; max-width: none; padding: 0 6px; background: url(bilder/papier.webp), var(--papier); font-size: clamp(17px, 15cqw, 28px); text-align: center; opacity: 1; }
+.punkteblatt .spalte:not(.dran) .name { color: #74706B; }
+.punkteblatt .spalte .name::after { max-width: 80px; margin-inline: auto; }
+.punkteblatt .reihen { --zeile: 27px; padding: 4px 16px 0 10px; }
+.punkteblatt .reihe { flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; padding: 4px 0; opacity: 1; }
+.punkteblatt .reihe svg { flex: none; } .punkteblatt .reihe .strich { left: auto; width: min(100%, 92px); }
+.punkteblatt .was { flex: 1 0 auto; width: min-content; max-width: 100%; font-size: 20px; font-weight: 700; line-height: 1.05; overflow-wrap: break-word; } /* passt das längste Wort nicht neben die Zahl, steht es darüber */
+.punkteblatt .reihe.ohne { min-height: 30px; } .punkteblatt .reihe.ohne .was { opacity: .65; }
+.punkteblatt .reihe:has(.quer) .was { text-decoration: line-through; opacity: .65; }
+.punkteblatt .reihe .notiz { order: 1; position: static; width: 1.5em; margin: 0; font-size: 15px; } .punkteblatt .reihe .notiz ~ svg { order: 2; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Schmale Spalten: Das Wort steht über der Zahl. */
+@container (max-width: 150px) {
+  .punkteblatt .reihen { --zeile: 23px; padding: 4px 12px 0 5px; }
+  .punkteblatt .was { width: 100%; font-size: clamp(14px, 19cqw, 17px); }
+  .punkteblatt .lang { display: none; }
+}
+@container (min-width: 150.1px) { .punkteblatt .kurz { display: none; } }
 .k-zuletzt { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
 
@@ -109,7 +182,7 @@
   .hand #beutel { --breite: 132px; grid-area: 3 / 1 / 4 / -1; place-self: end; margin: 0 8px 4px 0; padding: 26px 8px 20px; }
   .hand #beutel b { right: 4px; bottom: 6px; padding: 3px 12px 2px 20px; font-size: 27px; background-image: radial-gradient(circle at 10px 50%, #4b3a25 2.6px, transparent 3px), url(bilder/papier.webp); }
   .hand #beutel .stein { --mass: 21px; }
-  .hand #bank-spiel:not(.ohne-brett) #spiel-lage { height: 122px; }
+  .hand #bank-spiel:not(.ohne-brett, .beim-pruefen) #spiel-lage { height: 122px; }
   .hand #spiel-papier { align-self: end; margin-top: calc(2.2 * min((100cqw - 220px) / 7, 66px) + 38px - 138px); } /* so hoch wie Tisch und Bänkchen, damit das Brett am Ende nicht springt */
 }
 /* iPad und Computer quer: links das Brett über die ganze Höhe, rechts alles andere */
@@ -138,11 +211,14 @@
   .hand #spiel-lage .hinweis { font-size: 18px; font-weight: 400; }
   .hand #spiel-lage .vorschau { font-size: 27px; }
   .hand #spiel-lage .grund { font-size: 20px; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) h1 { font-size: 24px; }
+  .hand #spiel-lage:has(:is(p, .k-zuletzt) + :is(.vorschau, .grund)) :is(.vorschau, .grund) { font-size: 22px; }
+  .hand #spiel-lage p > small { font-size: 17px; }
   .k-zuletzt { flex-wrap: wrap; gap: 6px 16px; }
   .k-zuletzt button { font-size: 17px; padding-inline: 18px; }
   .k-wort > span { display: none; }
   .k-wort .wort { display: inline-flex; --mass: min(38px, (100cqw - 60px) / var(--anzahl)); margin: 0 3px; padding: 4px; vertical-align: middle; }
-  .k-leute { font-size: 23px; line-height: 1.1; } .k-leute b { font-size: 19px; }
+  .hand p:has(> .k-wort:nth-of-type(3)) .wort { --mass: 32px; } /* viele Wörter: Sie brauchen zwei Zeilen */
   .hand #spiel-neben button { font-size: 17px; }
   .hand #spiel-haupt button { font-size: 20px; }
 }
@@ -150,7 +226,7 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .hand #bank-spiel { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(0, .7fr) minmax(0, .45fr); padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
   .hand #spiel-brett { grid-area: 1 / 1 / 4 / 2; }
-  .hand #spiel-lage { grid-area: 1 / 2 / 2 / 4; }
+  .hand #spiel-lage { grid-area: 1 / 2 / 2 / 4; } .hand #spiel-lage p { font-size: 16px; }
   .hand #steine { grid-area: 2 / 2 / 3 / 4; --mass: min((58vw - 70px) / 7, 44px); }
   #spiel-papier { grid-area: 2 / 2 / 3 / 4; }
   .hand #bank-spiel:has(#spiel-neben > :nth-child(3), #spiel-neben > .doppelt:nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, .82fr) minmax(0, .33fr); }
@@ -160,6 +236,7 @@
   .hand #spiel-neben:empty + #spiel-haupt { grid-column: 2 / 4; }
   .hand .ohne-brett { grid-template: minmax(0, 1fr) 0 auto / 0 minmax(0, 1fr) minmax(0, .5fr) !important; }
   .hand .ohne-brett #spiel-lage p { font-size: 16px; }
+  .hand .ohne-brett #spiel-lage { gap: 7px; } .hand #spiel-lage > .stapel:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Der Code nimmt die ganze Höhe, der Text steht daneben. */
   .hand #spiel-lage:has(> .k-code) { display: grid; grid-template: auto 1fr auto auto 1fr / auto minmax(0, 1fr); gap: 4px 20px; }
   .hand #spiel-lage > .k-code { grid-area: 1 / 1 / 6 / 2; width: min(100cqh - 74px, 46vw); }

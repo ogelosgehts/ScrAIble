@@ -130,12 +130,15 @@ const otterZeichnung = () => teil("svg", { viewBox: "0 -1 110 101", style: "widt
 
 const alsText = ({ art, wert }) => (wert < 0 ? "-" : art === "posten" ? "+" : "") + Math.abs(wert);
 
-function reihe(zeile, i, platz) {
+export function reihe(zeile, i, platz) {
   const r = el("div", { klasse: `reihe ${zeile.art}` });
   if (zeile.art === "otter") { r.append(otterZeichnung()); return r; }
   if (zeile.alle) r.append(el("span", { klasse: "notiz" }, "alle 7!"));
   if (zeile.haken) r.append(haken());
-  r.append(handschrift(alsText(zeile), i * 7 + platz * 3 + Math.abs(zeile.wert), zeile.weg ? ["weg"] : []));
+  const zahl = handschrift(alsText(zeile), i * 7 + platz * 3 + Math.abs(zeile.wert), zeile.weg ? ["weg"] : []);
+  zahl.setAttribute("role", "img");
+  zahl.setAttribute("aria-label", alsText(zeile).replace("-", "−"));
+  r.append(zahl);
   if (zeile.art === "posten") r.append(strich(i));
   return r;
 }

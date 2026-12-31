@@ -109,14 +109,14 @@ export function danebenSchliesst(d) {
 export const schliessKnopf = tun => el("button", { type: "button", klasse: "zu", "aria-label": "Schließen", onclick: tun }, "✕");
 
 // Rückfrage mit eigenem Dialog. Liefert den Wert des Knopfs oder null, wenn jemand sie nur schließt.
-// knoepfe: [Wert, Beschriftung, Klasse, kleine Zeile darunter]. abbruch: optionales AbortSignal, schließt die Frage von außen.
+// knoepfe: [Wert, Beschriftung, Klasse, kleine Zeile darunter, was noch im Tipp selbst geschehen muss]. abbruch: optionales AbortSignal, schließt die Frage von außen.
 export function fragen(titel, text, knoepfe, abbruch) {
   return new Promise(fertig => {
     const d = el("dialog", { klasse: "frage" },
       el("div", { klasse: "menue-kopf" }, el("h2", {}, titel), schliessKnopf(() => d.close())),
       text ? el("p", {}, text) : null,
-      el("div", { klasse: "knoepfe" }, ...knoepfe.map(([wert, beschriftung, klasse = "", klein = null]) =>
-        el("button", { klasse, type: "button", onclick: () => { d.returnValue = wert; d.close(wert); } }, klein ? el("b", {}, beschriftung) : beschriftung, klein ? el("small", {}, klein) : null))));
+      el("div", { klasse: "knoepfe" }, ...knoepfe.map(([wert, beschriftung, klasse = "", klein = null, sofort = null]) =>
+        el("button", { klasse, type: "button", onclick: () => { sofort?.(); d.returnValue = wert; d.close(wert); } }, klein ? el("b", {}, beschriftung) : beschriftung, klein ? el("small", {}, klein) : null))));
     d.addEventListener("close", () => { d.remove(); fertig(d.returnValue || null); });
     abbruch?.addEventListener("abort", () => d.close());
     danebenSchliesst(d);

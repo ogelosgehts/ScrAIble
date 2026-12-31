@@ -169,6 +169,23 @@
 /* Gedrückt halten sichert das Bild auch. */
 .u-plakat { display: block; width: auto; max-width: 100%; height: min(54dvh, 480px); aspect-ratio: 4 / 5; margin-inline: auto; border-radius: 10px; background: var(--tisch); box-shadow: 0 6px 18px rgb(0 0 0 / .45); -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
 
+/* iPad hochkant: Ein Rätsel auf dem Brett nutzt die ganze Breite, wie eine Partie, siehe hand.css. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 760px) {
+  #ueben:has(.k-brett) :is(.u-kopf, .u-zonen) { max-width: 1000px; }
+  .u-zonen:has(.k-brett) .u-bank { --mass: 66px; } .u-zonen:has(.k-brett) .u-oben { min-height: 106px; }
+  .u-zonen:has(.k-brett) .u-oben h1 { font-size: 30px; } .u-zonen:has(.k-brett) .u-oben p { font-size: 20px; }
+}
+/* iPad und Computer quer: links das Brett über die ganze Höhe, rechts alles andere */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 481px) {
+  #ueben:has(.k-brett) { --brett: min(100dvh - 62px - env(safe-area-inset-top) - max(12px, var(--unten)), 100vw - 440px); }
+  #ueben:has(.k-brett) :is(.u-kopf, .u-zonen) { max-width: calc(var(--brett) + 640px); }
+  .u-zonen:has(.k-brett) { display: grid; grid-template: minmax(0, 1fr) auto / var(--brett) minmax(0, 1fr); gap: 10px 14px; }
+  .u-zonen:has(.k-brett) .u-mitte { grid-area: 1 / 1 / 3 / 2; }
+  .u-zonen:has(.k-brett) .u-oben { grid-area: 1 / 2; justify-content: center; gap: 10px; min-height: 0; overflow: auto; }
+  .u-zonen:has(.k-brett) .u-oben h1 { font-size: 30px; } .u-zonen:has(.k-brett) .u-oben p { font-size: 20px; }
+  .u-zonen:has(.k-brett) .u-unten { grid-area: 2 / 2; }
+  .u-zonen:has(.k-brett) .u-bank { --mass: min((100vw - var(--brett) - 74px) / 7, 66px); }
+}
 /* Handy quer: links Brett oder Wort, rechts Text und Knöpfe */
 @media (orientation: landscape) and (max-height: 480px) {
   #ueben > .blatt { max-width: 620px; gap: 14px; }

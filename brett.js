@@ -796,7 +796,7 @@ function bedienungAnschliessen() {
   const zumBrett = () => { qrOffen = false; zeichnen(); };
   $("#lobby-start").onclick = () => stand.phase === "lobby" ? zumStart() : zumBrett();
   $("#m-link").onclick = () => { menue.close(); linkTeilen(); };
-  $("#m-hilfe").onclick = () => { menue.close(); hilfeZeigen(); };
+  $("#m-hilfe").onclick = () => { menue.close(); hilfeZeigen({ weg: stand.offline ? "offline" : "ipad" }); };
   beiTun($("#lobby-plaetze"), platzTippen);
 
   $("#m-qr").onclick = () => { menue.close(); if (stand.offline) codeOffen = true; else qrOffen = true; zeichnen(); };
