@@ -25,7 +25,7 @@ import { aufgegebenSatz } from "./baenkchen.js";
 
 const BONUS = { T: ["3W", "Dreifacher Wortwert"], D: ["2W", "Doppelter Wortwert"], t: ["3B", "Dreifacher Buchstabenwert"], d: ["2B", "Doppelter Buchstabenwert"] };
 const SERVER = { verbinde: "verbindet", verbunden: "verbunden", belegt: "alte Anmeldung läuft noch aus", gestoert: "nicht erreichbar" };
-const VOM_HANDY = ["steinWaehlen", "zugLegen", "zuruecknehmen", "zurueckholen", "passen", "tauschen", "anzweifeln", "zweifelZurueckziehen", "annehmen", "sortieren", "aufgeben"];
+const VOM_HANDY = ["steinWaehlen", "zugLegen", "zuruecknehmen", "zurueckholen", "passen", "tauschen", "anzweifeln", "zweifelZurueckziehen", "annehmen", "sortieren", "aufgeben", "poken"];
 const AUFFRISCHEN_MS = 45000;
 const STOSS_AB = 1.8; // m/s², ein Finger auf dem Glas bleibt darunter
 const URTEIL_SPERRE_MS = 500; // das Urteil lässt sich nicht zurücknehmen, deshalb kein Tipp aus Versehen
@@ -381,7 +381,7 @@ function empfangen(leitung, n) {
   if (n.typ === "anzweifeln" && n.gegen !== undefined && n.gegen !== stand.offen?.wer) return begruessen(leitung);
 
   if (n.typ === "annehmen") { if (stand.phase === "ende" && darfZweifeln(stand, wer)) vomIpad("annehmen"); return; }
-  const e = handeln({ typ: n.typ, wer, stein: n.stein ?? null, buchstabe: n.buchstabe, steine: n.steine });
+  const e = handeln({ typ: n.typ, wer, stein: n.stein ?? null, buchstabe: n.buchstabe, steine: n.steine, id: n.id });
   if (e.ok) { if (n.typ === "aufgeben" && stand.phase !== "ende") melden(`${stand.spieler[wer].name} hat aufgegeben.`, 6000); return; }
   if (e.fehler) leitung.senden({ typ: "fehler", text: e.fehler });
   begruessen(leitung);

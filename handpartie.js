@@ -9,7 +9,7 @@ import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saube
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
 import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
-import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze } from "./baenkchen.js";
+import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze, pokeKnopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
 import { zugAbschicken, zugAnnehmen } from "./packen.js";
 import { qrBild } from "./qrbild.js";
@@ -305,7 +305,7 @@ function zeigen() {
   const sitz = wer(), probe = probiert(), verdeckt = zu || (codeOffen() && !probe) || (weg !== "netz" && stand.phase === "nachschlagen");
   const sicht = fuerSmartphone(stand, sitz);
   brettZeichnen();
-  bank.zeigen({ ...sicht, zurueckNr: sicht.zurueckNr + gestrichen, verdeckt, frisch: frisch && !verdeckt, ablage,
+  bank.zeigen({ ...sicht, zurueckNr: sicht.zurueckNr + gestrichen, verdeckt, frisch: frisch && !verdeckt, ablage, pokbar: weg === "netz" && sicht.pokbar, // sonst erreicht er niemanden
     ...probe ? { probiert: true, imEntwurf: stand.entwurf.map(e => e.stein), inHand: stand.inHand, inHandBuchstabe: stand.inHandBuchstabe, marke: stand.marke } : {}, ...verdeckt ? { steine: [], imEntwurf: [] } : {} });
   // Beide Bänkchen sind neu, aber nur das offene ist schon gezeigt.
   if (!verdeckt) frisch = false;
@@ -487,7 +487,7 @@ function ansichtWaehlen(auswahl) {
     // Zu dritt darf auch anzweifeln, wer noch nicht dran ist.
     lage: [titel(`${dran} ist dran`), ...[satz(meldung ?? zuletztSatz())].map(s => hilfe ? mitZweifel(s, hilfe) : s), ...wartezeit(!hilfe)],
     ...weg === "code" ? { neben: [mischenOderZurueck()], haupt: knopf("scannen", "Code scannen", { klasse: "haupt" }) }
-      : { neben: [mischenOderZurueck(), ...[rueckKnopf()].map(k => k ?? [luft(), luft()]).flat()], haupt: liegtWas() ? knopf("zugLegen", "Legen", { klasse: "haupt", aus: true }) : luft() } // „Mischen“ bleibt, wo es ist
+      : { neben: [mischenOderZurueck(), ...[rueckKnopf()].map(k => k ?? pokeKnopf({ aus: weg === "netz" && Boolean(netz.fach.offen) }) ?? [luft(), luft()]).flat()], haupt: liegtWas() ? knopf("zugLegen", "Legen", { klasse: "haupt", aus: true }) : luft() } // „Mischen“ bleibt, wo es ist
   };
   if (auswahl) {
     const n = auswahl.size;
@@ -743,6 +743,7 @@ function netzPost(p) {
   if (meine?.typ === "beitreten") { netz.name = netz.ich = stand = null; } // jemand anderes hat den Namen oder den letzten Platz bekommen
   fachSetzen(e.fach);
   if (meine?.typ === "beitreten" && (warte || p.stand.spieler.length > 2)) melden(warte ? "Den Namen hat gerade jemand anderes genommen." : "Die Partie hat schon ohne dich angefangen.");
+  else if (meine?.typ === "poken") melden("Zu spät, es ging schon weiter. Deinen Poke-Otter hast du noch.");
   else if (meine && meine.typ !== "starten" && !(meine.typ === "annehmen" && p.stand.phase === "ende" && !p.stand.offen)) melden(`${p.stand.spieler.length > 2 ? "Jemand" : "Das andere Handy"} war schneller. Schau noch mal.`);
   if (meine?.typ === "wort") entwurf = entwurfVon({ ...vorherOffen.stand, entwurf: meine.steine, marke: null, inHand: null });
   gesendet = null;
@@ -882,7 +883,7 @@ function netzHandeln({ typ, wer: am, person, steine, gueltig }) {
 function netzNachZug(typ) {
   const vorher = stand;
   notiz = null;
-  if (["anzweifeln", "zweifelZurueckziehen", "stimmen", "annehmen"].includes(typ)) { if (stand.phase === "legen") entwurf ??= entwurfVon(stand); } else entwurf = null; // sonst ist der Entwurf gelegt oder hinfällig
+  if (["anzweifeln", "zweifelZurueckziehen", "stimmen", "annehmen", "poken"].includes(typ)) { if (stand.phase === "legen") entwurf ??= entwurfVon(stand); } else entwurf = null; // sonst ist der Entwurf gelegt oder hinfällig
   stand = null;
   netzUebernehmen();
   sichern(); // eben lag der Entwurf noch da
