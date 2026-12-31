@@ -17,7 +17,7 @@ export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
     const feld = feldName(x, y), art = bonusAuf(feld);
     const leer = feld === MITTE ? "★" : KUERZEL[BRETT[y][x]] ?? "";
     const zelle = el("button", { type: "button", klasse: `feld ${art ? `bonus-${art}` : ""}`, "data-feld": feld, "data-kuerzel": leer, title: FELDNAME[art] });
-    zellen.set(feld, { zelle, ort: `Zeile ${y + 1}, Spalte ${x + 1}`, leer, steht: null });
+    zellen.set(feld, { zelle, art, ort: `Zeile ${y + 1}, Spalte ${x + 1}`, leer, steht: null });
     flaeche.append(zelle);
   }
 
@@ -109,7 +109,7 @@ export function kleinesBrett({ tippen, zoomen = true, aufZoom = () => {} }) {
         z.steht = steht;
         z.zelle.replaceChildren(s ? steinBild(s.buchstabe, s.punkte, s.nr) : pfeil ? el("span", { klasse: `marke ${pfeil}` }) : el("span", { klasse: "kuerzel" }, z.leer));
         if (s) z.zelle.firstChild.style.rotate = `${schief(y * 15 + x, 0.9, 3)}deg`;
-        z.zelle.setAttribute("aria-label", s ? `${z.ort}: ${s.buchstabe}` : pfeil ? `${z.ort}, hier geht es ${pfeil} los` : z.ort);
+        z.zelle.setAttribute("aria-label", s ? `${z.ort}: ${s.buchstabe}` : pfeil ? `${z.ort}, hier geht es ${pfeil} los` : z.art ? `${z.ort}: ${FELDNAME[z.art]}` : z.ort);
       }
       z.zelle.classList.toggle("belegt", Boolean(s));
       z.zelle.classList.toggle("luecke", luecken.has(feld));

@@ -236,4 +236,12 @@ export function sieger(leute) {
   return leute.flatMap((p, i) => zaehlt(p) && p.punkte === hoechste ? [i] : []);
 }
 
+// Für schmale Kopfzeilen: Fangen zwei Namen gleich an, sähen sie abgeschnitten gleich aus. Dann zählt das Ende.
+// ["Anna-Lena", "Anna-Maria", "Max"] → ["A…Lena", "A…Maria", "Max"]
+export const kurzeNamen = namen => namen.map((name, i) => {
+  const gleich = andere => { let n = 0; while (n < name.length && name[n] === andere[n]) n++; return n; };
+  const weg = Math.max(...namen.map((andere, j) => i === j ? 0 : gleich(andere)));
+  return weg < 4 || weg === name.length ? name : `${[...name][0]}…${name.slice(weg)}`;
+});
+
 export const punkteText = n => `${n} ${Math.abs(n) === 1 ? "Punkt" : "Punkte"}`;

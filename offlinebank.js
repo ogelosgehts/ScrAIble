@@ -52,7 +52,7 @@ function zeigen() {
   bank.zeigen({
     typ: "stand", version: PROTOKOLL, zugNr: 2, phase: "legen", duBistDran: false, sitz: 0, allein: false, name: h.namen[h.ich],
     steine: h.steine.map(stein => ({ stein, ...steinInfo(stein) })), imEntwurf: [], inHand: null, inHandBuchstabe: null, marke: null, entwurf: null,
-    leute: [h.namen[h.ich], h.namen[1 - h.ich]].map(name => ({ name })), amZug: 1, danach: 1, letzterZug: null, toene: lesen("toene") ?? true, locker: true,
+    leute: [h.namen[h.ich], h.namen[1 - h.ich]].map(name => ({ name })), amZug: 1, danach: 1, letzterZug: null, locker: true,
     frisch, abraeumen, tippSchiebt: !tauscht, nummern: tauscht ? tauschNummern(h.steine, h.kennung) : null
   });
   frisch = abraeumen = false;

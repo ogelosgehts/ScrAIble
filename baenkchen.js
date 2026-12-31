@@ -13,7 +13,7 @@ import { handyseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
   steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser,
-  zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter
+  zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, mitMaus
 } from "./hilfen.js";
 import { schuettbeutel, hochnehmen, abstellen } from "./beutel.js";
 import { zuletztMerken, letztePartie, partieMerken, mitPunkten } from "./wege.js";
@@ -22,6 +22,7 @@ import * as ecke from "./ecke.js";
 import * as neigung from "./neigung.js";
 import { steinwelt, neuerStein, antrieb as physikAntrieb } from "./physik.js";
 import * as ton from "./ton.js";
+import { hilfeZeigen } from "./spielhilfe.js";
 
 const ZIEHEN_AB = 10;       // Pixel Bewegung, darunter ist es ein Tipp
 const SCHUETTELN_AB = 9;    // m/s², das Handy ist in der Hand und immer ein wenig in Bewegung
@@ -52,7 +53,7 @@ export function bankStarten(ziel) {
 }
 
 // antrieb: { klasse, empfangen(nachricht), ansicht({ auswahl, tisch }) → { mitte, lage, neben, haupt }, tun(name) → true, wenn erledigt,
-//   verlassen(): der Knopf oben links, menue(): der Knopf oben rechts, falls es einen gibt }
+//   verlassen(): der Knopf oben links, menue(): der Knopf oben rechts, sonst öffnet er menueZeigen() }
 // brett: { feldAn, ueberFeld (siehe kleinbrett.js), zielZeigen(feld) → feld, wenn es frei ist, legen(stein, feld, buchstabe) }, wenn Steine vom Bänkchen direkt aufs Brett gezogen werden können
 // Die Antwort zeigt Nachrichten so an, als kämen sie vom iPad.
 export function bankMit(neuer) {
@@ -147,7 +148,7 @@ function empfangen(n) {
       if (!stand?.verdeckt) { zuletztOffen = stand ?? zuletztOffen; zudecken(); }
       stand = n;
       ansicht = "spiel";
-      ton.toeneSchalten(n.toene);
+      toeneStellen();
       schreiben("bankpartie", { laeuft: n.phase !== "ende", zeit: Date.now() }); // die Startseite kennt diese Partien von selbst
       return zeichnen();
     }
@@ -156,7 +157,8 @@ function empfangen(n) {
     warRaus = Boolean(n.raus);
     ansicht = n.phase === "lobby" ? "warten" : "spiel";
     if (n.phase !== "ende") nachleseAufraeumen();
-    ton.toeneSchalten(n.toene);
+    toeneStellen();
+    if (!antrieb) dranMelden(vorher);
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
     const spielt = !["lobby", "ende"].includes(n.phase) && !n.raus;
     schreiben("bankpartie", { laeuft: !n.allein && spielt, zeit: Date.now(),
@@ -175,6 +177,39 @@ function empfangen(n) {
   if (rutschen) gleiten(rutschen);
   rutschen = null;
   zurueckgelegt = false;
+}
+
+// Neben dem iPad klopft es, sobald man dran ist, genau wie übers Internet. Wer allein spielt, weiß es ohnehin.
+function dranMelden(vorher) {
+  if (!vorher || stand.allein || stand.phase !== "legen" || !stand.duBistDran || stand.zugNr === vorher.zugNr) return;
+  ton.klopfen(0.9);
+  ticken(30);
+}
+
+// ---------- Schalter für dieses Gerät ----------
+
+// Töne und Verrutschen merkt sich jedes Gerät selbst. Was am iPad ausgeschaltet ist, bleibt auch hier aus.
+let toeneAn = lesen("toene") ?? true, rutschenAn = lesen("locker") ?? true;
+const toeneStellen = () => ton.toeneSchalten((antrieb || stand.toene) && (toeneAn = lesen("toene") ?? true));
+
+// Für die Menüs auf dem Handy, siehe fragen()
+export function geraetSchalter() {
+  const rutscht = rutschenAn && !neigung.erlaubnisFehlt(), amIpadStumm = !antrieb && stand && !stand.toene;
+  return [
+    ...amIpadStumm ? [] : [["toene", toeneAn ? "Töne ausschalten" : "Töne einschalten"]],
+    ...mitMaus || ruhig() || stand?.locker === false ? [] : [["locker", `Verrutschen beim Kippen ${rutscht ? "ausschalten" : "einschalten"}`, "", null, rutscht ? null : kippenErlauben]]
+  ];
+}
+// Fragt iOS, das geht nur direkt im Fingertipp.
+const kippenErlauben = async () => { if (!await neigung.erlauben()) melden("Ohne deine Erlaubnis bleiben die Steine liegen."); };
+export function geraetSchalten(wahl) {
+  if (wahl === "toene") { schreiben("toene", !toeneAn); toeneStellen(); }
+  if (wahl === "locker") schreiben("locker", rutschenAn = !rutschenAn || neigung.erlaubnisFehlt());
+}
+
+async function menueZeigen() {
+  const wahl = await fragen("Menü", "", [["hilfe", "So geht’s"], ...geraetSchalter()]);
+  if (wahl === "hilfe") hilfeZeigen({ weg: antrieb ? "offline" : "ipad" }); else geraetSchalten(wahl);
 }
 
 // ---------- Nachlese nach einer Partie mit dem iPad ----------
@@ -266,7 +301,7 @@ function zeichnen() {
   // Allein winkt der Otter, mit anderen hält er sich an der Pfote. Dasselbe zeigt das iPad.
   const otter = sicht === "blatt" ? blattOtter : { verbinden: "tang", name: "winkt", wer: "winkt", warten: da.length ? "paar" : "winkt" }[sicht];
   $("#bank-see").hidden = !otter;
-  $("#bank-menue").hidden = sicht !== "spiel" || !antrieb?.menue;
+  $("#bank-menue").hidden = sicht !== "spiel";
   if (sicht !== "spiel") $("#bank-mitte").replaceChildren();
   if (otter) imWasser($("#see-otter"), otter);
   if (sicht === "verbinden") {
@@ -774,7 +809,7 @@ function loseAbgleichen() {
   });
 }
 
-const darfRutschen = () => stand?.locker && !ruhig() && !ziehen && ansicht === "spiel";
+const darfRutschen = () => rutschenAn && stand?.locker && !ruhig() && !ziehen && ansicht === "spiel";
 
 // Quer zur Rille passiert nichts, dort lehnen die Steine. Was sie hineindrückt, hält sie fest.
 function rutschenLassen({ x, y, z }) {
@@ -979,7 +1014,7 @@ function anschliessen() {
   reiheAnschliessen();
   beiTippWeiter(sofortAufdecken);
   $("#bank-zurueck").onclick = verlassen;
-  $("#bank-menue").onclick = () => antrieb.menue();
+  $("#bank-menue").onclick = () => (antrieb?.menue ?? menueZeigen)();
   $("#warten-ueben").onclick = () => { location.hash = "#ueben"; };
   neigung.lauschen({ ab: SCHUETTELN_AB, ziehen: rutschenLassen, stoss: schuetteln });
   // Wer die Bewegung früher erlaubt hat, dessen Handy verbindet sich von allein und kommt nie an „Mitspielen“ vorbei.
@@ -988,7 +1023,7 @@ function anschliessen() {
     if (!document.hidden && !verbunden) { getrenntSeit = Date.now(); hinweisPlanen(); zeichnen(); }
   });
 
-  for (const zone of ["#spiel-lage", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
+  for (const zone of ["#bank-mitte", "#spiel-lage", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
     if (antrieb?.tun(tun)) return;
     if (tun === "neuScannen") { location.hash = "#einladung"; return; }
     if (tun === "start") return zumStart();
