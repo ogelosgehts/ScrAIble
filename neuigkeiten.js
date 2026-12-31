@@ -9,6 +9,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 const NEUIGKEITEN = [
   ["2026-12-31",
     ["neu", "Der Otter erzählt dir was", "Überlegt jemand länger als eine Minute, vertreibt er dir die Zeit mit über 400 Fakten. Stups ihn an, dann kommt der nächste."],
+    ["besser", "Steine ablegen auf kleinen Handys", "Zieh Steine über dein Bänkchen und probier dort Wörter aus. Das geht jetzt auch auf dem iPhone mini und im Browser."],
+    ["repariert", "Töne bleiben da", "Auf dem iPhone verstummten sie manchmal mitten im Spiel. Jetzt kommen sie nach dem nächsten Tippen zurück."],
     ["neu", "Was ist neu?", "Hier steht ab jetzt, was dazugekommen ist und was wieder funktioniert."],
     ["besser", "„So geht’s“ mit Bildern", "Weniger Text, dafür siehst du, wie man legt und was erlaubt ist."],
     ["neu", "Zug rückgängig", "Verlegt? Du hast 20 Sekunden, um dein Wort zurückzunehmen."],

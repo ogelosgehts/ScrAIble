@@ -17,6 +17,7 @@ export function scannen(titel, lesen, { wo = "", zurueck = "Zurück", link = nul
       if (!aktiv) return;
       aktiv = false;
       strom?.getTracks().forEach(t => t.stop());
+      if (strom) document.dispatchEvent(new Event("kamera-aus")); // siehe ton.js
       video.srcObject = null;
       seite.hidden = true;
       fertig(wert);

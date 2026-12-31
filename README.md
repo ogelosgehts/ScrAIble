@@ -71,7 +71,7 @@ iPad und Handys verbinden sich am liebsten direkt. Klappt das nicht, reden sie �
 - Stein auf dem Handy antippen, dann das Feld auf dem iPad.
 - Startfeld auf dem iPad antippen (erneut: senkrecht, noch einmal: aus), dann die Steine auf dem Handy der Reihe nach.
 
-**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt. Das gilt auch, wenn Brett und Bänkchen auf demselben Gerät sind: auf jedem iPad und auf Handys, wenn die App auf dem Home-Bildschirm liegt. Im Browser und auf kleinen Handys reicht der Platz dafür nicht, dort ist das Brett wichtiger.
+**Ausprobieren:** Einen Stein auf dem Handy nach oben ziehen, dort bleibt er liegen, auch mit Lücken. Geht auch, während andere dran sind. „Mischen“ mischt nur, was unten liegt. Das gilt auch, wenn Brett und Bänkchen auf demselben Gerät sind: Wo der Platz knapp ist, also im Browser, auf kleinen Handys und quer, klappt der Tisch erst auf, wenn ein Stein unterwegs ist. Das Brett rückt dafür kurz nach oben. Bleibt ein Stein liegen, wird es so lange etwas kleiner.
 
 **Du bist dran:** Das Handy neben dem iPad klopft kurz, wie übers Internet, und vibriert, wenn es das kann. Töne lassen sich dort im Menü für jedes Handy einzeln ausschalten. Sind sie am iPad aus, bleiben alle still.
 

@@ -138,13 +138,20 @@
 #ganzes-brett { position: absolute; right: 8px; bottom: 6px; min-height: 44px; padding: 4px 14px; border-radius: 22px; font-size: 15px; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
 #bank #ganzes-brett:active:not(:disabled) { background: #4A4238; }
 
-/* Der Tisch zum Ausprobieren liegt überall dort, wo er dem Brett nichts wegnimmt: auf jedem iPad, auf dem Handy in der App.
-   Reicht der Platz nicht, etwa in Safari mit seinen Leisten, bleibt er weg. Liegt nach dem Drehen noch etwas darauf, bleibt er stehen. */
+/* Der Tisch zum Ausprobieren liegt überall dort offen, wo er dem Brett nichts wegnimmt: auf jedem iPad, auf dem Handy in der App.
+   Reicht der Platz nicht, etwa in Safari mit seinen Leisten, klappt er erst auf, wenn ein Stein unterwegs ist, siehe .tisch-auf.
+   Bleibt etwas darauf liegen, bleibt er stehen, und das Brett wird so lange kleiner. */
 .hand #tisch { padding: 4px 6px 6px; }
 .hand #tisch:not(.benutzt) { display: none; }
 @container (orientation: portrait) and (max-aspect-ratio: 100/174) { .hand #tisch:not(.benutzt) { display: flex; } }
 @container (orientation: landscape) and (min-height: 272px) and (max-height: 480px) { .hand #tisch:not(.benutzt) { display: flex; } }
 .hand #steine { justify-self: center; margin-top: 8px; }
+@media (orientation: portrait) {
+  .hand #spiel-brett { transition: translate .18s ease-out; }
+  .hand .tisch-auf #spiel-brett { z-index: 2; translate: 0 calc(-1 * var(--tischhoehe, 0px)); }
+  .hand #bank-spiel:has(#tisch.benutzt) #spiel-brett { transition: none; } /* der Tisch bleibt stehen, das Brett ist schon richtig */
+}
+@container (orientation: portrait) and (min-aspect-ratio: 100/174) { .hand #spiel-lage:has(~ #steine > .benutzt) .hinweis { display: none; } }
 .hand #steine.in-bewegung { position: relative; z-index: 5; } /* über dem Brett, dorthin lassen sich Steine ziehen */
 .hand .mulde { height: calc(var(--mass) * 1.1); }
 .hand #reihe { padding: 8px 6px 12px; }

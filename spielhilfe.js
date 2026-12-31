@@ -29,7 +29,7 @@ const TIPPS = {
   ipad: [["Mehrere Steine", "Tippe erst auf das Feld auf dem iPad, dann auf die Steine. Sie legen sich der Reihe nach hin."],
     ["Zurückholen", "Tippe den gelegten Stein auf dem iPad an."], ["Ausprobieren", "Zieh Steine auf dem Handy nach oben, auch während andere dran sind."]],
   offline: [["Neuer Code", "Nach dem Tauschen und wenn ein Wort nicht gilt, zeigt das iPad einen neuen Code für beide Handys."]],
-  selbst: [["Ziehen", "Du kannst Steine auch einzeln aufs Brett ziehen."], ["Zurückholen", `${TIPPE} auf den gelegten Stein.`],
+  selbst: [["Ziehen", "Du kannst Steine auch einzeln aufs Brett ziehen."], ["Zurückholen", `${TIPPE} auf den gelegten Stein.`], ["Ausprobieren", "Zieh Steine nur ein Stück nach oben. Über dem Bänkchen bleiben sie liegen."],
     mitMaus ? ["Tastatur", "Feld anklicken und das Wort schreiben. Die Eingabetaste legt es, die Rücktaste nimmt den letzten Stein zurück."] : null]
 };
 

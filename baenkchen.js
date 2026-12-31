@@ -954,6 +954,16 @@ function reiheAnschliessen() {
     const r = $("#tisch").getBoundingClientRect();
     return antrieb?.brett && r.width && [15, 40, 60].some(weg => antrieb.brett.feldAn(r.left + r.width / 2, r.top - weg)) ? r.top : Infinity;
   };
+  // Hat der Tisch sonst keinen Platz, klappt er auf, solange ein Stein unterwegs ist. Hochkant rückt das Brett dafür
+  // so weit nach oben, über den Text. Die Mulden vom Bänkchen bleiben dabei, wo sie sind.
+  const aufklappen = () => {
+    const tisch = $("#tisch"), spiel = $("#bank-spiel");
+    if (tisch.offsetParent) return;
+    spiel.classList.add("tisch-auf");
+    spiel.style.setProperty("--tischhoehe", `${tisch.offsetHeight}px`);
+    ziehen.orte = mulden.map(mitte);
+    if (antrieb?.brett && innerHeight > innerWidth) ziehen.kante = tisch.getBoundingClientRect().top;
+  };
   const hoeherUeber = y => UEBER_DEM_FINGER * Math.max(0, Math.min(1, (ziehen.kante - y) / 60));
 
   steine.addEventListener("pointerdown", e => {
@@ -965,15 +975,17 @@ function reiheAnschliessen() {
   });
   steine.addEventListener("pointermove", e => {
     if (!ziehen || e.pointerId !== ziehen.zeiger) return;
-    const { platz, von, orte } = ziehen, dx = e.clientX - ziehen.x;
+    const { platz, von } = ziehen, dx = e.clientX - ziehen.x;
     let dy = e.clientY - ziehen.y;
     if (!ziehen.laeuft) {
       if (Math.hypot(dx, dy) < ZIEHEN_AB || !verbunden) return;
       ziehen.laeuft = true;
+      aufklappen();
       ticken();
       steine.classList.add("in-bewegung");
       platz.classList.add("gezogen");
     }
+    const { orte } = ziehen;
     if (antrieb?.brett && darfSetzen() && !auswahl && !verdeckt.has(Number(platz.dataset.stein))) {
       const hoeher = e.pointerType === "mouse" ? 0 : hoeherUeber(e.clientY), feld = antrieb.brett.feldAn(e.clientX, e.clientY - hoeher);
       ziehen.ziel = antrieb.brett.zielZeigen(feld);
@@ -984,8 +996,7 @@ function reiheAnschliessen() {
         return;
       }
     }
-    // Quer auf dem Handy ist kein Platz für den Tisch, dann gibt es nur das Bänkchen.
-    const unten = orte[0].y, oben = $("#tisch").offsetParent ? orte[BAENKCHEN].y : unten;
+    const unten = orte[0].y, oben = orte[BAENKCHEN].y;
     dy = Math.max(oben - 30, Math.min(unten + 30, orte[von].y + dy)) - orte[von].y;
     platz.style.transform = `translate(${dx}px, ${dy}px)`;
     // Lose zwischen den Fingern: Der Stein hängt der Bewegung etwas nach.
@@ -1014,6 +1025,7 @@ function reiheAnschliessen() {
     ziehen = null;
     platz.style.removeProperty("--schwung");
     steine.classList.remove("in-bewegung");
+    $("#bank-spiel").classList.remove("tisch-auf");
     platz.classList.remove("gezogen");
     for (const m of mulden) { m.classList.remove("ziel"); if (m.firstElementChild) m.firstElementChild.style.transform = ""; }
     antrieb?.brett?.zielZeigen(null);

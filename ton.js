@@ -9,22 +9,50 @@
 import { LISTE, MARKE } from "./klaenge/liste.js";
 
 let klang = null, an = true, aufnahme = null, versatz = 0;
+let faul = false; // dem Ausgang ist nicht mehr zu trauen, der nächste Fingertipp macht einen neuen auf
+let gefragt = 0, takt = null; // seit wann er wieder anlaufen soll, und wie weit seine Uhr beim letzten Tipp war
 
-export const toeneSchalten = wert => { an = wert; };
+// Aus und wieder an im Menü ist der Griff, zu dem man greift, wenn es still geblieben ist. Er soll dann auch helfen.
+export const toeneSchalten = wert => { if (wert && !an) faul = true; an = wert; };
 
 // Ton gibt es erst nach dem ersten Fingertipp, vorher sperrt ihn der Browser.
 function bereit() {
   if (!an) return null;
   try {
     if (!klang) {
-      if (navigator.audioSession) navigator.audioSession.type = "ambient";
+      const sitzung = navigator.audioSession;
+      if (sitzung) { sitzung.type = "auto"; sitzung.type = "ambient"; }
       klang = new (window.AudioContext || window.webkitAudioContext)();
+      // Anruf, Siri, Wecker: Danach gilt er auf dem iPhone oft wieder als an und bleibt trotzdem still.
+      klang.onstatechange = e => { if (e.target === klang && klang.state === "interrupted") faul = true; };
+      faul = false; gefragt = 0; takt = null;
     }
-    if (klang.state !== "running") klang.resume().catch(() => {});
-    return klang.state === "running" ? klang : null;
+    if (klang.state === "running") { gefragt = 0; return klang; }
+    gefragt ||= performance.now();
+    klang.resume().catch(() => {});
+    return null;
   } catch { return null; }
 }
-for (const e of ["pointerdown", "pointerup"]) document.addEventListener(e, bereit);
+
+// Nur beim Loslassen: Erst das gilt auf dem iPhone als Fingertipp, der einen neuen Ausgang anstellen darf.
+// Neu muss er, wenn er sich nicht wecken lässt oder wenn er angeblich läuft und seine Uhr steht.
+function nachsehen() {
+  if (an && klang) {
+    const jetzt = performance.now(), laeuft = klang.state === "running";
+    const steht = laeuft && takt && jetzt - takt.um > 400 && klang.currentTime === takt.uhr;
+    if (faul || steht || !laeuft && gefragt && jetzt - gefragt > 700) {
+      const alt = klang;
+      klang = null;
+      try { alt.close().catch(() => {}); } catch { /* war schon zu */ }
+    } else takt = laeuft ? { um: jetzt, uhr: klang.currentTime } : null;
+  }
+  bereit();
+}
+document.addEventListener("pointerdown", bereit);
+document.addEventListener("pointerup", nachsehen, true); // vor allem anderen, damit der Stein, der gerade landet, schon klingt
+// Die Kamera stellt das iPhone auf Aufnehmen um, und so bleibt es manchmal, siehe scanner.js.
+document.addEventListener("kamera-aus", () => { faul = true; });
+document.addEventListener("visibilitychange", () => { if (document.hidden) faul = true; });
 
 // Vorab laden und entpacken, damit der erste Stein schon klingt. Klappt es nicht, bleibt es eben still.
 (async () => {
@@ -52,9 +80,16 @@ function aussuchen(art) {
 }
 
 // wann: Sekunden ab jetzt. ort: -1 links bis 1 rechts auf dem Brett. dauer: nur ein zufälliger Ausschnitt dieser Länge.
-function spielen(art, laut, { wann = 0, ort = 0, tempo = zufall(0.94, 1.07), dauer = null } = {}) {
+function spielen(art, laut, mehr = {}) {
+  if (!aufnahme || document.hidden || laut < 0.004) return;
   const k = bereit();
-  if (!k || !aufnahme || document.hidden || laut < 0.004) return;
+  if (k) return abspielen(k, art, laut, mehr);
+  // Er läuft gerade erst an. Einen Augenblick später klingt es noch richtig, danach nicht mehr.
+  const neu = klang, um = performance.now();
+  if (an) neu?.resume().then(() => { if (an && neu === klang && performance.now() - um < 250) abspielen(neu, art, laut, mehr); }).catch(() => {});
+}
+
+function abspielen(k, art, laut, { wann = 0, ort = 0, tempo = zufall(0.94, 1.07), dauer = null }) {
   const [anfang, laenge] = aussuchen(art);
   const quelle = k.createBufferSource(), staerke = k.createGain(), t = k.currentTime + wann;
   quelle.buffer = aufnahme;
