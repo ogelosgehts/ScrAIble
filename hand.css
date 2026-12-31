@@ -113,6 +113,7 @@
 /* Auf dem iPad ist der Zettel so hoch wie sonst Tisch und Bänkchen, damit ihn niemand übersieht. */
 @media (min-width: 700px) and (min-height: 700px) {
   .hand #spiel-lage > .feiert { height: 112px; }
+  .hand #spiel-lage > .feiert ~ .k-zuletzt { flex-wrap: nowrap; } .hand #spiel-lage > .feiert ~ .k-zuletzt p { font-size: 19px; } /* der Knopf bleibt neben dem Satz, die Höhe ist knapp */
   .hand #bank-spiel > #spiel-papier { max-width: 640px; margin-top: 0; padding-top: 58px; }
   .hand #bank-spiel > #spiel-papier.noch-zu { padding-top: 40px; }
   .hand #spiel-papier .lugt { right: 18px; height: 168px; }
