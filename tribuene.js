@@ -3,6 +3,7 @@
 
 import { $, el, lesen, schreiben, melden, schliessKnopf, danebenSchliesst, einsetzen, beiTun, otterBild, aufzaehlen, punkteText, wessen, ticken, ruhig } from "./hilfen.js";
 import { saubererName } from "./partie.js";
+import { ohneTeam } from "./teams.js";
 import { zufallsId } from "./verbindung.js";
 import { nebenraum } from "./nebenraum.js";
 import { ANFANG, EINSAETZE, BEREICHE, SERIE_AB, partieVon, leererZettel, wasText, quoteText, quoten, siegAngebot, darfTippen, darfSiegTippen, tippen, siegTippen, rechnen, rangliste, ehrungen, zettelPasst, gezogene } from "./tipps.js";
@@ -153,7 +154,7 @@ function tippblatt() {
     el("div", { klasse: "t-einsatz", role: "group", "aria-label": "Einsatz" }, el("span", {}, "Einsatz"), ...EINSAETZE.map(n => el("button", { type: "button", "data-tun": `einsatz=${n}`, "aria-pressed": String(n === einsatz), "aria-label": n === 1 ? "1 Muschel" : `${n} Muscheln` }, muschel(), String(n)))),
     el("div", { klasse: "t-raster" }, ...BEREICHE.map(([was, text]) => wahl(was, text, q[was], "Punkte")), wahl("n", "Kein Wort", q.n, "tauscht oder passt"),
       eigenesWort ? wahl(`w:${eigenesWort}`, eigenesWort, q.w, "Genau dieses Wort", "breit") : null, eigenes,
-      !eigenesWort && !eigenes && geht && mitraetseln ? el("button", { type: "button", "data-tun": "raetseln", klasse: "t-wahl breit" }, el("b", {}, "Genau ein Wort"), el("small", {}, `Leg es mit ${/[sßxz]$/i.test(dran) ? `den Steinen von ${dran}` : `${wessen(dran)} Steinen`}`), el("span", { klasse: "t-quote" }, quoteText(q.w))) : null),
+      !eigenesWort && !eigenes && geht && mitraetseln ? el("button", { type: "button", "data-tun": "raetseln", klasse: "t-wahl breit" }, el("b", {}, "Genau ein Wort"), el("small", {}, `Leg es mit ${/^Team |[sßxz]$/i.test(dran) ? `den Steinen von ${dran}` : `${wessen(dran)} Steinen`}`), el("span", { klasse: "t-quote" }, quoteText(q.w))) : null),
     ...siegerWahl(ich),
     ...letzteTipps(),
     ...tribuenenListe()
@@ -169,7 +170,7 @@ function siegerWahl(ich) {
     el("div", { klasse: "t-raster" }, ...stand.spieler.flatMap((s, i) => {
       const meins = ich.sieg?.wer === i;
       return q[i] || meins ? [el("button", { type: "button", "data-tun": `sieg=${i}`, klasse: `t-wahl${meins ? " meins" : ""}`, "aria-pressed": String(meins), disabled: !geht || ich.muscheln + (ich.sieg?.einsatz ?? 0) < 1 },
-        el("b", {}, s.name), el("small", {}, punkteText(s.punkte)), meins ? einsatzBild(ich.sieg.einsatz) : null, el("span", { klasse: "t-quote" }, quoteText(meins ? ich.sieg.q : q[i])))] : [];
+        el("b", {}, s.team ? ohneTeam(s.name) : s.name), el("small", {}, punkteText(s.punkte)), meins ? einsatzBild(ich.sieg.einsatz) : null, el("span", { klasse: "t-quote" }, quoteText(meins ? ich.sieg.q : q[i])))] : [];
     }))];
 }
 
