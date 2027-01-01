@@ -13,9 +13,9 @@ import { steinInfo, PERSONEN_BIS } from "./regeln.js";
 import { inTeams, teamsAufstellen, insTeam, besetzte, teamsPassen } from "./teams.js";
 import * as runde from "./runde.js"; // die Spielart „Alle gleichzeitig“ hat einen eigenen Stand
 
-export const FASSUNG = 5; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs, 4: Spielarten für große Runden, 5: Überraschung vom Otter
+export const FASSUNG = 6; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs, 4: Spielarten für große Runden, 5: Überraschung vom Otter mit Punkten, 6: Überraschung für alle
 // Kleinere Partien sehen aus wie früher. So kann auch mitspielen, wessen App noch eine alte Fassung hat.
-const fassungFuer = stand => { if (runde.istRunde(stand)) return 4; if (stand.geschenk) return 5; const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return inTeams(stand) ? 4 : leute > 4 ? 3 : leute > 2 ? 2 : 1; };
+const fassungFuer = stand => { if (runde.istRunde(stand)) return 4; if (stand.geschenk) return 6; const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return inTeams(stand) ? 4 : leute > 4 ? 3 : leute > 2 ? 2 : 1; };
 const MERKEN = 12, MERKEN_GROSS = 40; // Spielen zwanzig gleichzeitig, kommen auch so viele Briefe auf einmal
 const merken = stand => runde.istRunde(stand) ? MERKEN_GROSS : MERKEN;
 

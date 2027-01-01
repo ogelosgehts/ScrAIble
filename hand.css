@@ -416,14 +416,22 @@
 .geschenk { font-size: calc(var(--mass) * .8); line-height: 1; animation: lockt 2.4s ease-in-out infinite; }
 @keyframes lockt { 0%, 76%, 100% { rotate: 0deg; } 82% { rotate: -14deg; } 88% { rotate: 12deg; } 94% { rotate: -7deg; } }
 #buehne > .bringt { position: absolute; z-index: 3; translate: -50% -100%; } .bringt .otter { height: calc(var(--mass) * 4.2); width: auto; }
-.punktschild.fund { white-space: nowrap; }
+/* Gefunden: erst das Fest, dann bleibt bis zum Ende der Partie eine Lichterkette am Brett */
+.otterfest { position: fixed; z-index: 40; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; pointer-events: none; }
+.otterfest .zieht { position: absolute; bottom: 22%; } .zieht .otter { display: block; height: min(30vh, 46vw, 260px); width: auto; filter: drop-shadow(0 6px 12px rgb(20 10 2 / .6)); }
+.funke { position: absolute; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(60 30 5 / .35), 0 0 10px 2px rgb(255 240 200 / .7); }
+.seifenblase { position: absolute; top: 100%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .9) 0 5%, transparent 14%), radial-gradient(circle, transparent 52%, rgb(190 225 255 / .45) 64%, rgb(255 190 235 / .65) 71%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); }
+.seifenblase .otter { max-width: 66%; max-height: 66%; width: auto; height: auto; }
+.k-brett.fest { overflow: visible; }
+.k-brett.fest::after { content: ""; position: absolute; z-index: 1; inset: -8px; pointer-events: none; border: 10px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Ccircle cx='15' cy='15' r='10' fill='%23FFD25E'/%3E%3Ccircle cx='15' cy='45' r='10' fill='%23FF6A5A'/%3E%3Ccircle cx='15' cy='75' r='10' fill='%235DB8FF'/%3E%3Ccircle cx='15' cy='105' r='10' fill='%237BE07A'/%3E%3Ccircle cx='15' cy='135' r='10' fill='%23FFD25E'/%3E%3Ccircle cx='15' cy='165' r='10' fill='%235DB8FF'/%3E%3Ccircle cx='45' cy='15' r='10' fill='%23FF6A5A'/%3E%3Ccircle cx='45' cy='165' r='10' fill='%235DB8FF'/%3E%3Ccircle cx='75' cy='15' r='10' fill='%235DB8FF'/%3E%3Ccircle cx='75' cy='165' r='10' fill='%237BE07A'/%3E%3Ccircle cx='105' cy='15' r='10' fill='%237BE07A'/%3E%3Ccircle cx='105' cy='165' r='10' fill='%23FFD25E'/%3E%3Ccircle cx='135' cy='15' r='10' fill='%23FFD25E'/%3E%3Ccircle cx='135' cy='165' r='10' fill='%23FF6A5A'/%3E%3Ccircle cx='165' cy='15' r='10' fill='%235DB8FF'/%3E%3Ccircle cx='165' cy='45' r='10' fill='%235DB8FF'/%3E%3Ccircle cx='165' cy='75' r='10' fill='%237BE07A'/%3E%3Ccircle cx='165' cy='105' r='10' fill='%23FFD25E'/%3E%3Ccircle cx='165' cy='135' r='10' fill='%23FF6A5A'/%3E%3Ccircle cx='165' cy='165' r='10' fill='%235DB8FF'/%3E%3C/svg%3E") 30 / 10px / 0 round; filter: drop-shadow(0 0 4px rgb(255 214 110 / .9)); animation: leuchtet 2.6s ease-in-out infinite; }
+@keyframes leuchtet { 50% { opacity: .6; } }
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 481px) { #zurufleiste { grid-area: 3 / 2; } }
 @media (orientation: landscape) and (max-height: 480px) { #zurufleiste { grid-area: 2 / 2 / 3 / 4; } .hand #zurufleiste button { height: 38px; } #bank-spiel { --rufplatz: 46px; } }
 @media (orientation: portrait) and (min-width: 700px) and (min-height: 760px) { .mit-zurufen #spiel-papier { margin-top: calc(2.2 * min((100cqw - 220px) / 7, 66px) + 38px - 138px + var(--rufplatz)); } #zurufleiste:has(~ #spiel-papier:not([hidden])), #spiel-papier:not([hidden]) ~ #zurufleiste { translate: -90px 0; } }
 /* Wo es eng ist, geht beim Miträtseln das Brett vor. */
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 740px) { .hand #zurufleiste button { height: 38px; } #zurufleiste { margin-top: 5px; } #zurufleiste .otter { height: 33px; } #bank-spiel { --rufplatz: 43px; } }
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 740px), (orientation: landscape) and (max-height: 480px) { .mit-zurufen:has(#steine:not([hidden])) #zurufleiste { display: none; } .mit-zurufen #steine { margin-top: 4px; } }
-@media (prefers-reduced-motion: reduce) { .geschenk { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .geschenk, .k-brett.fest::after { animation: none; } }
 
 /* ---------- Der Otter beim Warten ---------- */
 

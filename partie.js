@@ -48,7 +48,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
     gepokt: [],           // wer in dieser Partie schon den Poke-Otter geschickt hat: { id, wer, an, zugNr }, siehe pokeotter.js
-    geschenk: null,       // die Überraschung, die jemand beim Zuschauen geschickt hat: { feld, wert, von }, siehe darfSchenken()
+    geschenk: null,       // die Überraschung, die jemand beim Zuschauen geschickt hat: { feld, art, von }, siehe darfSchenken()
     ausgezaehlt: null,    // wer die Partie mit „Jetzt auszählen“ beendet hat, siehe ausgezaehlt()
     verlauf: []           // jeder Zug, für den Punktezettel und die Nachlese, siehe verlauf.js
   };
@@ -134,10 +134,19 @@ export const darfPoken = (s, wer) => s.phase === "legen" && wer !== s.amZug && !
 // ---------- Überraschung vom Otter ----------
 
 // Wer übers Internet zuschaut, kann einen Otter schicken, zusammen einmal je Partie. Er versteckt eine Überraschung auf einem freien Feld.
-// Wohin und wie viel, entscheidet der Zufall: So kann niemand einer bestimmten Person helfen. Wer das Feld zuerst belegt, bekommt die Punkte.
+// Punkte bringt sie niemandem: Belegt jemand das Feld, feiern alle, und die Lichter am Brett bleiben an. Wie gefeiert wird, entscheidet der Zufall.
+// Wo sie liegt, sieht nur, wer zuschaut. Die anderen erfahren nach jedem Wort, wie nah es war, und suchen gemeinsam.
 // Ob sie noch daliegt, sagt das Brett. Kommt das Wort wieder herunter, liegt sie also auch wieder da.
-export const GESCHENKE = [5, 10, 15, 20];
+export const GESCHENKE = ["parade", "feuerwerk", "blasen"];
 export const geschenkFeld = s => s.geschenk && !s.brett[s.geschenk.feld] ? s.geschenk.feld : null;
+export const geschenkGefunden = s => Boolean(s.geschenk && s.brett[s.geschenk.feld]);
+// Wie nah das letzte Wort der Überraschung kam: „heiß“, „warm“, „kalt“ oder null. Gezählt wird in Feldern, nicht schräg.
+export function geschenkNaehe(s) {
+  const feld = geschenkFeld(s);
+  if (!feld || s.letzterZug?.art !== "gelegt") return null;
+  const g = feldPos(feld), weit = Math.min(...s.letzterZug.felder.map(feldPos).map(({ x, y }) => Math.abs(x - g.x) + Math.abs(y - g.y)));
+  return weit <= 2 ? "heiß" : weit <= 5 ? "warm" : "kalt";
+}
 export const darfSchenken = s => s.phase === "legen" && !s.geschenk && !s.offline && geschenkFelder(s.brett).length > 0;
 
 // Felder, an die man mit einem Wort gut herankommt: in einer Linie mit einem Stein, aber nicht direkt daneben. Bonusfelder bleiben frei.
@@ -150,7 +159,7 @@ export function geschenkFelder(brett) {
   }
   return nah.length ? nah : daneben;
 }
-const geschenkPasst = g => g === undefined || g === null || istObjekt(g) && Boolean(feldPos(g.feld)) && GESCHENKE.includes(g.wert) && istText(g.von, 32) && g.von === saubererName(g.von);
+const geschenkPasst = g => g === undefined || g === null || istObjekt(g) && Boolean(feldPos(g.feld)) && GESCHENKE.includes(g.art) && istText(g.von, 32) && g.von === saubererName(g.von);
 
 // Sich selbst anzuzweifeln ist nur ein Nachschlagen und kostet nichts.
 const strafeFuer = s => s.einstellungen.strafeAnzweifeln && !spieltAllein(s) ? STRAFE_ANZWEIFELN : 0;
@@ -222,9 +231,8 @@ const nurWorte = woerter => woerter.map(({ wort, punkte, felder }) =>
 // Ein gelegtes Wort zählt sofort, nachgezogen wird gleich mit. Es steht in `offen` und lässt sich
 // anzweifeln, bis die nächste Person ihren ersten Stein legt. Damit ist es angenommen, auch für alle anderen.
 function werten(s, { punkte, woerter, extra }) {
-  const wer = s.amZug, person = s.spieler[wer], liegt = geschenkFeld(s), bonus = s.entwurf.some(e => e.feld === liegt) ? s.geschenk.wert : 0;
-  punkte += bonus;
-  const zug = { punkte, woerter: nurWorte(woerter), extra, ...bonus ? { bonus } : {} };
+  const wer = s.amZug, person = s.spieler[wer];
+  const zug = { punkte, woerter: nurWorte(woerter), extra };
   const davor = { zugNr: s.zugNr, passenInFolge: s.passenInFolge, letzterZug: s.letzterZug }, blieb = [...person.steine]; // für ungeschehen()
   festhalten(s, { art: "gelegt", ...zug, strafe: 0, felder: s.entwurf.map(e => e.feld) }, bankVor(s), gelegtText(s.entwurf));
   for (const { feld, stein, buchstabe } of s.entwurf) s.brett[feld] = { stein, buchstabe };
@@ -581,7 +589,7 @@ const AKTIONEN = {
     tun(s, { von }, zufall) {
       const name = saubererName(von), felder = geschenkFelder(s.brett);
       if (!name || !darfSchenken(s)) ablehnen();
-      s.geschenk = { feld: felder[zufall(felder.length)], wert: GESCHENKE[zufall(GESCHENKE.length)], von: name };
+      s.geschenk = { feld: felder[zufall(felder.length)], art: GESCHENKE[zufall(GESCHENKE.length)], von: name };
     }
   },
   // Gleich auszählen, ohne zu Ende zu spielen. person: wer das wollte, falls das Gerät es weiß
@@ -788,12 +796,15 @@ function offenPasst(s) {
     && Array.isArray(o.steine) && o.steine.length > 0 && o.steine.every(e => istObjekt(e) && s.brett[e.feld]?.stein === e.stein);
 }
 
+// Am ersten Tag brachte die Überraschung noch Punkte.
+const geschenkAnheben = g => istObjekt(g) && g.art === undefined && [5, 10, 15, 20].includes(g.wert) ? { feld: g.feld, art: GESCHENKE[0], von: g.von } : g ?? null;
+
 // Hebt einen Stand aus einer älteren Fassung an. Dort wartete ein gelegtes Wort noch auf Zustimmung,
 // es liegt jetzt wieder als Entwurf da.
 export function anheben(s) {
   if (!istObjekt(s) || !istObjekt(s.einstellungen)) return s;
   const wartet = s.phase === "pruefen" || (s.phase === "nachschlagen" && !s.offen);
-  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, zweifler: s.zweifler ?? null, stimmen: s.stimmen ?? null, erwartet: s.erwartet ?? null, offline: s.offline ?? null, gepokt: s.gepokt ?? [], geschenk: s.geschenk ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
+  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, zweifler: s.zweifler ?? null, stimmen: s.stimmen ?? null, erwartet: s.erwartet ?? null, offline: s.offline ?? null, gepokt: s.gepokt ?? [], geschenk: geschenkAnheben(s.geschenk), einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
 }
 
 // Prüft einen gespeicherten Stand. Liefert null oder eine verständliche Fehlermeldung.

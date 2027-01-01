@@ -2940,7 +2940,7 @@ if (typeof document === "undefined") {
   test("Überraschung", "Wer zuschaut, schickt den Otter einmal je Partie, und erst, wenn ein Wort liegt", () => {
     gleich(senden(partie(), "geschenk", undefined, { name: "Mia" }).ok, false, "leeres Brett:");
     const s = geschickt(haus());
-    ja(!s.brett[s.geschenk.feld] && !r.bonusAuf(s.geschenk.feld) && p.GESCHENKE.includes(s.geschenk.wert));
+    ja(!s.brett[s.geschenk.feld] && !r.bonusAuf(s.geschenk.feld) && p.GESCHENKE.includes(s.geschenk.art));
     gleich([s.geschenk.von, s.zugNr, s.offen.wer, p.darfZuruecknehmen(s, 0)], ["Mia", 2, 0, true]);
     gleich(senden(s, "geschenk", undefined, { name: "Tom" }).ok, false);
     gleich(senden(haus(), "geschenk", undefined, { name: " " }).ok, false);
@@ -2955,26 +2955,36 @@ if (typeof document === "undefined") {
     ja(felder.length > 3); ja(felder.every(f => !brett[f] && !r.bonusAuf(f)));
     gleich(p.geschenkFelder({}), []);
   });
-  test("Überraschung", "Wer das Feld belegt, bekommt die Punkte. Nimmt man das Wort zurück oder gilt es nicht, liegt sie wieder da", () => {
-    const ohne = haus(), s = { ...structuredClone(ohne), geschenk: { feld: "K10", wert: 15, von: "Mia" } };
-    const gelegt = x => tu(lege(x, "TE", "K9", "s"), "zugLegen", 1), a = gelegt(ohne), b = gelegt(s);
-    gleich([b.spieler[1].punkte - a.spieler[1].punkte, b.letzterZug.bonus, a.letzterZug.bonus, p.geschenkFeld(s), p.geschenkFeld(b)], [15, 15, undefined, "K10", null]);
+  const versteckt = (feld, art = "parade") => ({ ...structuredClone(haus()), geschenk: { feld, art, von: "Mia" } });
+  const steGelegt = x => tu(lege(x, "TE", "K9", "s"), "zugLegen", 1);
+  test("Überraschung", "Gefunden ist sie, sobald ein Stein darauf liegt. Punkte gibt es keine. Ohne das Wort liegt sie wieder da", () => {
+    const s = versteckt("K10"), a = steGelegt(haus()), b = steGelegt(s);
+    gleich([b.spieler[1].punkte, b.letzterZug.bonus], [a.spieler[1].punkte, undefined]);
+    gleich([p.geschenkFeld(s), p.geschenkGefunden(s), p.geschenkFeld(b), p.geschenkGefunden(b), p.geschenkGefunden(a)], ["K10", false, null, true, false]);
     gleich(reise(b).stand, b);
-    gleich(p.rechnungVon(b, 1, true, true).at(-1).was, "STE, Otter +15");
-    const zurueck = tu(b, "zuruecknehmen", 1);
-    gleich([zurueck.spieler[1].punkte, p.geschenkFeld(zurueck), gelegt(zurueck).spieler[1].punkte], [0, "K10", b.spieler[1].punkte]);
-    const weg = tu(tu(b, "anzweifeln", 0), "urteil", "ipad", { gueltig: false });
-    gleich([weg.spieler[1].punkte, p.geschenkFeld(weg)], [0, "K10"]);
-    // Die Nachlese vergleicht ohne sie, die Punkte am Ende stimmen trotzdem.
-    const ende = tu(b, "beenden", "ipad"), zuege = v.partieLesen(v.partieAus(ende));
-    gleich([zuege[1].punkte, zuege[1].bonus], [b.letzterZug.punkte, 15]);
-    gleich(v.partieLesen(v.partieAus(tu(weg, "beenden", "ipad")))[1].punkte, 0);
+    gleich(p.geschenkFeld(tu(b, "zuruecknehmen", 1)), "K10");
+    gleich(p.geschenkFeld(tu(tu(b, "anzweifeln", 0), "urteil", "ipad", { gueltig: false })), "K10");
+  });
+  test("Überraschung", "Nach jedem Wort: heiß, warm oder kalt", () => {
+    const nah = feld => p.geschenkNaehe(steGelegt(versteckt(feld)));
+    gleich(["K12", "L11", "K13", "K15", "A1", "K10"].map(nah), ["heiß", "heiß", "warm", "warm", "kalt", null]);
+    gleich([p.geschenkNaehe(haus()), p.geschenkNaehe(tu(versteckt("K12"), "passen", 1))], [null, null]);
+  });
+  test("Überraschung", "Partien vom ersten Tag: Aus Extrapunkten wird ein Fest, schon gezählte bleiben", () => {
+    const s = steGelegt(haus()), plus = z => ({ ...z, punkte: z.punkte + 15, bonus: 15 });
+    const alt = { ...s, geschenk: { feld: "K10", wert: 15, von: "Mia" }, verlauf: s.verlauf.with(-1, plus(s.verlauf.at(-1))), letzterZug: plus(s.letzterZug), offen: plus(s.offen), spieler: s.spieler.with(1, { ...s.spieler[1], punkte: s.spieler[1].punkte + 15 }) };
+    const neu = post.briefLesen({ v: 5, ids: [], stand: JSON.parse(JSON.stringify(alt)) }).stand;
+    gleich(neu.geschenk, { feld: "K10", art: "parade", von: "Mia" });
+    gleich(p.rechnungVon(neu, 1, true, true).at(-1).was, "STE, Otter +15");
+    gleich(tu(neu, "zuruecknehmen", 1).spieler[1].punkte, 0);
+    const zuege = v.partieLesen(v.partieAus(tu(neu, "beenden", "ipad")));
+    gleich([zuege[1].punkte, zuege[1].bonus], [s.letzterZug.punkte + 15, 15]);
   });
   test("Überraschung", "Ältere Fassungen laden neu, solange eine da ist. Kaputte fallen im Brief auf", () => {
     const s = geschickt(haus());
-    gleich([post.briefSchreiben({ stand: haus(), ids: [] }).v, post.briefSchreiben({ stand: s, ids: [] }).v], [1, 5]);
+    gleich([post.briefSchreiben({ stand: haus(), ids: [] }).v, post.briefSchreiben({ stand: s, ids: [] }).v], [1, 6]);
     gleich(reise(s).stand, s);
-    for (const g of [5, {}, { ...s.geschenk, feld: "Z1" }, { ...s.geschenk, wert: 500 }, { ...s.geschenk, von: "" }, { ...s.geschenk, von: "x".repeat(40) }]) gleich(reise({ ...s, geschenk: g }).fehler, "kaputt", JSON.stringify(g));
+    for (const g of [5, {}, { ...s.geschenk, feld: "Z1" }, { ...s.geschenk, art: "punkte" }, { ...s.geschenk, von: "" }, { ...s.geschenk, von: "x".repeat(40) }]) gleich(reise({ ...s, geschenk: g }).fehler, "kaputt", JSON.stringify(g));
     gleich(reise({ ...s, verlauf: [{ ...s.verlauf[0], bonus: 900 }] }).fehler, "kaputt");
   });
   test("Garderobe", "Ab 18 Uhr Schlafanzug, ab 5 Uhr wieder Kaffee", () => {

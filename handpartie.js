@@ -5,7 +5,7 @@
 // Bänkchen, Ziehen und Tauschen kommen aus baenkchen.js. Regeln und Ablauf bleiben in partie.js.
 
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen, geschenkFeld } from "./partie.js";
+import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen, geschenkFeld, geschenkGefunden, geschenkNaehe } from "./partie.js";
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
 import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, revancheFragen, revancheFrageZu, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
@@ -396,16 +396,17 @@ function wortZeigen(vorher, z) {
   for (const feld of z.felder) delete davor[feld];
   const { woerter, extra, gueltig } = pruefeEntwurf(davor, entwurf);
   if (!gueltig) return;
-  const mitStand = stand.phase !== "ende", hing = auftritt, meiner = auftritt = mitStand && !ruhig() ? { wer: z.wer, punkte: z.punkte } : null, fund = z.bonus ? z.felder.find(f => f === stand.geschenk?.feld) : null;
+  const mitStand = stand.phase !== "ende", hing = auftritt, meiner = auftritt = mitStand && !ruhig() ? { wer: z.wer, punkte: z.punkte } : null;
   if (meiner || hing) bank.zeichnen(); // hing: Das Wort davor wurde noch gezählt, als schon das nächste kam
   buehne.wertungZeigen({
-    woerter, extra, kommt: kommt ? [...z.felder].sort(leseReihe) : [], schild: `+${z.punkte}`, bonus: fund ? { feld: fund, wert: z.bonus } : null,
+    woerter, extra, kommt: kommt ? [...z.felder].sort(leseReihe) : [], schild: `+${z.punkte}`,
     aufschreiben() {
       if (!meiner || auftritt !== meiner) return;
       auftritt = null;
       bank.zeichnen();
       $(".k-leute").children[z.wer]?.animate([{ scale: 1 }, { scale: 1.35, offset: 0.35 }, { scale: 1 }], { duration: 420, easing: "ease-out" });
       tribuene.aufloesen();
+      geschenkMelden();
     }
   });
 }
@@ -419,8 +420,12 @@ function brettZeichnen() {
   const dazu = (feld, { stein, buchstabe }, klasse) => steine.set(feld, { buchstabe, punkte: steinInfo(stein).punkte, nr: stein, klasse });
   for (const [feld, f] of Object.entries(stand.brett)) dazu(feld, f, letzte.has(feld) ? "letzter" : "");
   if (legt) for (const e of stand.entwurf) dazu(e.feld, e, `neu${pruefung.code === "reihe" ? " falsch" : ""}${probiert() ? " probe" : ""}`);
-  brett.zeichnen(steine, legt ? stand.marke : null, new Set(legt && pruefung.code === "luecke" ? pruefung.felder : []), geschenkFeld(stand));
+  brett.zeichnen(steine, legt ? stand.marke : null, new Set(legt && pruefung.code === "luecke" ? pruefung.felder : []), siehtGeschenk() ? geschenkFeld(stand) : null);
+  brett.bild.classList.toggle("fest", geschenkGefunden(stand));
 }
+
+// Wer spielt, soll suchen. Beim Miträtseln bleibt sie auch verborgen, denn da hält man jemandem das Handy hin. Am Ende sehen alle, wo sie lag.
+const siehtGeschenk = () => stand.phase === "ende" ? !stand.offen : darfSpicken() && geliehen() === null;
 
 // So groß, dass das Brett auch neben einem langen Text stehen bleibt, siehe hand.css
 const GROSS = matchMedia("(orientation: portrait) and (min-width: 700px) and (min-height: 760px), (orientation: landscape) and (min-width: 900px) and (min-height: 481px)");
@@ -499,7 +504,7 @@ const titel = text => el("h1", {}, text), satz = (text, klasse = "") => el("p", 
 const mitZweifel = (s, zweifel) => el("div", { klasse: "k-zuletzt" }, s, zweifel);
 // Was der eigene Entwurf bringt, oder was daran noch nicht stimmt. In der Wartezeit steht dabei, dass es der eigene ist.
 function vorschau() {
-  const p = pruefeEntwurf(stand.brett, stand.entwurf), zeile = satz(p.gueltig ? `${probiert() && geliehen() === null ? "Dein Plan: " : ""}${woerterText(p)}${stand.entwurf.some(e => e.feld === geschenkFeld(stand)) ? " + 🎁" : ""}` : liegtWas() ? p.grund : "", p.gueltig ? "vorschau" : "grund");
+  const p = pruefeEntwurf(stand.brett, stand.entwurf), zeile = satz(p.gueltig ? `${probiert() && geliehen() === null ? "Dein Plan: " : ""}${woerterText(p)}` : liegtWas() ? p.grund : "", p.gueltig ? "vorschau" : "grund");
   if (notiz) zeile.append(" ", el("small", {}, notiz));
   const rat = teamrat();
   return rat.some(v => !v.liegt) ? ratzeile(zeile, rat, netz.geraet) : zeile;
@@ -638,13 +643,27 @@ function zurufeZeigen() {
   if (weg !== "netz" || stand.runde) return zurufe.weg();
   zurufe.zeigen({ netz, stand, ich, schaut: darfSpicken(), sichern: () => sichern({ leise: true }), da: imNetz, schenken: name => { if (netzEinwerfen({ typ: "geschenk", name })) netzZeigen(); } });
 }
-// Kommt der Otter, während hier niemand hinsieht, läuft er beim nächsten Mal. Woran man ihn erkennt, merkt sich das Gerät.
+// Was mit der Überraschung geschieht, zeigt jedes Gerät einmal: Der Otter kommt, nach jedem Wort ein Hinweis, am Ende das Fest.
+// Sieht gerade niemand hin, holt es das beim nächsten Mal nach. Was schon zu sehen war, merkt sich das Gerät.
 function geschenkMelden() {
-  const g = weg === "netz" && !stand.runde ? stand.geschenk : null, kennung = g ? `${stand.auslosung?.join("-")} ${g.feld}` : null;
-  if (!g || netz.geschenk === kennung || document.hidden) return;
-  netz.geschenk = kennung;
-  sichern({ leise: true });
-  if (geschenkFeld(stand)) zurufe.otterKommt(g);
+  const g = weg === "netz" && !stand.runde ? stand.geschenk : null;
+  if (!g || document.hidden) return;
+  const kennung = `${stand.auslosung?.join("-")} ${g.feld}`, wort = wortKennung(stand), gefunden = geschenkGefunden(stand);
+  const merken = neu => { Object.assign(netz, neu); sichern({ leise: true }); };
+  if (netz.geschenk !== kennung) {
+    merken({ geschenk: kennung, nah: wort }); // das Wort, das schon dalag, zählt nicht
+    if (!gefunden) return zurufe.otterKommt(g, siehtGeschenk());
+  }
+  if (auftritt) return; // erst, wenn das Wort gezählt ist
+  if (gefunden) {
+    if (netz.gefeiert === kennung) return;
+    merken({ gefeiert: kennung });
+    const fund = stand.verlauf.findLast(z => z.art === "gelegt" && z.felder?.includes(g.feld)) ?? stand.letzterZug;
+    zurufe.feiern(g, fund?.felder?.includes(g.feld) ? name(fund.wer) : null);
+  } else if (wort && netz.nah !== wort) {
+    merken({ nah: wort });
+    if (stand.phase === "legen" && !siehtGeschenk()) zurufe.hinweis(geschenkNaehe(stand));
+  }
 }
 
 // Unter der Meldung, solange jemand anderes dran ist. Am Anfang der Partie steht da, dass es überhaupt geht. Auf dem Handy würde

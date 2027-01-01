@@ -211,7 +211,7 @@ async function blattOeffnen() {
 }
 
 async function schenken() {
-  if (await fragen("Otter losschicken?", "Er versteckt eine Überraschung irgendwo auf dem Brett. Wer sie zuerst überdeckt, bekommt 5 bis 20 Punkte extra. Das geht nur einmal je Partie, für alle beim Zuschauen zusammen.", [["ja", "Los, Otter!", "haupt"], ["nein", "Noch nicht"]]) !== "ja" || !p) return;
+  if (await fragen("Otter losschicken?", "Er versteckt eine Überraschung für alle auf dem Brett. Nur ihr beim Zuschauen seht, wo sie liegt. Legt jemand darauf, wird gefeiert. Das geht einmal je Partie, für euch alle zusammen.", [["ja", "Los, Otter!", "haupt"], ["nein", "Noch nicht"]]) !== "ja" || !p) return;
   const name = await wieHeisstDu(p.netz, "So erfahren alle, wer den Otter geschickt hat.");
   if (!name || !p || keineLeitung()) return;
   if (!darfSchenken(p.stand)) return melden(p.stand.geschenk ? "Da war jemand schneller, der Otter ist schon unterwegs." : "Das geht gerade nicht. Versuch es gleich noch einmal.");
@@ -220,16 +220,71 @@ async function schenken() {
 
 // ---------- Der Otter bringt etwas ----------
 
-// Läuft einmal je Gerät und Überraschung. Ein Otter läuft quer übers Brett und lässt sie auf ihrem Feld fallen.
-export function otterKommt({ feld, von }) {
-  melden(`${von} schickt einen Otter! Wer zuerst auf 🎁 legt, bekommt Extrapunkte.`, 4500);
+// Läuft einmal je Gerät und Überraschung. Wer zuschaut (sieht), sieht den Otter sie fallen lassen. Bei allen anderen läuft er nur
+// quer übers Brett, immer auf derselben Höhe: Sonst wüssten sie schon die Zeile.
+export function otterKommt({ feld, von }, sieht) {
+  melden(sieht ? `${von} schickt einen Otter! Nur wer zuschaut, sieht das 🎁.` : `${von} schickt einen Otter! Er versteckt eine Überraschung für euch alle. Findet sie gemeinsam.`, 6000);
   ton.rasseln(0.7);
-  const gabe = $(`[data-feld="${feld}"] .geschenk`);
-  if (ruhig() || !gabe || $("#spiel-brett").hidden) return;
-  const { x, y } = feldPos(feld), links = (x + 0.5) / 15 * 100, von0 = x < 7 ? 125 : -25, bild = el("div", { klasse: "bringt", style: `top:${(y + 0.9) / 15 * 100}%` }, otterBild("reicht"));
+  if (ruhig() || $("#spiel-brett").hidden) return;
+  const { x, y } = sieht ? feldPos(feld) : { x: 7, y: 8 }, links = (x + 0.5) / 15 * 100, von0 = x < 7 ? 125 : -25, bild = el("div", { klasse: "bringt", style: `top:${(y + 0.9) / 15 * 100}%` }, otterBild("reicht"));
   $("#buehne").append(bild);
-  const lauf = bild.animate([{ left: `${von0}%`, rotate: "-5deg" }, { left: `${links + (von0 - links) * 0.5}%`, rotate: "5deg", offset: 0.3 }, { left: `${links}%`, rotate: "-4deg", offset: 0.55 }, { left: `${links}%`, rotate: "4deg", offset: 0.7 }, { left: `${von0}%`, rotate: "-5deg" }], { duration: 2600, easing: "ease-in-out" });
-  gabe.animate([{ scale: 0, opacity: 0 }, { scale: 0, opacity: 0, offset: 0.8 }, { scale: 1.9, opacity: 1, offset: 0.92 }, { scale: 1, opacity: 1 }], { duration: 2100 });
-  setTimeout(() => ton.klack(0.9), 1700);
+  const lauf = sieht
+    ? bild.animate([{ left: `${von0}%`, rotate: "-5deg" }, { left: `${links + (von0 - links) * 0.5}%`, rotate: "5deg", offset: 0.3 }, { left: `${links}%`, rotate: "-4deg", offset: 0.55 }, { left: `${links}%`, rotate: "4deg", offset: 0.7 }, { left: `${von0}%`, rotate: "-5deg" }], { duration: 2600, easing: "ease-in-out" })
+    : bild.animate([{ left: "-25%", rotate: "-5deg" }, { left: "12%", rotate: "5deg" }, { left: "50%", rotate: "-5deg" }, { left: "88%", rotate: "5deg" }, { left: "125%", rotate: "-5deg" }], { duration: 2600 });
   lauf.finished.catch(() => {}).finally(() => bild.remove());
+  if (!sieht) return;
+  $(`[data-feld="${feld}"] .geschenk`)?.animate([{ scale: 0, opacity: 0 }, { scale: 0, opacity: 0, offset: 0.8 }, { scale: 1.9, opacity: 1, offset: 0.92 }, { scale: 1, opacity: 1 }], { duration: 2100 });
+  setTimeout(() => ton.klack(0.9), 1700);
 }
+
+function otterRuft(name, text) {
+  schlange.push({ id: "otter", name, text });
+  naechsterRuf();
+}
+const NAEHE = { heiß: "Heiß! Die Überraschung ist ganz nah. 🔥", warm: "Warm! Die Überraschung ist nicht weit weg.", kalt: "Kalt! Die Überraschung liegt woanders. ❄️" };
+export function hinweis(naehe) {
+  if (naehe && !stumm()) otterRuft("Otter:", NAEHE[naehe]);
+}
+
+// ---------- Das Fest ----------
+
+// Liegt über allem, auch über einem offenen Dialog. Jeder Tipp geht hindurch, es hält also niemanden auf.
+// Wer die Zurufe stummgeschaltet hat, liest es nur. Die Lichter am Brett gehen bei allen an, siehe .fest in hand.css.
+export function feiern({ art }, wer) {
+  const text = "hat die Überraschung gefunden! Jetzt feiern alle. 🎉";
+  if (stumm()) return melden(`${wer ?? "Jemand"} ${text}`);
+  otterRuft(wer ?? "Jemand", text);
+  ton.rasseln(1);
+  ticken(60);
+  if (ruhig()) return;
+  const fest = el("div", { klasse: "otterfest", popover: "manual", "aria-hidden": "true" });
+  document.body.append(fest);
+  fest.showPopover?.();
+  Promise.allSettled(FESTE[art](fest).map(a => a.finished)).then(() => fest.remove());
+}
+const zwischen = (a, b) => a + Math.random() * (b - a);
+const FESTE = {
+  // Ein Umzug quer über den Bildschirm
+  parade: fest => ["koenig", "tanzt", "rocker", "zauberer", "pirat", "astronaut", "koch", "jubelt"].flatMap((name, i) => {
+    const otter = otterBild(name), huelle = el("div", { klasse: "zieht" }, otter);
+    fest.append(huelle);
+    return [huelle.animate([{ left: "-45%" }, { left: "130%" }], { duration: 5200, delay: i * 950, fill: "both" }),
+      otter.animate([{ translate: "0 0", rotate: "-6deg" }, { translate: "0 -14%", rotate: "0deg" }, { translate: "0 0", rotate: "6deg" }, { translate: "0 -14%", rotate: "0deg" }, { translate: "0 0", rotate: "-6deg" }], { duration: 900, iterations: 14, easing: "ease-in-out" })];
+  }),
+  feuerwerk: fest => Array.from({ length: 11 }, (_, i) => {
+    const x = zwischen(12, 88), y = zwischen(12, 55), farbe = Math.floor(zwischen(0, 360)), weit = Math.min(innerWidth, innerHeight) * zwischen(0.16, 0.3), delay = i * 480;
+    setTimeout(() => { if (fest.isConnected) ton.tupfen(0.8); }, delay);
+    return Array.from({ length: 26 }, (_, k) => {
+      const funke = el("i", { klasse: "funke", style: `left:${x}%;top:${y}%;background:hsl(${farbe + k % 2 * 45} 95% 68%)` }), winkel = k / 26 * 2 * Math.PI, r = weit * (k % 2 ? 1 : 0.6), dx = Math.cos(winkel) * r, dy = Math.sin(winkel) * r;
+      fest.append(funke);
+      return funke.animate([{ translate: "0 0", scale: 0.4, opacity: 0 }, { translate: "0 0", scale: 1, opacity: 1, offset: 0.02, easing: "cubic-bezier(.1, .7, .3, 1)" }, { translate: `${dx}px ${dy}px`, scale: 1, opacity: 1, offset: 0.55, easing: "ease-in" }, { translate: `${dx * 1.05}px ${dy + 60}px`, scale: 0.3, opacity: 0 }], { duration: 1700, delay, fill: "both" });
+    });
+  }).flat(),
+  // Seifenblasen, in manchen schwebt ein Otter mit
+  blasen: fest => Array.from({ length: 34 }, (_, i) => {
+    const name = ["tanzt", "schlaeft", "verliebt", "kichert", "kopfstand", "staunt"][i / 4], gr = name ? zwischen(110, 160) : zwischen(24, 80), quer = zwischen(-70, 70);
+    const blase = el("div", { klasse: "seifenblase", style: `left:${name ? 2 + i / 4 * 14 : zwischen(0, 94)}%;width:${gr}px` }, name ? otterBild(name) : null);
+    fest.append(blase);
+    return blase.animate([{ translate: "0 20px" }, { translate: `${quer}px ${-innerHeight * 0.4}px`, rotate: "9deg" }, { translate: `${-quer * 0.5}px ${-innerHeight * 0.8}px`, rotate: "-7deg" }, { translate: `${quer}px ${-innerHeight - 200}px`, rotate: "5deg" }], { duration: zwischen(4200, 6500), delay: zwischen(0, 2200), fill: "both", easing: "linear" });
+  })
+};
