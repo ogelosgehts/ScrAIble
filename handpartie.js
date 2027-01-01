@@ -70,12 +70,12 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
   weg = derWeg;
   if (location.hash !== `#${weg}` && !raum) history.replaceState(null, "", `#${weg}`); // der Schlüssel aus der Einladung bleibt nicht in der Adresse stehen
   if (!$("link[href='hand.css']")) document.head.append(el("link", { rel: "stylesheet", href: "hand.css" }));
-  brett = kleinesBrett({ tippen: feldTippen, aufZoom: nah => { $("#ganzes-brett").hidden = !nah; } });
+  brett = kleinesBrett({ tippen: feldTippen });
   bank = bankMit({ klasse: "hand", empfangen, ansicht, tun, verlassen, menue: menueZeigen, brett: { feldAn: brett.feldAn, ueberFeld: brett.ueberFeld, zielZeigen, legen: steinLegen } });
   brett.flaeche.append(el("div", { id: "buehne" }));
   $("#spiel-lage").after($("#beutel")); // derselbe wie neben dem Brett auf dem iPad, hier steht er bei den eigenen Steinen
   beiTippWeiter(buehne.ueberspringen);
-  $("#spiel-brett").replaceChildren(brett.bild, el("button", { id: "ganzes-brett", type: "button", hidden: true, onclick: brett.weit }, "Ganzes Brett"));
+  $("#spiel-brett").replaceChildren(brett.bild);
   window.addEventListener("keydown", tasteDruecken);
   GROSS.addEventListener("change", zeigen); // gedreht: Dann ist womöglich Platz für das Brett
   document.addEventListener("visibilitychange", () => {
@@ -156,7 +156,6 @@ const strafeSchalter = () => el("label", { klasse: "schalter" }, el("input", { t
 function beginnen(neuer) {
   stand = neuer;
   frisch = true;
-  brett.weit();
   if (weg === "reihum") { zu = true; gerade = false; }
   else { ich = 0; code = { kennung: neueKennung(), nr: 0, zeigen: null, urteil: null }; codeMachen(); }
   zuletztMerken(weg);
@@ -187,7 +186,6 @@ function handeln(aktion) {
   aufheben(vorher, stand);
   klingen(vorher, stand);
   if (!lokal) nachZug(vorher, aktion);
-  if (aktion.typ === "steinWaehlen" && stand.marke) brett.mitnehmen(stand.marke.feld);
   sichern({ leise: lokal && weg === "netz" });
   zeigen();
   return true;
@@ -200,7 +198,6 @@ function klingen(vorher, jetzt) {
 
 // Nach allem, was über den eigenen Entwurf hinausgeht
 function nachZug(vorher, aktion) {
-  brett.weit();
   const gewechselt = stand.zugNr !== vorher.zugNr, neu = aktion.typ === "neuePartie";
   if (neu) frisch = true;
   if (aktion.typ === "zugLegen") rueckfristStarten(meinZug());
@@ -240,17 +237,14 @@ function zuruecknehmen() {
   handeln({ typ: "zuruecknehmen", wer: stand.offen.wer });
 }
 
-function feldTippen(feld, { nah, heran }) {
-  if (!stand || !darfSetzen()) return heran();
-  if (stand.brett[feld] && !stand.inHand) return heran();
-  if (stand.inHand && !nah) { heran(); if (brett.istNah()) return; } // erst zielen, dann legen
+function feldTippen(feld) {
+  if (!stand || !darfSetzen() || (stand.brett[feld] && !stand.inHand)) return;
   // Ein versehentlicher Doppeltipp soll den gerade gelegten Stein nicht gleich zurückschicken.
   if (letzteAblage.feld === feld && Date.now() - letzteAblage.zeit < 400) return;
   const vorher = stand.entwurf.length;
   ticken();
   if (!handeln({ typ: "feldTippen", wer: "ipad", feld })) return;
   if (stand.entwurf.length > vorher) letzteAblage = { feld, zeit: Date.now() };
-  if (stand.marke || stand.entwurf.length) heran(); else brett.weit();
 }
 
 // Mit Tastatur: Feld anklicken, Wort schreiben. Die Eingabetaste legt, die Rücktaste nimmt den letzten Stein zurück.
@@ -507,7 +501,7 @@ function ansichtWaehlen(auswahl) {
     else if (stand.zugNr > 1 || geradeAusgestiegen(stand).length) lage.push(mitZweifel(satz(zuletztSatz()), hilfe));
     else if (loseSatz()) lage.push(satz(loseSatz())); // auch wer anfängt, will wissen, warum
     if (!stand.inHand && !zweifel && stand.zugNr < 4 && !vorigesUrteil(stand, wer())) lage.push(satz(stand.marke ? PFEIL_DREHEN : mitMaus ? "Zieh Steine aufs Brett. Oder klicke auf ein Feld und schreib dein Wort." : ziehHinweis(), "hinweis"));
-    if (stand.inHand) lage.push(satz(brett.istNah() ? "Jetzt das Feld antippen." : `${TIPPE} dorthin, wo der Stein liegen soll.`, "hinweis"));
+    if (stand.inHand) lage.push(satz(`${TIPPE} dorthin, wo der Stein liegen soll.`, "hinweis"));
   }
   return {
     lage,
@@ -665,7 +659,6 @@ async function zugEinlesen(paket) {
   ({ ich, stand } = e.h);
   code = { kennung: e.h.kennung, nr: e.h.nr, zeigen: null, letzter: null, urteil: null };
   if (h?.kennung === code.kennung) { entwurf = probe; entwurfAuslegen(); }
-  brett.weit();
   if (ruhig() || !wortKennung(stand)) ton.klopfen(0.6); // ein neues Wort hört man landen
   sichern();
 }
@@ -794,7 +787,7 @@ function netzUebernehmen() {
   if (stand?.phase === "legen" && ich !== null) entwurf ??= entwurfVon(stand); // ein eigenes Wort, das zu spät kam, geht vor
   if (!stand) frisch = neu.zugNr === 1 && !ablage; // lagen die Steine hier schon, kommen sie nach dem Neuladen nicht noch einmal aus dem Beutel
   else if (neu.zugNr === 1 && stand.zugNr !== 1 && wieOftZurueck(neu) <= wieOftZurueck(stand)) frisch = true;
-  if (stand && stand.zugNr !== neu.zugNr) { brett.weit(); notiz = null; }
+  if (stand && stand.zugNr !== neu.zugNr) notiz = null;
   gezeigt = neu;
   stand = structuredClone(neu);
   entwurfAuslegen();
@@ -891,7 +884,6 @@ function netzNachZug(typ) {
   if (typ === "zugLegen") rueckfristStarten(meinZug());
   if (typ === "zuruecknehmen") frisch = false; // auch nach dem allerersten Wort
   klingen(vorher, stand);
-  brett.weit();
   netzZeigen();
 }
 
