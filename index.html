@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Wortotter</title>
-<meta name="description" content="Ein Wortlegespiel: allein knobeln oder mit bis zu vier Personen spielen, ohne Anmeldung.">
+<meta name="description" content="Ein Wortlegespiel: allein knobeln oder mit bis zu sechs Personen spielen, ohne Anmeldung.">
 <meta name="theme-color" content="#2C241B">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://wortotter.de/">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Wortotter">
 <meta property="og:locale" content="de_DE">
 <meta property="og:title" content="Wortotter">
-<meta property="og:description" content="Ein Wortlegespiel: allein knobeln oder mit bis zu vier Personen spielen, ohne Anmeldung.">
+<meta property="og:description" content="Ein Wortlegespiel: allein knobeln oder mit bis zu sechs Personen spielen, ohne Anmeldung.">
 <meta property="og:url" content="https://wortotter.de/">
 <meta property="og:image" content="https://wortotter.de/icons/vorschau.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -133,6 +133,7 @@
       <div id="tisch" role="group" aria-label="Auf dem Tisch"></div>
       <div id="reihe" role="group" aria-label="Dein Bänkchen"></div>
     </div>
+    <div id="spiel-baenke" hidden></div>
     <div id="spiel-neben"></div>
     <div id="spiel-haupt"></div>
   </section>
@@ -172,7 +173,7 @@
   </div>
 </section>
 
-<!-- Der QR-Code in der Mitte, links und rechts bis zu vier Plätze, unten das Wasser. Was hier steht, macht lobbyZeichnen(). -->
+<!-- Der QR-Code in der Mitte, links und rechts bis zu sechs Plätze, unten das Wasser. Was hier steht, macht lobbyZeichnen(). -->
 <section id="lobby" class="decke" hidden>
   <header id="lobby-kopf" class="leiste">
     <button id="lobby-start" class="zurueck" aria-label="Zurück: Start">Start</button>

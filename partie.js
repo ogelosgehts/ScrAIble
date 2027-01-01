@@ -307,7 +307,7 @@ function plaetzeVergeben(s, namen, hoechstens = PERSONEN_BIS) {
   if (new Set(sauber.map(n => n.toLowerCase())).size < sauber.length) ablehnen(sauber.length === 2 ? "Nehmt zwei verschiedene Namen" : "Jeder Name darf nur einmal vorkommen");
   s.spieler = sauber.map((name, i) => ({ token: `platz-${i}`, name, steine: [], punkte: 0 }));
 }
-const ZU_VIELE = "Hier spielen schon vier";
+const ZU_VIELE = "Hier spielen schon sechs";
 
 // Ohne Verbindung zählt jede Änderung an Bänkchen oder Beutel. Einen neuen Code brauchen die Handys immer dann,
 // wenn sie etwas nicht selbst wissen können: nach dem Mischen und sobald sich beide Enden des Beutels zu nahe kommen.
@@ -588,7 +588,7 @@ const AKTIONEN = {
     phasen: ["nachschlagen"], wer: "ipad",
     tun(s, { gueltig }, zufall) { urteilen(s, Boolean(gueltig), zufall); }
   },
-  // Jede Person stimmt am eigenen Handy ab. Es gilt, was mehr als die Hälfte sagt: zu zweit also beide, zu viert drei.
+  // Jede Person stimmt am eigenen Handy ab. Es gilt, was mehr als die Hälfte sagt: zu zweit also beide, zu viert drei, zu sechst vier.
   stimmen: {
     phasen: ["nachschlagen"], wer: "alle",
     tun(s, { wer, gueltig }, zufall) {

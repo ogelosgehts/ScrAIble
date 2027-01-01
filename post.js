@@ -1,4 +1,4 @@
-// Zu zweit bis zu viert übers Internet: Jedes Handy rechnet selbst, der Briefkasten merkt sich nur den letzten Stand.
+// Zu zweit bis zu sechst übers Internet: Jedes Handy rechnet selbst, der Briefkasten merkt sich nur den letzten Stand.
 // Hier steht, was mit einem Brief passiert. Reine Funktionen, getestet in tests.js. Die Leitung steht in briefkasten.js.
 //
 // fach: { nr, stand, ids, offen }
@@ -11,9 +11,9 @@ import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEn
 import { partieAus, partieLesen } from "./verlauf.js";
 import { steinInfo, PERSONEN_BIS } from "./regeln.js";
 
-export const FASSUNG = 2; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier
-// Partien zu zweit sehen aus wie früher. So kann auch mitspielen, wessen App noch die alte Fassung hat.
-const fassungFuer = stand => stand.spieler.length > 2 || (stand.erwartet ?? 2) > 2 ? 2 : 1;
+export const FASSUNG = 3; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs
+// Kleinere Partien sehen aus wie früher. So kann auch mitspielen, wessen App noch eine alte Fassung hat.
+const fassungFuer = stand => { const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return leute > 4 ? 3 : leute > 2 ? 2 : 1; };
 const MERKEN = 12;
 
 export const neuesFach = () => ({ nr: 0, stand: null, ids: [], offen: null });

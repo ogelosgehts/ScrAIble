@@ -3,7 +3,7 @@
 #nachlese {
   --rot: #C83232; --blau: #245A9A; --gruen: #1F8A5B;
   /* Ab drei Personen hat jede ihren eigenen Stift. Auch bei Farbschwäche verschieden, je zwei mindestens 12 auseinander (OKLab, Rot- und Grünschwäche). */
-  --person-0: #245A9A; --person-1: #C65910; --person-2: #148F7A; --person-3: #8E2943;
+  --person-0: #245A9A; --person-1: #C65910; --person-2: #148F7A; --person-3: #8E2943; --person-4: #8C74F0; --person-5: #2A1206;
   --karo: 22px; --k: 22px; --ox: 0px; --oy: 0px;
   position: fixed; inset: 0; z-index: 8; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); perspective: 1800px; overflow: hidden; outline: none;
   background: var(--tisch) var(--eiche);

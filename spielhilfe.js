@@ -52,6 +52,7 @@ const partie = weg => [
   !weg || weg === "ipad" || weg === "netz" ? ["Poke-Otter", `Dauert ein Zug länger als zwei Minuten, kannst du einen ungeduldigen Otter schicken. Er quengelt, bis er weggeklickt wird. Jede Person hat ihn einmal je Partie.${weg ? "" : " Das geht am iPad und übers Internet."}`] : null,
   weg === "offline" ? ["Pause", "Tippe oben links auf „Start“. Die Partie wartet auf der Startseite."]
     : ["Pause oder Aufgeben", "Tippe oben links auf „Start“, dann wartet die Partie auf der Startseite. Aufgeben steht im Menü: Zu zweit gewinnt die andere Person, sonst spielen die anderen weiter."],
+  !weg || weg === "netz" ? ["Zuschauen", `${weg ? "Wer" : "Übers Internet: Wer"} den Link erst öffnet, wenn die Partie schon läuft, sieht live zu. „Steine ansehen“ dreht die Bänkchen aller um.`] : null,
   ["Schluss", "Alle haben zweimal hintereinander gepasst, oder der Beutel ist leer und jemand hat keine Steine mehr."],
   weg ? null : ["An verschiedenen Orten", "Wähle „Zusammen spielen“, dann „Übers Internet“, und verschicke den Link."]
 ];
@@ -87,7 +88,7 @@ export function hilfeZeigen({ raetsel = false, weg = null } = {}) {
         el("li", {}, el("span", { klasse: "probestein", "aria-hidden": "true" }, stein("W")), "Die kleine Zahl ist der Wert des Steins."),
         el("li", {}, el("span", { klasse: "probestein", "aria-hidden": "true" }, stein("_")), "Der Joker ist jeder Buchstabe und zählt nichts. Auf dem Brett ist er rot."),
         el("li", {}, el("b", { klasse: "plus" }, `+${BONUS_ALLE_STEINE}`), `Alle ${BAENKCHEN} Steine auf einmal gelegt.`))),
-    raetsel ? null : klappe("Zu zweit, zu dritt, zu viert", Boolean(weg), partie(weg)),
+    raetsel ? null : klappe("Zu zweit bis zu sechst", Boolean(weg), partie(weg)),
     raetsel || weg ? null : klappe("Rätsel", false, RAETSEL),
     klappe("Mehr zum Legen", false, TIPPS[weg] ?? TIPPS.selbst));
   d.addEventListener("close", () => d.remove());

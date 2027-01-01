@@ -10,7 +10,7 @@ import { hauptwort, endstandVon, rundenVon } from "./verlauf.js";
 
 const MEHR_AB = 5;        // so viel muss ein Zug samt Rest bringen, damit Blau etwas zu sagen hat. Eine Faustregel.
 const HOECHSTENS = 3;     // so viele andere Züge stehen neben dem eigenen
-const STATIONEN = { 2: 3, 3: 2, 4: 2 }; // so viele Züge zeigt der Otter je Person: zu zweit und zu dritt sechs, zu viert acht
+const STATIONEN = { 2: 3, 3: 2, 4: 2, 5: 1, 6: 1 }; // so viele Züge zeigt der Otter je Person: zusammen nie mehr als acht
 
 const woerterVon = (brett, gelegt) => pruefen({ brett }, gelegt).woerter.map(w => w.wort);
 

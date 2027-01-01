@@ -9,6 +9,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 const NEUIGKEITEN = [
   ["2027-01-01",
     ["besser", "Keine Revanche aus Versehen", "Bevor eine neue Partie beginnt, fragt die App jetzt nach. Und aus der Nachlese kommst du mit dem ✕ oben rechts jederzeit hinaus."],
+    ["neu", "Zuschauen", "Läuft eine Partie übers Internet schon, können alle mit dem Link live zusehen und auf Wunsch in alle Steine schauen. Danke an Sevi für die Idee!"],
+    ["neu", "Bis zu sechs Personen", "Ob am iPad, mit einem Handy für alle oder übers Internet: Jetzt ist Platz für zwei mehr. Dafür ist der Beutel schneller leer."],
     ["besser", "Pause ohne Nachfrage", "„Start“ oben links bringt dich sofort hinaus, und die Partie wartet auf dich. Aufgeben und Auszählen stehen jetzt im Menü."],
     ["besser", "Mehr Überblick bei vielen Partien", "Auf der Startseite ist jede laufende Partie nur noch eine schmale Zeile. Wo du dran bist, fällt sofort auf."],
     ["besser", "Kein Heranzoomen mehr", "Am Handy bleibt beim Legen immer das ganze Brett zu sehen."],

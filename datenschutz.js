@@ -15,7 +15,7 @@ const TEILE = () => [
 
   ["Partien übers Internet", "Damit der Zug bei den anderen ankommt, liegt der letzte Stand der Partie in einem Fach auf einem Server von Cloudflare, Inc. aus den USA. Darin stehen eure Namen, die Steine und die Züge, nach einer Revanche auch noch die der Partie davor. Euer Handy verschlüsselt das alles vorher. Der Schlüssel steht im Einladungslink hinter dem # und geht nicht an den Server.",
     "Cloudflare sieht deine IP-Adresse, die Nummer der Partie und wann du verbunden bist. Protokolle darüber können bis zu 7 Tage gespeichert sein.",
-    "Wer den Link hat, kann alles mitlesen: Namen, Steine und Züge. Eure IP-Adressen seht ihr voneinander nicht.",
+    "Wer den Link hat, kann zuschauen und alles mitlesen: Namen, Steine und Züge. Eure IP-Adressen seht ihr voneinander nicht.",
     ["30 Tage nach dem letzten Zug wird das Fach geleert. Cloudflare kann ältere Stände danach noch bis zu 30 Tage wiederherstellen, auch sie sind verschlüsselt. Mehr dazu: ", link("Datenschutz bei Cloudflare", "https://www.cloudflare.com/de-de/privacypolicy/"), "."]],
 
   ["iPad und Handys", "Am liebsten reden die Geräte direkt miteinander, und die Leitung ist verschlüsselt. Namen, Steine und Züge gehen dann nur zwischen Handys und iPad hin und her und werden auf diesen Geräten gespeichert. Damit sich die Geräte finden, tauschen sie ihre IP-Adressen aus. Jedes Handy erfährt die vom iPad, und das iPad die von jedem Handy.",
