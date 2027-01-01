@@ -19,6 +19,7 @@ import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as entwurf from "./entwurf.js";
 import * as post from "./post.js";
+import * as t from "./tipps.js";
 import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
@@ -2773,6 +2774,106 @@ if (typeof document === "undefined") {
     gleich(senden(s, "neuePartie", s.offen ? 1 - s.offen.wer : 0).stand.einstellungen.strafeAnzweifeln, false);
   });
 
+  // Wer zuschaut, rechnet seine Muscheln immer neu aus den eigenen Tipps und dem Verlauf.
+  const tribuene = (verlauf = [], mehr = {}) => ({ phase: "legen", auslosung: [3, 9], zugNr: verlauf.length + 1, amZug: verlauf.length % 2, beutel: Array(60).fill(1), passenInFolge: 0, zurueck: null,
+    spieler: ["Anna", "Ben"].map((name, i) => ({ name, steine: Array(7).fill(1), punkte: verlauf.reduce((a, z) => a + (z.wer === i ? z.punkte : 0), 0) })), verlauf, ...mehr });
+  const gezogen = (zugNr, punkte, wort = "HAUS") => ({ zugNr, wer: (zugNr - 1) % 2, art: punkte ? "gelegt" : "gepasst", punkte, ...punkte ? { woerter: [{ wort, punkte }] } : {} });
+  const tippe = (stand, ...tipps) => tipps.reduce((z, [was, einsatz]) => t.tippen(z, stand, was, einsatz), t.leererZettel("Mia", stand));
+  test("Tribüne", "Ein Treffer bringt den Einsatz mal Quote, ein Fehlgriff kostet nur den Einsatz", () => {
+    const s0 = tribuene(), z = tippe(s0, ["p20", 2]), q = t.quoten(s0).p20;
+    gleich(t.rechnen(z, s0).muscheln, t.ANFANG - 2);
+    gleich(t.rechnen(z, tribuene([gezogen(1, 24)])).muscheln, t.ANFANG - 2 + Math.ceil(2 * q));
+    gleich(t.rechnen(z, tribuene([gezogen(1, 30)])).muscheln, t.ANFANG - 2);
+    gleich(t.rechnen(tippe(s0, ["n", 1]), tribuene([gezogen(1, 0)])).treffer, 1);
+  });
+  test("Tribüne", "Genau das Wort zählt nur für das Wort, nicht für die Punkte", () => {
+    const z = tippe(tribuene(), ["w:HAUS", 1]);
+    gleich([gezogen(1, 24), gezogen(1, 24, "MAUS"), gezogen(1, 0)].map(x => t.rechnen(z, tribuene([x])).treffer), [1, 0, 0]);
+  });
+  test("Tribüne", "Je Zug gilt ein Tipp, noch mal derselbe nimmt ihn zurück", () => {
+    const s0 = tribuene();
+    gleich(tippe(s0, ["p0", 1], ["p10", 5]).tipps.map(x => x.slice(0, 3)), [[1, "p10", 5]]);
+    gleich(tippe(s0, ["p0", 1], ["p0", 1]).tipps, []);
+    gleich(tippe(s0, ["p7", 1], ["p0", 3]).tipps, []);
+  });
+  test("Tribüne", "Zug rückgängig: Die Muscheln sind wieder wie davor, und für einen neuen Tipp ist es zu spät", () => {
+    const s0 = tribuene(), z = tippe(s0, ["p20", 2]), zurueck = { ...s0, zurueck: { anzahl: 1, wer: 0, woerter: ["HAUS"], zugNr: 1, laenge: 0 } };
+    gleich(t.rechnen(z, zurueck), t.rechnen(z, s0));
+    gleich(t.darfTippen(zurueck), false);
+    gleich(t.tippen(z, zurueck, "p0", 5), z);
+    gleich(t.darfTippen(tribuene([gezogen(1, 9)], { zurueck: zurueck.zurueck })), true);
+  });
+  test("Tribüne", "Ein abgelehntes Wort zählt so, wie es gelegt war", () => {
+    const z = tippe(tribuene(), ["p20", 2]), danach = tribuene([gezogen(1, 24), { zugNr: 1, wer: 0, art: "abgelehnt", punkte: 0 }], { zugNr: 2 });
+    gleich(t.rechnen(z, danach).treffer, 1);
+  });
+  test("Tribüne", "Gibt jemand auf, bevor der Zug kam, ist der Einsatz wieder da", () => {
+    const z = tippe(tribuene(), ["p20", 5]);
+    gleich(t.rechnen(z, tribuene([{ zugNr: 1, wer: 0, art: "ausgestiegen" }], { zugNr: 2 })).muscheln, t.ANFANG);
+    gleich(t.rechnen(z, tribuene([], { phase: "ende" })).muscheln, t.ANFANG);
+  });
+  test("Tribüne", "Wer leer ist, findet nach jedem Zug wieder eine Muschel", () => {
+    const s0 = tribuene(), eins = tribuene([gezogen(1, 5)]), leer = t.tippen(tippe(s0, ["p50", 5]), eins, "p50", 5);
+    gleich(t.rechnen(leer, eins).muscheln, 0);
+    const zwei = tribuene([gezogen(1, 5), gezogen(2, 5)]);
+    gleich(t.rechnen(leer, zwei).muscheln, 1);
+    gleich(t.tippen(leer, zwei, "p0", 5).tipps.at(-1)[2], 1, "mehr, als da ist, geht nicht");
+  });
+  test("Tribüne", "Ab drei Treffern hintereinander gibt es etwas dazu", () => {
+    let z = null, verlauf = [], stand = tribuene();
+    const reich = [];
+    for (let i = 1; i <= 4; i++) { z = t.tippen(z ?? t.leererZettel("Mia", stand), stand, "p20", 1); verlauf = [...verlauf, gezogen(i, 22)]; stand = tribuene(verlauf); reich.push(t.rechnen(z, stand).zuege.get(i).plus - Math.ceil(z.tipps.at(-1)[3]) + 1); }
+    gleich(reich, [0, 0, 2, 2]);
+    gleich(t.rechnen(z, stand).besteSerie, 4);
+  });
+  test("Tribüne", "Wer gewinnt: im selben Zug frei änderbar, später mit schlechterer Quote, am Ende abgerechnet", () => {
+    const s0 = tribuene(), eins = tribuene([gezogen(1, 20)]), leer = t.leererZettel("Mia", s0), q = t.siegQuoten(eins);
+    gleich(t.siegTippen(t.siegTippen(leer, s0, 0, 2), s0, 1, 2).sieg, [1, 1, 2, t.siegQuoten(s0)[1], 0]);
+    const spaet = t.siegTippen(t.siegTippen(leer, s0, 0, 2), eins, 1, 2);
+    ja(spaet.sieg[3] < q[1]); gleich(spaet.sieg[3], t.siegAngebot(t.siegTippen(leer, s0, 0, 2), eins)[1]);
+    gleich(t.siegTippen(t.siegTippen(spaet, eins, 0, 2), eins, 1, 2).sieg, spaet.sieg, "hin und her bringt nichts");
+    const ende = tribuene([gezogen(1, 20)], { phase: "ende" }), z = t.siegTippen(leer, s0, 0, 2);
+    gleich([t.rechnen(z, eins).sieg.trifft, t.rechnen(z, eins).muscheln, t.rechnen(z, ende).sieg.trifft, t.rechnen(z, ende).muscheln], [null, t.ANFANG - 2, true, t.ANFANG - 2 + 2 * z.sieg[3]]);
+    gleich(t.siegTippen(leer, tribuene([], { beutel: [] }), 0, 2).sieg, null);
+  });
+  test("Tribüne", "Nach der Revanche gilt der alte Zettel nicht mehr", () => {
+    const alt = tippe(tribuene(), ["p20", 5]), neu = tribuene([], { auslosung: [9, 3] });
+    gleich([t.rechnen(alt, neu).muscheln, t.rangliste({ a: alt }, neu).length], [t.ANFANG, 0]);
+    gleich(t.tippen(alt, neu, "p0", 1).tipps.length, 1);
+  });
+  test("Tribüne", "Quoten kommen nur aus dem, was alle sehen", () => {
+    const s = tribuene([gezogen(1, 24), gezogen(2, 0), gezogen(3, 31)]), anders = structuredClone(s);
+    for (const x of anders.spieler) x.steine = x.steine.map((_, i) => 90 + i);
+    gleich(t.quoten(s), t.quoten(anders));
+    const nach = punkte => t.quoten(tribuene([gezogen(1, punkte), gezogen(2, 20), gezogen(3, punkte), gezogen(4, 20)]));
+    ja(nach(60).p50 < nach(10).p50 && nach(10).p0 < nach(60).p0, "wer viel legt, bekommt für viel eine kleinere Quote");
+    for (const n of [2, 3, 6]) { const viele = { ...s, spieler: Array.from({ length: n }, (_, i) => ({ name: `P${i}`, punkte: 10 * i, steine: [1], raus: i === 1, team: ["Ada", "Ben"] })) }; gleich(t.siegQuoten(viele).map(Boolean), viele.spieler.map(x => !x.raus)); }
+  });
+  test("Tribüne", "Die Rangliste verrät keinen Einsatz, und wer gleich viel hat, teilt sich den Platz", () => {
+    const s0 = tribuene(), mia = tippe(s0, ["p20", 5]), tom = { ...tippe(s0, ["p0", 1]), name: "Tom" }, ohne = t.leererZettel("Ole", s0);
+    gleich(t.rangliste({ b: tom, a: mia, c: ohne }, s0).map(l => [l.name, l.reich, l.platz]), [["Mia", 10, 1], ["Tom", 10, 1]]);
+    gleich(t.rangliste({ b: tom, a: mia }, tribuene([gezogen(1, 5)])).map(l => l.name), ["Tom", "Mia"]);
+  });
+  test("Tribüne", "Zettel von außen: Nur was es geben kann, kommt herein", () => {
+    const s0 = tribuene(), z = t.siegTippen(tippe(s0, ["w:BÄR", 2]), s0, 1, 5);
+    gleich(t.zettelPasst(JSON.parse(JSON.stringify(z))), true);
+    for (const kaputt of [{ name: "" }, { name: "x".repeat(17) }, { partie: 3 }, { tipps: null }, { tipps: [[1, "w:<b>", 1, 2]] }, { tipps: [[1, "p20", 9, 2]] }, { tipps: [[1, "p20", 1, 99]] }, { tipps: [[0, "p20", 1, 2]] }, { sieg: [1, 7, 1, 2, 0] }, { sieg: undefined }])
+      gleich(t.zettelPasst({ ...z, ...kaputt }), false, JSON.stringify(kaputt));
+  });
+  test("Tribüne", "Ganze Partien: Die Muscheln werden nie weniger als null, und alles bleibt ganz", () => {
+    for (let runde = 0; runde < 3; runde++) {
+      let s = mitWort(2 + runde), z = t.leererZettel("Mia", s);
+      const was = [...t.BEREICHE.map(([b]) => b), "n"];
+      for (let i = 0; i < 12 && s.phase === "legen"; i++) {
+        z = t.tippen(z, s, was[(i * 7 + runde) % 6], t.EINSAETZE[i % 3]);
+        z = t.siegTippen(z, s, i % 2, 1);
+        const k = t.rechnen(z, s);
+        ja(Number.isInteger(k.muscheln) && k.muscheln >= 0, `${k.muscheln}`);
+        ja(t.zettelPasst(z));
+        s = senden(s, "passen", s.amZug).stand;
+      }
+    }
+  });
   test("Garderobe", "Ab 18 Uhr Schlafanzug, ab 5 Uhr wieder Kaffee", () => {
     const um = (h, m = 0) => garderobe.tageszeit(new Date(2026, 11, 31, h, m));
     gleich([um(0), um(4, 59), um(5), um(12), um(17, 59), um(18), um(23, 59)], ["abend", "abend", "tag", "tag", "tag", "abend", "abend"]);

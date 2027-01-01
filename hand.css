@@ -313,6 +313,59 @@
 @media (orientation: portrait) and (max-height: 620px) { .hand #bank-spiel:has(#spiel-baenke:not([hidden])) #spiel-lage .hinweis { display: none; } }
 @media (orientation: landscape) and (max-height: 480px) { .hand #spiel-baenke { --quer: 52vw; grid-area: 2 / 2 / 3 / 4; gap: 4px 8px; padding-top: 0; } }
 
+/* ---------- Miträtseln und Tippen ---------- */
+
+.muschel { display: inline-block; width: 1.25em; height: auto; vertical-align: -.22em; filter: drop-shadow(0 1px 1px rgb(20 10 2 / .5)); pointer-events: none; }
+.tippknopf { min-width: 0; }
+.tippknopf span { overflow: hidden; text-overflow: ellipsis; }
+.hand #spiel-haupt .tippknopf, .hand #spiel-neben .tippknopf { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.tippknopf.getippt { border-color: var(--feld); }
+/* Auf der Tribüne: in der Mitte, auf dem Handy von unten */
+.tribuene { width: min(94vw, 480px); }
+.tribuene .menue-kopf { position: sticky; z-index: 2; top: -22px; margin: -22px -22px 0; padding: 18px 22px 8px; background: var(--tisch-hell); }
+.tribuene .menue-kopf h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tribuene h3 { margin: 18px 0 8px; font-size: 16px; }
+.t-konto { flex: none; margin-right: 14px; font-size: 20px; }
+.tribuene .t-satz { margin: 2px 0 0; font-size: 15px; line-height: 1.35; }
+.t-einsatz { display: flex; align-items: center; gap: 8px; margin: 12px 0; } .t-einsatz > span { margin-right: auto; font-weight: 600; }
+.tribuene .t-einsatz button { min-width: 62px; min-height: 44px; padding: 6px 10px; border-radius: 99px; } .tribuene .t-einsatz button[aria-pressed="true"] { background: var(--feld); border-color: var(--feld); color: var(--stein-text); }
+.t-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tribuene .t-wahl { display: grid; grid-template: auto auto / minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 56px; padding: 7px 12px; text-align: left; }
+.t-wahl.breit { grid-column: 1 / -1; }
+.t-wahl > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tribuene .t-wahl > small { grid-area: 2 / 1 / 3 / 3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.25; }
+.t-quote { grid-area: 1 / 2; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--feld); }
+.tribuene .t-wahl.meins:not(:disabled) { background: var(--feld); border-color: var(--feld); color: var(--stein-text); } .tribuene .t-wahl.meins:disabled { border: 2px solid var(--feld); color: var(--text); }
+.t-wahl.meins .t-quote { color: inherit; }
+.t-gesetzt { position: absolute; bottom: -7px; right: 8px; display: flex; } .t-gesetzt .muschel { width: 22px; margin-left: -8px; }
+.t-tipps, .t-liste { display: grid; margin: 0; padding: 0; list-style: none; }
+.t-tipps li { display: flex; align-items: baseline; gap: 8px; min-height: 26px; } .t-tipps b { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .t-tipps span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.t-tipps i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .7; } .t-tipps .trifft i { opacity: 1; color: #BFE09A; }
+.t-liste li { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 10px; border-radius: 9px; } .t-liste li.ich { background: rgb(245 235 214 / .1); }
+.t-liste i { flex: none; width: 1.5em; font-style: normal; opacity: .7; } .t-liste b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-liste small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--leise); } .t-liste span { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.t-sieg { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; } .t-sieg .otter { flex: none; height: 96px; } .t-sieg h3 { margin: 0; font-size: 19px; line-height: 1.2; }
+.t-ehren { display: grid; gap: 6px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--linie); } .t-ehren div { display: flex; flex-wrap: wrap; gap: 0 10px; } .t-ehren dt { color: var(--leise); } .t-ehren dd { margin: 0; }
+/* Liegt oben oder unten auf dem Brett, aber nie im Weg: Jeder Tipp geht hindurch. */
+#tribuenenruf {
+  position: fixed; z-index: 15; translate: -50% 0; width: max-content; min-width: 210px; max-width: min(88vw, 340px); padding: 10px 16px; border-radius: 14px; pointer-events: none;
+  background: var(--tisch-hell); color: var(--text); border: 1px solid var(--linie); box-shadow: 0 8px 22px rgb(20 10 2 / .5); animation: ruf-kommt .4s var(--feder) backwards;
+}
+#tribuenenruf.trifft { border-color: var(--feld); }
+@keyframes ruf-kommt { from { opacity: 0; scale: .8; } }
+#tribuenenruf .r-ich { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 20px; font-weight: 700; } #tribuenenruf .r-ich span { flex: none; }
+#tribuenenruf .r-ich + .t-tipps { margin-top: 6px; } #tribuenenruf .t-tipps { font-size: 15px; }
+.muschel.fliegt { position: fixed; z-index: 30; width: 30px; margin: -14px 0 0 -15px; }
+@media (max-width: 380px) { .tribuene .t-wahl { column-gap: 5px; padding-inline: 10px 8px; font-size: 15px; } .tribuene .t-quote { font-size: 15px; } .tribuene .t-wahl > small { font-size: 12px; } }
+@media (orientation: portrait) and (max-width: 699px) {
+  .hand #spiel-haupt .tippknopf { flex-direction: column; gap: 0; padding: 4px 6px; font-size: 14px; line-height: 1.2; } .hand #spiel-haupt .tippknopf .muschel { width: 26px; } .tippknopf span { max-width: 100%; }
+  .hand #spiel-neben:has(> :nth-child(3)) + #spiel-haupt .tippknopf { padding-inline: 2px; font-size: 13px; }
+  .tribuene { width: 100vw; max-width: none; margin: auto 0 0; bottom: 0; border-width: 1px 0 0; border-radius: 20px 20px 0 0; padding-bottom: max(22px, var(--unten)); }
+  .tribuene[open] { animation: blatt-hoch .26s ease-out; }
+}
+@keyframes blatt-hoch { from { translate: 0 60px; opacity: 0; } }
+@media (orientation: landscape) and (max-height: 480px) { .hand #spiel-haupt .tippknopf { padding-inline: 4px; font-size: 14px; } .tribuene { width: min(94vw, 640px); } .t-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { #tribuenenruf, .tribuene[open] { animation: none; } }
+
 /* ---------- Der Otter beim Warten ---------- */
 
 /* Quer auf dem Handy sitzt er links über dem Brett, sonst läge die Blase auf „Anzweifeln“. */

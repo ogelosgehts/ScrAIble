@@ -26,6 +26,7 @@ import * as beutel from "./beutel.js";
 import { zettelZeigen, mitschreiben, nameBauen } from "./punkteblatt.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 import { baenkeZeigen } from "./zuschauer.js";
+import * as tribuene from "./tribuene.js";
 
 let weg, bank, brett;
 let stand = null;         // was dieses Handy gerade zeigt, samt eigenem Entwurf
@@ -48,7 +49,8 @@ let weitergereicht = false; // reihum: Das Gerät ging eben an die nächste Pers
 let code = null;          // { kennung, nr, zeigen: Text des letzten eigenen Codes oder null, urteil }
 let brettStattCode = false, codeBild = { text: null, bild: null };
 // Nur für netz
-let netz = null;          // { raum, schluessel, ich, name, zuschauer, offen, fach, offenUm, zeit }, siehe wege.js. Den eigenen Platz findet der Name: Steigt jemand aus, rücken in der Revanche alle auf.
+let netz = null;          // { raum, schluessel, ich, name, zuschauer, offen, leiht, tribuene, fach, offenUm, zeit }, siehe wege.js. Den eigenen Platz findet der Name: Steigt jemand aus, rücken in der Revanche alle auf.
+let vergleich = null;     // beim Miträtseln: wie das Wort gegen das eigene war { zugNr, text }, siehe vergleichen()
 let gestrichen = 0;       // so viele Wörter gingen zurück, bevor sie abgeschickt waren. Davon weiß der Stand nichts, nur das Bänkchen
 let leitung = null, imNetz = false, gesendet = null, wartend = null;
 
@@ -57,14 +59,17 @@ const name = i => stand.spieler[i].name;
 const schautZu = () => weg === "netz" && ich === null;
 // Die Steine der anderen sieht nur, wer selbst nichts mehr davon hat: beim Zuschauen und nach dem Aufgeben übers Internet.
 const darfSpicken = () => weg === "netz" && (schautZu() || binRaus());
-const wer = () => ich ?? (stand.phase === "ende" && stand.offen ? naechste(stand, stand.offen.wer) : stand.amZug);
+// Beim Miträtseln liegen hier die Steine von jemand anderem, nur zum Ausprobieren. Liefert den Platz oder null. Gemerkt wird der Name.
+const geliehen = () => { const i = netz?.leiht && stand?.phase === "legen" && darfSpicken() ? stand.spieler.findIndex(p => p.name === netz.leiht && !p.raus) : -1; return i < 0 ? null : i; };
+const platzHier = () => geliehen() ?? ich; // wem der Entwurf auf diesem Gerät gehört
+const wer = () => platzHier() ?? (stand.phase === "ende" && stand.offen ? naechste(stand, stand.offen.wer) : stand.amZug);
 const zuZweit = () => stand.spieler.length === 2;
 const andere = () => 1 - ich; // nur für code, da gibt es genau zwei
 const binRaus = () => ich !== null && Boolean(stand.spieler[ich].raus);
-const binDran = () => stand.phase === "legen" && stand.amZug === wer() && !zu && !codeOffen() && !schautZu();
+const binDran = () => stand.phase === "legen" && stand.amZug === wer() && !zu && !codeOffen() && !schautZu() && geliehen() === null;
 const codeOffen = () => weg === "code" && Boolean(code.zeigen);
 // Jemand anderes ist dran, und das eigene Bänkchen liegt offen: Dann darf man schon etwas ausprobieren. Davon erfährt niemand.
-const probiert = () => ich !== null && stand.phase === "legen" && stand.amZug !== ich && !binRaus() && (!codeOffen() || brettStattCode);
+const probiert = () => geliehen() !== null || ich !== null && stand.phase === "legen" && stand.amZug !== ich && !binRaus() && (!codeOffen() || brettStattCode);
 const darfSetzen = () => binDran() || probiert();
 
 // ---------- Start ----------
@@ -106,7 +111,7 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
 function sichern({ leise = false } = {}) {
   if (weg === "netz" && netz.weg) return; // die gibt es nicht mehr
   ablage = bank.ablage() ?? ablage;
-  if (weg === "netz") Object.assign(netz, { ablage, entwurf: entwurf ?? (stand && ich !== null ? entwurfVon(stand) : null) }); // nur für hier, abgeschickt wird allein, was im Fach liegt
+  if (weg === "netz") Object.assign(netz, { ablage, entwurf: entwurf ?? (stand && platzHier() !== null ? entwurfVon(stand) : null) }); // nur für hier, abgeschickt wird allein, was im Fach liegt
   if (!(weg === "netz" ? netzSichern(netz) : partieSichern(weg, weg === "reihum" ? { stand } : { stand, ich, code, ablage })) && !leise) melden("Die Partie wird hier nicht gespeichert. Ist der Browser im privaten Modus?", 8000);
 }
 
@@ -179,15 +184,15 @@ const fehler = text => bank.zeigen({ typ: "fehler", text: text ?? "Das geht gera
 // Vom Bänkchen kommen dieselben Nachrichten, die sonst ans iPad gingen.
 function empfangen(n) {
   if (n.typ === "beitreten") return netzName(n.name);
-  if (!stand || zu || schautZu() || (codeOffen() && !probiert())) return zeigen();
+  if (!stand || zu || schautZu() && geliehen() === null || (codeOffen() && !probiert())) return zeigen();
   handeln({ typ: n.typ, wer: ich === null && n.typ === "zweifelZurueckziehen" ? zweiflerVon(stand) : wer(), stein: n.stein ?? null, buchstabe: n.buchstabe, steine: n.steine });
 }
 
 function handeln(aktion) {
-  if (schautZu()) return false;
   const lokal = LOKAL.includes(aktion.typ);
+  if (geliehen() !== null ? !lokal : schautZu()) return false; // beim Zuschauen und Miträtseln erfährt die Partie nie etwas
   if (weg === "netz" && !lokal) return netzHandeln(aktion);
-  const vorher = stand, e = lokal && ich !== null ? ausprobieren(stand, ich, aktion) : ausfuehren(stand, aktion);
+  const vorher = stand, e = lokal && platzHier() !== null ? ausprobieren(stand, platzHier(), aktion) : ausfuehren(stand, aktion);
   if (!e.ok) { if (e.fehler) fehler(e.fehler); else zeigen(); return false; }
   if (aktion.typ !== "sortieren") notiz = null;
   stand = aktion.typ === "urteil" && ich !== null ? auslegen(e.stand, ich, entwurfVon(vorher)).stand : e.stand; // nach dem Nachschlagen liegt wieder da, was man schon gelegt hatte
@@ -306,13 +311,17 @@ function zeigen() {
   if (!stand) return;
   const sitz = wer(), probe = probiert(), verdeckt = zu || (codeOffen() && !probe) || (weg !== "netz" && stand.phase === "nachschlagen");
   const sicht = fuerSmartphone(stand, sitz);
+  tribueneZeigen();
   brettZeichnen();
-  if (schautZu()) bank.zeigen({ ...sicht, schautZu: true, verdeckt: true, duBistDran: false, pokbar: false, gepokt: [], steine: [], imEntwurf: [] });
+  if (geliehen() !== null) bank.zeigen({ ...sicht, schautZu: true, probiert: true, duBistDran: false, pokbar: false, gepokt: [], ablage, frisch,
+    imEntwurf: stand.entwurf.map(e => e.stein), inHand: stand.inHand, inHandBuchstabe: stand.inHandBuchstabe, marke: stand.marke });
+  else if (darfSpicken()) bank.zeigen({ ...sicht, schautZu: true, verdeckt: true, duBistDran: false, pokbar: false, gepokt: [], steine: [], imEntwurf: [] });
   else bank.zeigen({ ...sicht, zurueckNr: sicht.zurueckNr + gestrichen, verdeckt, frisch: frisch && !verdeckt, ablage, pokbar: weg === "netz" && sicht.pokbar, // sonst erreicht er niemanden
     ...probe ? { probiert: true, imEntwurf: stand.entwurf.map(e => e.stein), inHand: stand.inHand, inHandBuchstabe: stand.inHandBuchstabe, marke: stand.marke } : {}, ...verdeckt ? { steine: [], imEntwurf: [] } : {} });
   // Beide Bänkchen sind neu, aber nur das offene ist schon gezeigt.
-  if (!verdeckt) frisch = false;
+  if (!verdeckt && (!schautZu() || geliehen() !== null)) frisch = false;
   bewegen();
+  if (!auftritt) tribuene.aufloesen(); // sonst erst, wenn das Wort gezählt ist
   mitschreiben(stand);
   wartenErklaeren();
 }
@@ -321,7 +330,7 @@ function zeigen() {
 let erklaerenSpaeter = null;
 function wartenErklaeren() {
   clearTimeout(erklaerenSpaeter);
-  if (GROSS.matches || !stand || !probiert() || stand.zugNr < 2 || lesen("warteninfo")) return;
+  if (GROSS.matches || !stand || geliehen() !== null || !probiert() || stand.zugNr < 2 || lesen("warteninfo")) return;
   if ($("[data-tun=zuruecknehmen]")) { erklaerenSpaeter = setTimeout(wartenErklaeren, 1000); return; } // die Meldung läge genau auf „Zug rückgängig“
   schreiben("warteninfo", true);
   if (!liegtWas()) melden("Beim Warten kannst du schon Steine aufs Brett legen. Das siehst nur du.", 5000);
@@ -379,6 +388,7 @@ function wortZeigen(vorher, z) {
       auftritt = null;
       bank.zeichnen();
       $(".k-leute").children[z.wer]?.animate([{ scale: 1 }, { scale: 1.35, offset: 0.35 }, { scale: 1 }], { duration: 420, easing: "ease-out" });
+      tribuene.aufloesen();
     }
   });
 }
@@ -436,7 +446,7 @@ function ansicht({ auswahl }) {
   $("#bank-spiel").classList.toggle("im-zug", stand.phase === "legen" && !seite.ohneBrett);
   $("#bank-spiel").classList.toggle("ohne-brett", Boolean(seite.ohneBrett));
   // Neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles. Am Ende liegt dort der Zettel mit dem Ergebnis.
-  const baenke = darfSpicken() && stand.phase === "legen" && !seite.ohneBrett;
+  const baenke = darfSpicken() && geliehen() === null && stand.phase === "legen" && !seite.ohneBrett;
   $("#steine").hidden = Boolean(baenke || seite.ohneBrett || seite.papier || stand.phase === "nachschlagen");
   $("#spiel-baenke").hidden = !baenke;
   if (baenke) baenkeZeigen($("#spiel-baenke"), dabei(stand).map(i => ({ person: i, name: name(i), steine: stand.spieler[i].steine, offen: liegtOffen(i), dran: i === stand.amZug })));
@@ -469,7 +479,7 @@ const titel = text => el("h1", {}, text), satz = (text, klasse = "") => el("p", 
 const mitZweifel = (s, zweifel) => el("div", { klasse: "k-zuletzt" }, s, zweifel);
 // Was der eigene Entwurf bringt, oder was daran noch nicht stimmt. In der Wartezeit steht dabei, dass es der eigene ist.
 function vorschau() {
-  const p = pruefeEntwurf(stand.brett, stand.entwurf), zeile = satz(p.gueltig ? `${probiert() ? "Dein Plan: " : ""}${woerterText(p)}` : liegtWas() ? p.grund : "", p.gueltig ? "vorschau" : "grund");
+  const p = pruefeEntwurf(stand.brett, stand.entwurf), zeile = satz(p.gueltig ? `${probiert() && geliehen() === null ? "Dein Plan: " : ""}${woerterText(p)}` : liegtWas() ? p.grund : "", p.gueltig ? "vorschau" : "grund");
   if (notiz) zeile.append(" ", el("small", {}, notiz));
   return zeile;
 }
@@ -487,9 +497,10 @@ function ansichtWaehlen(auswahl) {
     neben: [rueckKnopf()].filter(Boolean),
     haupt: knopf("aufdecken", `Ich bin ${dran}`, { klasse: "haupt" })
   };
-  if (schautZu()) return { lage: [titel(stand.zugNr === 1 ? `${dran} fängt an` : `${dran} ist dran`), satz(meldung ?? (stand.zugNr === 1 && !fremdesZurueck() ? loseSatz() : zuletztSatz())), satz("Du schaust zu.", "hinweis")], neben: [spickKnopf()] };
+  if (geliehen() !== null) return mitraetseln();
+  if (schautZu()) return { lage: [titel(stand.zugNr === 1 ? `${dran} fängt an` : `${dran} ist dran`), satz(meldung ?? (stand.zugNr === 1 && !fremdesZurueck() ? loseSatz() : zuletztSatz())), tribuene.zeile() ?? satz("Du schaust zu.", "hinweis")], ...zuschauKnoepfe() };
   const zweifel = darfZweifeln(stand, wer()), hilfe = zweifel ? knopf("anzweifeln", "Anzweifeln") : null;
-  if (binRaus()) return { lage: [titel("Du hast aufgegeben"), satz(meldung ?? `${dran} ist dran. ${letzterSatz()}`)], neben: [spickKnopf()] };
+  if (binRaus()) return { lage: [titel("Du hast aufgegeben"), satz(meldung ?? `${dran} ist dran. ${letzterSatz()}`), tribuene.zeile()].filter(Boolean), ...zuschauKnoepfe() };
   if (stand.amZug !== wer()) return {
     // Zu dritt darf auch anzweifeln, wer noch nicht dran ist.
     lage: [titel(`${dran} ist dran`), ...[satz(meldung ?? zuletztSatz())].map(s => hilfe ? mitZweifel(s, hilfe) : s), ...wartezeit(!hilfe)],
@@ -534,6 +545,68 @@ function spicken(namen, auf) {
   ticken();
   sichern();
   zeigen();
+}
+
+const zuschauKnoepfe = () => ({ neben: [spickKnopf(), knopf("mitraetseln", "Miträtseln")], haupt: tribuene.knopf() });
+
+// ---------- Miträtseln ----------
+
+// Wer zuschaut, leiht sich die Steine einer Person und legt damit, was er mag. Solange sind nur diese Steine zu sehen: So kann man ihr
+// das Handy auch hinhalten. wem: der Name oder null. Was schon dalag, wartet, bis man wieder zu dieser Person wechselt.
+const geparkt = new Map();
+function leihen(wem) {
+  if (stand?.phase !== "legen") return;
+  const von = geliehen();
+  if (von !== null) { geparkt.set(netz.leiht, entwurfVon(stand)); stand = ohneEntwurf(stand, von); }
+  netz.leiht = wem;
+  notiz = vergleich = null;
+  entwurf = geparkt.get(wem) ?? null;
+  entwurfAuslegen();
+  ticken();
+  sichern();
+  zeigen();
+}
+// Liegt genau ein Bänkchen offen, geht es mit dem los, sonst mit dem der Person, die dran ist.
+function mitraetselnAb() {
+  const offen = dabei(stand).filter(liegtOffen);
+  leihen(name(offen.length === 1 ? offen[0] : stand.amZug));
+}
+async function leihWechseln() {
+  const hier = geliehen(), andere = dabei(stand).filter(i => i !== hier);
+  if (andere.length < 2) return leihen(name(andere[0]));
+  const wahl = await fragen("Wessen Steine?", "", andere.map(i => [name(i), name(i), "", i === stand.amZug ? "ist gerade dran" : null]));
+  if (wahl && stand?.phase === "legen" && dabei(stand).some(i => name(i) === wahl)) leihen(wahl);
+}
+const eigenesWort = () => { const p = stand.entwurf.length ? pruefeEntwurf(stand.brett, stand.entwurf) : null; return p?.gueltig ? { wort: p.woerter[0].wort, punkte: p.punkte } : null; };
+
+function mitraetseln() {
+  const i = geliehen(), n = name(i), dran = stand.amZug === i, liegt = liegtWas();
+  const lage = [titel(liegt ? `Vorschlag für ${n}` : `Steine von ${n}`)];
+  const neulich = vergleich?.zugNr === stand.zugNr ? vergleich.text : null;
+  if (liegt || notiz) lage.push(vorschau(), ...neulich ? [satz(neulich, "hinweis")] : []);
+  else {
+    lage.push(satz(neulich ?? (stand.inHand ? `${TIPPE} dorthin, wo der Stein liegen soll.` : dran ? `${n} ist dran. Was würdest du legen?` : `${zuletztSatz().replace(/[^.]$/, "$&.")} Jetzt ist ${name(stand.amZug)} dran.`)));
+    lage.push(tribuene.zeile({ knapp: true }) ?? satz("Was du hier legst, siehst nur du.", "hinweis"));
+  }
+  return { lage, neben: [mischenOderZurueck(), knopf("leihWechseln", "Wechseln"), knopf("leihEnde", "Fertig")], haupt: tribuene.knopf() };
+}
+
+// Eben hat die Person gelegt, deren Steine hier liegen. Wie war das gegen den eigenen Vorschlag?
+function vergleichen(vorher, jetzt) {
+  const i = geliehen(), z = jetzt.letzterZug, meins = i === null || vorher.zugNr === jetzt.zugNr ? null : eigenesWort();
+  if (!meins || z?.wer !== i || z.geprueft || z.art === "abgelehnt") return;
+  const n = name(i), um = meins.punkte - z.punkte;
+  vergleich = { zugNr: jetzt.zugNr, text: z.art !== "gelegt" ? `${n} hat ${z.art === "gepasst" ? "gepasst" : "getauscht"}. Dein ${meins.wort} hätte ${punkteText(meins.punkte)} gebracht.`
+    : z.woerter[0].wort === meins.wort && !um ? `${n} legt ${meins.wort}, genau wie du!`
+    : `${n}: ${z.woerter[0].wort}, ${punkteText(z.punkte)}. Dein ${meins.wort}: ${um > 0 ? `${um} mehr` : um < 0 ? `${-um} weniger` : "gleich viel"}.` };
+}
+
+// ---------- Tribüne ----------
+
+// Nur wer zuschaut, sitzt dort und tippt, was als Nächstes passiert, siehe tribuene.js. Wer mitspielt, merkt davon nichts.
+function tribueneZeigen() {
+  if (!darfSpicken()) return tribuene.weg();
+  tribuene.zuschauen({ netz, stand, sichern: () => sichern({ leise: true }), zeichnen: () => bank.zeichnen(), da: imNetz, wort: geliehen() === stand.amZug ? eigenesWort() : null });
 }
 
 // Unter der Meldung, solange jemand anderes dran ist. Am Anfang der Partie steht da, dass es überhaupt geht. Auf dem Handy würde
@@ -592,7 +665,7 @@ function ende() {
     papier: ecke.nachzulesen(stand),
     lage: [siegOtter(spieler, ich), titel(siegText(spieler, { ich })),
       el("div", { klasse: "k-zuletzt" }, satz(netzSatz() ?? `${schluss}${wartet ? ` Die Revanche startet ${warten}.` : ""}`), zweifel ? knopf("anzweifeln", "Anzweifeln") : null)],
-    neben: [rueck].filter(Boolean),
+    neben: [rueck, darfSpicken() ? tribuene.siegerKnopf() : null].filter(Boolean),
     haupt: binRaus() || schautZu() ? null : !wartet ? knopf("revanche", "Revanche", { klasse: "haupt" }) : weg === "code" ? knopf("scannen", "Code scannen", { klasse: "haupt" }) : rueck ? luft() : null // wo eben noch „Legen“ war, bleibt es leer
   };
 }
@@ -803,8 +876,9 @@ let gezeigt = null; // der Stand aus dem Fach, der gerade zu sehen ist
 // Ein Entwurf, der gerade nicht auf dem Brett liegen kann: nach dem Neuladen, und solange ihr ein Wort nachschlagt. Siehe entwurf.js.
 let entwurf = null;
 function entwurfAuslegen() {
-  if (!entwurf || ich === null || stand.phase !== "legen") return;
-  const { stand: neu, belegt } = auslegen(stand, ich, entwurf);
+  const hier = platzHier();
+  if (!entwurf || hier === null || stand.phase !== "legen") return;
+  const { stand: neu, belegt } = auslegen(stand, hier, entwurf);
   entwurf = null;
   stand = neu;
   if (belegt.length) notiz = `${aufzaehlen(belegt)} ${belegt.length > 1 ? "kamen" : "kam"} zurück.`;
@@ -815,13 +889,17 @@ function netzUebernehmen() {
   const neu = post.aktuell(netz.fach);
   if (!neu || neu.phase === "lobby") { stand = gezeigt = null; return; }
   if (stand && neu === gezeigt) return;
-  if (stand?.phase === "legen" && ich !== null) entwurf ??= entwurfVon(stand); // ein eigenes Wort, das zu spät kam, geht vor
+  if (stand) vergleichen(stand, neu);
+  if (stand?.phase === "legen" && platzHier() !== null) entwurf ??= entwurfVon(stand); // ein eigenes Wort, das zu spät kam, geht vor
   if (!stand) frisch = neu.zugNr === 1 && !ablage; // lagen die Steine hier schon, kommen sie nach dem Neuladen nicht noch einmal aus dem Beutel
   else if (neu.zugNr === 1 && stand.zugNr !== 1 && wieOftZurueck(neu) <= wieOftZurueck(stand)) frisch = true;
   if (stand && stand.zugNr !== neu.zugNr) notiz = null;
+  // Hat die Person gelegt, deren Steine hier liegen, fehlt dem eigenen Vorschlag meistens etwas. Ein Rest ohne Sinn geht zurück.
+  const geliehener = geliehen(), selbstGezogen = geliehener !== null && stand.zugNr !== neu.zugNr && neu.letzterZug?.wer === geliehener && neu.letzterZug.art !== "gepasst";
   gezeigt = neu;
   stand = structuredClone(neu);
   entwurfAuslegen();
+  if (selbstGezogen && geliehen() !== null && !eigenesWort()) { stand = ohneEntwurf(stand, geliehen()); notiz = null; }
 }
 
 function netzZeigen() {
@@ -945,6 +1023,7 @@ async function netzName(eingabe) {
 function netzPlatz(gewaehlt) {
   if (!post.aktuell(netz.fach)?.spieler.some(p => p.name === gewaehlt)) return;
   fragtWer = netz.zuschauer = false;
+  netz.leiht = null;
   netz.name = gewaehlt;
   fachSetzen(netz.fach);
   sichern();
@@ -955,7 +1034,7 @@ function netzPlatz(gewaehlt) {
 function zuschauen(ja) {
   fragtWer = false;
   netz.zuschauer = ja;
-  netz.name = netz.ich = ich = null;
+  netz.name = netz.ich = ich = netz.leiht = null;
   sichern();
   netzZeigen();
 }
@@ -1001,6 +1080,10 @@ function tun(was) {
     letzteNachlesen,
     punktezettel: () => zettelZeigen(stand),
     spicken: () => spicken(dabei(stand).map(name), !alleOffen()),
+    mitraetseln: mitraetselnAb,
+    leihWechseln,
+    leihEnde: () => leihen(null),
+    tribuene: () => tribuene.oeffnen({ mitraetseln: () => leihen(name(stand.amZug)) }),
     zuschauen: () => zuschauen(true),
     mitspielen: () => zuschauen(false),
     ichSpieleSchon: () => werBistDu(post.aktuell(netz.fach)),
