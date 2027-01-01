@@ -14,7 +14,9 @@ export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
 
 // ---------- Partien übers Internet ----------
 
-// Jede: { raum, schluessel, ich, name, zuschauer, offen, fach, offenUm, zeit }. zuschauer: Hier schaut nur jemand zu, offen: Bei diesen Namen liegen die Steine offen.
+// Jede: { raum, schluessel, ich, name, person, geraet, zuschauer, offen, leiht, tribuene, fach, offenUm, zeit }. In Teams ist name das Team und person, wer hier spielt.
+// geraet: Kennung im Raum des Teams, siehe nebenraum.js. zuschauer: Hier schaut nur jemand zu, offen: Bei diesen Namen liegen die Steine offen,
+// leiht: Mit den Steinen dieser Person rätselt man gerade mit, tribuene: { id, zettel }, die eigenen Tipps, siehe tipps.js.
 // offenUm: zuletzt hier geöffnet, zeit: zuletzt etwas passiert
 const FERTIG_ZEIGEN_MS = 3 * 86400000;  // so lange steht eine beendete noch auf der Startseite, vielleicht kommt eine Revanche
 const BEHALTEN_MS = 31 * 86400000;      // danach ist sie auch auf dem Server weg
@@ -79,7 +81,7 @@ const spielt = stand => stand && !["lobby", "ende"].includes(stand.phase);
 // ich: null, wenn ihr euch das Gerät teilt
 function karte(weg, stand, ich = null) {
   const leute = stand.spieler.map((p, i) => ({ name: p.name, punkte: p.punkte, raus: Boolean(p.raus), dran: i === stand.amZug, ich: i === ich }));
-  return { weg, leute, brett: stand.brett, text: ich !== null && stand.amZug === ich ? "Du bist dran" : `${leute[stand.amZug].name} ist dran` };
+  return { weg, leute, brett: stand.brett, text: ich !== null && stand.amZug === ich ? stand.spieler[ich].team?.length > 1 ? "Ihr seid dran" : "Du bist dran" : `${leute[stand.amZug].name} ist dran` };
 }
 
 // Übers Internet. raum: welche es ist. zuEnde: beendet, aber noch nicht lange her

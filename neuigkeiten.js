@@ -8,6 +8,9 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-01",
+    ["neu", "Alle gleichzeitig", "Alle haben dieselben Steine und zwei Minuten Zeit, das beste Wort kommt aufs Brett. Für große Runden, unter „Zusammen spielen“."],
+    ["neu", "In Teams spielen", "Jedes Team teilt sich ein Bänkchen, jede Person hat es am eigenen Handy vor sich. Schlagt euch Wörter vor, und eine Person legt."],
+    ["neu", "Miträtseln und Tippen", "Nimm dir beim Zuschauen die Steine einer Person und zeig ihr, was du legen würdest. Oder setz Muscheln darauf, was als Nächstes kommt."],
     ["besser", "Keine Revanche aus Versehen", "Bevor eine neue Partie beginnt, fragt die App jetzt nach. Und aus der Nachlese kommst du mit dem ✕ oben rechts jederzeit hinaus."],
     ["neu", "Zuschauen", "Läuft eine Partie übers Internet schon, können alle mit dem Link live zusehen und auf Wunsch in alle Steine schauen. Danke an Sevi für die Idee!"],
     ["neu", "Bis zu sechs Personen", "Ob am iPad, mit einem Handy für alle oder übers Internet: Jetzt ist Platz für zwei mehr. Dafür ist der Beutel schneller leer."],

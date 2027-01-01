@@ -20,6 +20,8 @@ import * as offline from "./offline.js";
 import * as entwurf from "./entwurf.js";
 import * as post from "./post.js";
 import * as runde from "./runde.js";
+import * as teamregeln from "./teams.js";
+import * as t from "./tipps.js";
 import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
@@ -2608,6 +2610,7 @@ test("Punkteblatt", "Ähnliche Namen bleiben auch gekürzt zu unterscheiden", ()
   gleich(r.kurzeNamen(["Anna-Lena", "Anna-Maria", "Max"]), ["A…Lena", "A…Maria", "Max"]);
   gleich(r.kurzeNamen(["Max", "Maxi", "Mia"]), ["Max", "Maxi", "Mia"]);
   gleich(r.kurzeNamen(["Johanna", "Johannes"]), ["J…a", "J…es"]);
+  gleich(r.kurzeNamen(["Team Krebs", "Team Fisch"]), ["Krebs", "Fisch"]);
   gleich(r.kurzeNamen(["Anna", "Anna 2"]), ["Anna", "A… 2"]);
 });
 
@@ -2774,6 +2777,106 @@ if (typeof document === "undefined") {
     gleich(senden(s, "neuePartie", s.offen ? 1 - s.offen.wer : 0).stand.einstellungen.strafeAnzweifeln, false);
   });
 
+  // Wer zuschaut, rechnet seine Muscheln immer neu aus den eigenen Tipps und dem Verlauf.
+  const tribuene = (verlauf = [], mehr = {}) => ({ phase: "legen", auslosung: [3, 9], zugNr: verlauf.length + 1, amZug: verlauf.length % 2, beutel: Array(60).fill(1), passenInFolge: 0, zurueck: null,
+    spieler: ["Anna", "Ben"].map((name, i) => ({ name, steine: Array(7).fill(1), punkte: verlauf.reduce((a, z) => a + (z.wer === i ? z.punkte : 0), 0) })), verlauf, ...mehr });
+  const gezogen = (zugNr, punkte, wort = "HAUS") => ({ zugNr, wer: (zugNr - 1) % 2, art: punkte ? "gelegt" : "gepasst", punkte, ...punkte ? { woerter: [{ wort, punkte }] } : {} });
+  const tippe = (stand, ...tipps) => tipps.reduce((z, [was, einsatz]) => t.tippen(z, stand, was, einsatz), t.leererZettel("Mia", stand));
+  test("Tribüne", "Ein Treffer bringt den Einsatz mal Quote, ein Fehlgriff kostet nur den Einsatz", () => {
+    const s0 = tribuene(), z = tippe(s0, ["p20", 2]), q = t.quoten(s0).p20;
+    gleich(t.rechnen(z, s0).muscheln, t.ANFANG - 2);
+    gleich(t.rechnen(z, tribuene([gezogen(1, 24)])).muscheln, t.ANFANG - 2 + Math.ceil(2 * q));
+    gleich(t.rechnen(z, tribuene([gezogen(1, 30)])).muscheln, t.ANFANG - 2);
+    gleich(t.rechnen(tippe(s0, ["n", 1]), tribuene([gezogen(1, 0)])).treffer, 1);
+  });
+  test("Tribüne", "Genau das Wort zählt nur für das Wort, nicht für die Punkte", () => {
+    const z = tippe(tribuene(), ["w:HAUS", 1]);
+    gleich([gezogen(1, 24), gezogen(1, 24, "MAUS"), gezogen(1, 0)].map(x => t.rechnen(z, tribuene([x])).treffer), [1, 0, 0]);
+  });
+  test("Tribüne", "Je Zug gilt ein Tipp, noch mal derselbe nimmt ihn zurück", () => {
+    const s0 = tribuene();
+    gleich(tippe(s0, ["p0", 1], ["p10", 5]).tipps.map(x => x.slice(0, 3)), [[1, "p10", 5]]);
+    gleich(tippe(s0, ["p0", 1], ["p0", 1]).tipps, []);
+    gleich(tippe(s0, ["p7", 1], ["p0", 3]).tipps, []);
+  });
+  test("Tribüne", "Zug rückgängig: Die Muscheln sind wieder wie davor, und für einen neuen Tipp ist es zu spät", () => {
+    const s0 = tribuene(), z = tippe(s0, ["p20", 2]), zurueck = { ...s0, zurueck: { anzahl: 1, wer: 0, woerter: ["HAUS"], zugNr: 1, laenge: 0 } };
+    gleich(t.rechnen(z, zurueck), t.rechnen(z, s0));
+    gleich(t.darfTippen(zurueck), false);
+    gleich(t.tippen(z, zurueck, "p0", 5), z);
+    gleich(t.darfTippen(tribuene([gezogen(1, 9)], { zurueck: zurueck.zurueck })), true);
+  });
+  test("Tribüne", "Ein abgelehntes Wort zählt so, wie es gelegt war", () => {
+    const z = tippe(tribuene(), ["p20", 2]), danach = tribuene([gezogen(1, 24), { zugNr: 1, wer: 0, art: "abgelehnt", punkte: 0 }], { zugNr: 2 });
+    gleich(t.rechnen(z, danach).treffer, 1);
+  });
+  test("Tribüne", "Gibt jemand auf, bevor der Zug kam, ist der Einsatz wieder da", () => {
+    const z = tippe(tribuene(), ["p20", 5]);
+    gleich(t.rechnen(z, tribuene([{ zugNr: 1, wer: 0, art: "ausgestiegen" }], { zugNr: 2 })).muscheln, t.ANFANG);
+    gleich(t.rechnen(z, tribuene([], { phase: "ende" })).muscheln, t.ANFANG);
+  });
+  test("Tribüne", "Wer leer ist, findet nach jedem Zug wieder eine Muschel", () => {
+    const s0 = tribuene(), eins = tribuene([gezogen(1, 5)]), leer = t.tippen(tippe(s0, ["p50", 5]), eins, "p50", 5);
+    gleich(t.rechnen(leer, eins).muscheln, 0);
+    const zwei = tribuene([gezogen(1, 5), gezogen(2, 5)]);
+    gleich(t.rechnen(leer, zwei).muscheln, 1);
+    gleich(t.tippen(leer, zwei, "p0", 5).tipps.at(-1)[2], 1, "mehr, als da ist, geht nicht");
+  });
+  test("Tribüne", "Ab drei Treffern hintereinander gibt es etwas dazu", () => {
+    let z = null, verlauf = [], stand = tribuene();
+    const reich = [];
+    for (let i = 1; i <= 4; i++) { z = t.tippen(z ?? t.leererZettel("Mia", stand), stand, "p20", 1); verlauf = [...verlauf, gezogen(i, 22)]; stand = tribuene(verlauf); reich.push(t.rechnen(z, stand).zuege.get(i).plus - Math.ceil(z.tipps.at(-1)[3]) + 1); }
+    gleich(reich, [0, 0, 2, 2]);
+    gleich(t.rechnen(z, stand).besteSerie, 4);
+  });
+  test("Tribüne", "Wer gewinnt: im selben Zug frei änderbar, später mit schlechterer Quote, am Ende abgerechnet", () => {
+    const s0 = tribuene(), eins = tribuene([gezogen(1, 20)]), leer = t.leererZettel("Mia", s0), q = t.siegQuoten(eins);
+    gleich(t.siegTippen(t.siegTippen(leer, s0, 0, 2), s0, 1, 2).sieg, [1, 1, 2, t.siegQuoten(s0)[1], 0]);
+    const spaet = t.siegTippen(t.siegTippen(leer, s0, 0, 2), eins, 1, 2);
+    ja(spaet.sieg[3] < q[1]); gleich(spaet.sieg[3], t.siegAngebot(t.siegTippen(leer, s0, 0, 2), eins)[1]);
+    gleich(t.siegTippen(t.siegTippen(spaet, eins, 0, 2), eins, 1, 2).sieg, spaet.sieg, "hin und her bringt nichts");
+    const ende = tribuene([gezogen(1, 20)], { phase: "ende" }), z = t.siegTippen(leer, s0, 0, 2);
+    gleich([t.rechnen(z, eins).sieg.trifft, t.rechnen(z, eins).muscheln, t.rechnen(z, ende).sieg.trifft, t.rechnen(z, ende).muscheln], [null, t.ANFANG - 2, true, t.ANFANG - 2 + 2 * z.sieg[3]]);
+    gleich(t.siegTippen(leer, tribuene([], { beutel: [] }), 0, 2).sieg, null);
+  });
+  test("Tribüne", "Nach der Revanche gilt der alte Zettel nicht mehr", () => {
+    const alt = tippe(tribuene(), ["p20", 5]), neu = tribuene([], { auslosung: [9, 3] });
+    gleich([t.rechnen(alt, neu).muscheln, t.rangliste({ a: alt }, neu).length], [t.ANFANG, 0]);
+    gleich(t.tippen(alt, neu, "p0", 1).tipps.length, 1);
+  });
+  test("Tribüne", "Quoten kommen nur aus dem, was alle sehen", () => {
+    const s = tribuene([gezogen(1, 24), gezogen(2, 0), gezogen(3, 31)]), anders = structuredClone(s);
+    for (const x of anders.spieler) x.steine = x.steine.map((_, i) => 90 + i);
+    gleich(t.quoten(s), t.quoten(anders));
+    const nach = punkte => t.quoten(tribuene([gezogen(1, punkte), gezogen(2, 20), gezogen(3, punkte), gezogen(4, 20)]));
+    ja(nach(60).p50 < nach(10).p50 && nach(10).p0 < nach(60).p0, "wer viel legt, bekommt für viel eine kleinere Quote");
+    for (const n of [2, 3, 6]) { const viele = { ...s, spieler: Array.from({ length: n }, (_, i) => ({ name: `P${i}`, punkte: 10 * i, steine: [1], raus: i === 1, team: ["Ada", "Ben"] })) }; gleich(t.siegQuoten(viele).map(Boolean), viele.spieler.map(x => !x.raus)); }
+  });
+  test("Tribüne", "Die Rangliste verrät keinen Einsatz, und wer gleich viel hat, teilt sich den Platz", () => {
+    const s0 = tribuene(), mia = tippe(s0, ["p20", 5]), tom = { ...tippe(s0, ["p0", 1]), name: "Tom" }, ohne = t.leererZettel("Ole", s0);
+    gleich(t.rangliste({ b: tom, a: mia, c: ohne }, s0).map(l => [l.name, l.reich, l.platz]), [["Mia", 10, 1], ["Tom", 10, 1]]);
+    gleich(t.rangliste({ b: tom, a: mia }, tribuene([gezogen(1, 5)])).map(l => l.name), ["Tom", "Mia"]);
+  });
+  test("Tribüne", "Zettel von außen: Nur was es geben kann, kommt herein", () => {
+    const s0 = tribuene(), z = t.siegTippen(tippe(s0, ["w:BÄR", 2]), s0, 1, 5);
+    gleich(t.zettelPasst(JSON.parse(JSON.stringify(z))), true);
+    for (const kaputt of [{ name: "" }, { name: "x".repeat(17) }, { partie: 3 }, { tipps: null }, { tipps: [[1, "w:<b>", 1, 2]] }, { tipps: [[1, "p20", 9, 2]] }, { tipps: [[1, "p20", 1, 99]] }, { tipps: [[0, "p20", 1, 2]] }, { sieg: [1, 7, 1, 2, 0] }, { sieg: undefined }])
+      gleich(t.zettelPasst({ ...z, ...kaputt }), false, JSON.stringify(kaputt));
+  });
+  test("Tribüne", "Ganze Partien: Die Muscheln werden nie weniger als null, und alles bleibt ganz", () => {
+    for (let runde = 0; runde < 3; runde++) {
+      let s = mitWort(2 + runde), z = t.leererZettel("Mia", s);
+      const was = [...t.BEREICHE.map(([b]) => b), "n"];
+      for (let i = 0; i < 12 && s.phase === "legen"; i++) {
+        z = t.tippen(z, s, was[(i * 7 + runde) % 6], t.EINSAETZE[i % 3]);
+        z = t.siegTippen(z, s, i % 2, 1);
+        const k = t.rechnen(z, s);
+        ja(Number.isInteger(k.muscheln) && k.muscheln >= 0, `${k.muscheln}`);
+        ja(t.zettelPasst(z));
+        s = senden(s, "passen", s.amZug).stand;
+      }
+    }
+  });
   test("Garderobe", "Ab 18 Uhr Schlafanzug, ab 5 Uhr wieder Kaffee", () => {
     const um = (h, m = 0) => garderobe.tageszeit(new Date(2026, 11, 31, h, m));
     gleich([um(0), um(4, 59), um(5), um(12), um(17, 59), um(18), um(23, 59)], ["abend", "abend", "tag", "tag", "tag", "abend", "abend"]);
@@ -2978,6 +3081,73 @@ test("Alle gleichzeitig", "Der beste Zug wird vom Brett vor der Runde gerechnet"
   s = rundenTun(rundenTun(s, { typ: "abgeben", steine }), { typ: "auswerten" });
   gleich(runde.stellungDavor(s), { zeilen: Array(15).fill(".".repeat(15)), bank: bank.map(nr => r.steinInfo(nr).buchstabe) });
 });
+
+// ---------- In Teams ----------
+
+const teamPartie = (...leute) => {
+  let s = post.anwenden(null, { id: "e", typ: "eroeffnen", name: "Anna", teams: 3 }).stand;
+  for (const [team, name, von] of leute) s = post.anwenden(s, { id: name, typ: "insTeam", team, name, von, zugNr: 0 }).stand;
+  return s;
+};
+const teams = s => s.spieler.map(p => `${p.name}: ${p.team}`);
+test("Teams", "Aufstellen, wechseln, loslegen: Leere Teams fallen weg, der Brief kommt heil an", () => {
+  let s = teamPartie(["Team Krebs", "Ben"], ["Team Fisch", "Ben", "Team Krebs"], ["Team Krebs", "Cem"]);
+  gleich(teams(s), ["Team Fisch: Anna,Ben", "Team Krebs: Cem", "Team Muschel: "]);
+  gleich(post.briefSchreiben({ stand: s, ids: [] }).v, 4);
+  gleich(teams(teamPartie(["Team Krebs", "Ben"], ["Team Muschel", "Ben"])), ["Team Fisch: Anna", "Team Krebs: Ben", "Team Muschel: "], "zwei Bens");
+  s = post.anwenden(s, { id: "s", typ: "starten", wer: 1, zugNr: 0 }).stand;
+  gleich([s.phase, s.spieler.length, s.spieler.map(p => p.steine.length)], ["legen", 2, [7, 7]]);
+  const gelesen = post.briefLesen(JSON.parse(JSON.stringify(post.briefSchreiben({ stand: s, ids: [] }))));
+  gleich(teams(gelesen.stand), teams(s));
+});
+test("Teams", "Allein fängt niemand an, und ohne Team kommt niemand dazu", () => {
+  const s = teamPartie(["Team Fisch", "Ben"]);
+  gleich(post.anwenden(s, { id: "s", typ: "starten", wer: 0, zugNr: 0 }).fehler, "Es fehlt noch ein zweites Team");
+  gleich(post.anwenden(s, { id: "b", typ: "beitreten", wer: 3, name: "Dora", zugNr: 0 }).ok, false);
+});
+test("Teams", "Mitten in der Partie kann jemand dazu, aber nicht die Seite wechseln", () => {
+  let s = teamPartie(["Team Krebs", "Ben"]);
+  s = post.anwenden(s, { id: "s", typ: "starten", wer: 0, zugNr: 0 }).stand;
+  const e = post.anwenden(s, { id: "c", typ: "insTeam", team: "Team Krebs", name: "Cem", zugNr: 0 });
+  gleich(teams(e.stand), ["Team Fisch: Anna", "Team Krebs: Ben,Cem"]);
+  gleich(post.anwenden(s, { id: "d", typ: "insTeam", team: "Team Fisch", name: "Ben", zugNr: 1 }).fehler, "Den Namen gibt es hier schon");
+  let voll = s;
+  for (let i = 1; i < teamregeln.TEAM_BIS; i++) voll = post.anwenden(voll, { id: `v${i}`, typ: "insTeam", team: "Team Krebs", name: `N${i}`, zugNr: 1 }).stand;
+  gleich(post.anwenden(voll, { id: "z", typ: "insTeam", team: "Team Krebs", name: "Zoe", zugNr: 1 }).ok, false);
+});
+test("Teams", "Zwei kommen gleichzeitig dazu, während jemand legt: Alle sind dabei", () => {
+  const s = server();
+  let stand = post.anwenden(teamPartie(["Team Krebs", "Ben"]), { id: "s", typ: "starten", wer: 0, zugNr: 0 }).stand;
+  s.ablegen({ nr: 1, stand, ids: [] });
+  const holen = () => post.zugestellt(post.neuesFach(), s.holen()).fach;
+  let c = werfen(holen(), { id: "c", typ: "insTeam", team: "Team Fisch", name: "Cem", zugNr: 1 }), d = werfen(holen(), { id: "d", typ: "insTeam", team: "Team Fisch", name: "Dora", zugNr: 1 }), a = werfen(holen(), { id: "p", typ: "passen", wer: stand.amZug, zugNr: 1 });
+  ja(s.ablegen(a.offen), "passen");
+  for (const fach of [c, d]) { gleich(s.ablegen(fach.offen), false); const e = post.zugestellt(fach, s.holen()); gleich(e.verworfen, false); ja(s.ablegen(e.fach.offen), "nachrücken"); }
+  gleich([teams(s.holen().stand)[0], s.holen().stand.zugNr], ["Team Fisch: Anna,Cem,Dora", 2]);
+});
+test("Teams", "Kaputte Teams fallen im Brief auf", () => {
+  const s = teamPartie(["Team Krebs", "Ben"]), mit = team => post.briefLesen({ v: 4, ids: [], stand: { ...s, spieler: s.spieler.map((p, i) => i === 1 ? { ...p, team } : p) } }).fehler;
+  for (const team of [["Anna"], [" Ben"], [7], "Ben", undefined, Array(9).fill("x")]) gleich(mit(team), "kaputt", JSON.stringify(team));
+  gleich(mit(["Ben"]), undefined);
+});
+test("Teams", "Ein Vorschlag gilt, solange die Steine noch da sind und das Feld frei ist", () => {
+  const { stand, steine } = mitWort(), partie = stand.auslosung.join("-"), e = { name: "Ben", partie, steine, um: 1 }, ich = stand.amZug;
+  ja(teamregeln.vorschlagPasst(e), "passt");
+  const [v] = teamregeln.vorschlaege(stand, ich, { geraet01: e });
+  gleich([v.name, v.woerter[0], v.liegt], ["Ben", steine.map(t => t.buchstabe).join(""), false]);
+  const mitEntwurf = { ...stand, entwurf: steine, spieler: stand.spieler.map((p, i) => i === ich ? { ...p, steine: p.steine.filter(nr => !steine.some(t => t.stein === nr)) } : p) };
+  gleich(teamregeln.vorschlaege(mitEntwurf, ich, { geraet01: e })[0].liegt, true);
+  gleich(teamregeln.vorschlaege(stand, 1 - ich, { geraet01: e }), []);
+  gleich(teamregeln.vorschlaege(stand, ich, { geraet01: { ...e, partie: "1-2" } }), []);
+  const gelegt = post.wortLegen(stand, ich, steine).stand;
+  gleich(teamregeln.vorschlaege(gelegt, ich, { geraet01: e }), []);
+  for (const falsch of [{ name: 1 }, { partie: null }, { steine: [{ stein: 500, feld: "H8", buchstabe: "A" }] }, { steine: [{ ...steine[0], feld: "Z9" }] }, { steine: [{ ...steine[0], buchstabe: "ß" }] }]) gleich(teamregeln.vorschlagPasst({ ...e, ...falsch }), false);
+});
+// Zwei Steine vom Bänkchen nebeneinander über das mittlere Feld. Ob es ein Wort ist, entscheidet hier niemand.
+function mitWort() {
+  const s = post.anwenden(teamPartie(["Team Krebs", "Ben"]), { id: "s", typ: "starten", wer: 0, zugNr: 0 }).stand;
+  return { stand: s, steine: s.spieler[s.amZug].steine.filter(nr => !r.istJoker(nr)).slice(0, 2).map((stein, i) => ({ stein, feld: ["H8", "H9"][i], buchstabe: r.steinInfo(stein).buchstabe })) };
+}
 
 // ---------- Ausführen ----------
 

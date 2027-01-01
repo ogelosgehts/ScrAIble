@@ -170,7 +170,7 @@ function empfangen(n) {
     }
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
     const spielt = !["lobby", "ende"].includes(n.phase) && !n.raus;
-    schreiben("bankpartie", { laeuft: !n.allein && spielt, zeit: Date.now(),
+    schreiben("bankpartie", { laeuft: !n.allein && spielt && !n.schautZu, zeit: Date.now(),
       ...antrieb ? {} : { offen: spielt ? "spiel" : n.phase === "lobby" ? "lobby" : null, leute: n.leute.map((p, i) => ({ name: p.name, ich: i === n.sitz, raus: p.raus })) } }); // für die Startseite
     const gewendet = bankWechseln(vorher);
     plaetzeAbgleichen(vorher, gewendet);
@@ -426,7 +426,7 @@ const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "
 // "Jonas hat aufgegeben." oder null, wenn bis zum Schluss gespielt wurde
 export function aufgegebenSatz(leute, ich = null) {
   const wer = leute.findIndex(p => p.aufgegeben);
-  return wer < 0 ? null : wer === ich ? "Du hast aufgegeben." : `${leute[wer].name} hat aufgegeben.`;
+  return wer < 0 ? null : wer === ich ? leute[wer].team?.length > 1 ? "Ihr habt aufgegeben." : "Du hast aufgegeben." : `${leute[wer].name} hat aufgegeben.`;
 }
 
 // Wer gewonnen hat, in wenigen Worten. leute: [{ name, punkte, raus, aufgegeben }], ich: die Person an diesem Gerät, sonst null
@@ -699,10 +699,10 @@ function nachziehen(gezogen, z, gewendet) {
 }
 
 // Wer nicht warten mag, tippt irgendwohin, dann liegt alles offen da.
-let uebersprungen = false; // Der laufende Tipp hat aufgedeckt. Dann wählt er nicht auch noch den Stein darunter.
+let uebersprungen = new Set(); // Was der laufende Tipp aufgedeckt hat. Einen Stein, den man noch nicht sah, wählt er nicht auch noch.
 function sofortAufdecken() {
-  uebersprungen = Boolean(unterwegs.size || verdeckt.size);
-  if (!uebersprungen) return;
+  uebersprungen = new Set([...unterwegs, ...verdeckt]);
+  if (!uebersprungen.size) return;
   clearTimeout(ziehenAb);
   ziehenLauf++;
   unterwegs.clear();
@@ -921,7 +921,7 @@ function schuetteln(staerke) {
 function steinTippen(nr) {
   const stein = stand?.steine.find(s => s.stein === nr);
   if (!stein || !verbunden) return;
-  if (uebersprungen) return ton.klack(0.4, { wann: 0.24 });
+  if (uebersprungen.has(nr)) return ton.klack(0.4, { wann: 0.24 });
   if (stand.tippSchiebt) return hochschieben(nr);
   if (auswahl) {
     if (!auswahl.delete(nr)) auswahl.add(nr);

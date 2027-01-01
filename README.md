@@ -2,7 +2,7 @@
 
 **[wortotter.de](https://wortotter.de)**
 
-Wortlegespiel: allein Rätsel lösen oder mit bis zu sechs Personen spielen. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
+Wortlegespiel: allein Rätsel lösen oder mit bis zu sechs Personen spielen, in großen Runden auch mit mehr. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
 
 ## Welcher Weg wann?
 
@@ -113,6 +113,8 @@ Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie,
 
 - **Mehrere Partien nebeneinander:** So viele ihr wollt, auch neben einer Partie am iPad oder auf einem herumgereichten Gerät. Alle stehen auf der Startseite. Solange sie offen ist, holt sie die neuesten Züge und zeigt, wo du dran bist. Eine beendete Partie bleibt dort noch drei Tage, falls jemand eine Revanche startet.
 - **Zuschauen:** Wer den Link erst öffnet, wenn alle Plätze vergeben sind, sieht live zu: Brett, Punkte und jeden Zug. Die Bänkchen der anderen liegen verdeckt, „Steine ansehen“ dreht sie um. Mitten im Zug ist nichts zu sehen, erst das fertige Wort geht auf die Reise. Wer schon mitspielt und nur das Gerät wechselt, tippt auf „Ich spiele schon mit“.
+- **Miträtseln:** Wer zuschaut, nimmt sich die Steine einer Person und legt damit auf dem eigenen Handy zur Probe. Zu sehen sind dann nur diese Steine, so kann man ihr das Handy auch hinhalten. Nach dem Zug steht da, wie das eigene Wort im Vergleich war. In die Partie geht davon nichts.
+- **Tippen:** Auf der Tribüne fangen alle mit 10 Muscheln an und setzen sie auf den nächsten Zug: wie viele Punkte er bringt, ob überhaupt ein Wort kommt, genau welches, und wer am Ende gewinnt. Was selten ist, zahlt mehr. Die Tipps der anderen zeigt die App erst nach dem Zug. Sie verlässt sich darauf, dass niemand der Person am Zug vorsagt.
 - **Wer den Link hat, kann mitspielen oder zuschauen und alles mitlesen,** auch die Steine. Schickt ihn nur Leuten, denen ihr das zutraut.
 - Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
 - Unter dem Namen steht „Wird gesendet …“, bis der eigene Zug draußen ist, danach der Zug selbst. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
@@ -121,6 +123,14 @@ Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie,
 - Partien ohne Zug verschwinden nach 30 Tagen vom Server.
 
 Dieser Weg erscheint erst, wenn der [Briefkasten eingerichtet](#briefkasten-einrichten) ist.
+
+## Für große Runden
+
+Unter „Zusammen spielen“ steht ganz unten „Für große Runden“. Beides läuft übers Internet, jede Person spielt am eigenen Handy, am selben Tisch oder weit auseinander.
+
+**Alle gleichzeitig:** In jeder Runde haben alle dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett. Bis zu zwanzig Leute können mitspielen, dazukommen kann man jederzeit. Angezweifelt wird hier nicht, es entscheidet die Wortliste der App.
+
+**In Teams:** Zwei bis sechs Teams mit je bis zu sechs Leuten spielen wie sonst reihum. Alle im Team haben dieselben Steine vor sich und schieben sie für sich hin und her. Entweder ihr zeigt euch das Handy, oder ihr tippt auf „Vorschlagen“: Dann steht das Wort bei den anderen im Team über dem Brett, und ein Tipp darauf legt es hin. Das geht auch, während ein anderes Team dran ist. Legen, Tauschen und Passen kann jede Person für das ganze Team. Beim Anzweifeln hat jedes Team eine Stimme. Das Team wechseln geht nur vor dem Start, dazukommen auch später.
 
 ## Zwei Handys ohne Internet
 
@@ -199,6 +209,10 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `baenkchen.js` | Handy: Bänkchen |
 | `garderobe.js` | Welcher Otter wann was trägt: am Tag, ab 18 Uhr, und wer zu welcher Person gehört |
 | `pokeotter.js` | Der ungeduldige Otter bei der Person am Zug, samt seinen Sprüchen. Neue einfach dazuschreiben |
+| `teams.js`, `teamseiten.js` | In Teams: wer dazugehört und welche Vorschläge noch gehen (reine Funktionen), dazu die Teamwahl und die Vorschläge in der Anzeige |
+| `runde.js`, `rundenbild.js` | „Alle gleichzeitig“: eigener Stand und Regeln (reine Funktionen), dazu Uhr, Ergebnis und Ablauf auf dem Bildschirm |
+| `nebenraum.js` | Übers Internet ein zweites Fach neben der Partie, mit einem Eintrag je Gerät. Für Tipps und Vorschläge im Team |
+| `tipps.js`, `tribuene.js` | Tippen beim Zuschauen: Quoten und Abrechnung (reine Funktionen), Tippblatt und Siegertafel |
 | `zuschauer.js` | Beim Zuschauen übers Internet: die Bänkchen aller Leute, verdeckt oder offen |
 | `plausch.js` | Der Otter mit der Sprechblase, solange jemand anderes überlegt. Seine Fakten stehen in `daten/fakten.js`, neue einfach dazuschreiben |
 | `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |

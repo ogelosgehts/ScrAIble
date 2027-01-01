@@ -131,7 +131,7 @@ function partieKarte(k) {
   return el("div", { klasse: "laeuft" },
     el("button", { type: "button", klasse: "weiter", onclick: () => los({ weg: k.weg, raum: k.raum }) },
       el("span", { klasse: "leute" }, ...leute.map(l => el("span", { klasse: `${l.dran ? "dran" : ""} ${l.raus ? "raus" : ""}`.trim() }, el("b", {}, l.name), l.punkte === undefined ? null : el("i", {}, zahl(l.punkte))))),
-      el("span", { klasse: `stand ${k.text === "Du bist dran" ? "du" : ""}`.trim() }, k.text)),
+      el("span", { klasse: `stand ${["Du bist dran", "Ihr seid dran"].includes(k.text) ? "du" : ""}`.trim() }, k.text)),
     el("button", { type: "button", klasse: "zu", "aria-label": "Partie entfernen", async onclick() {
       const wahl = await entfernenFragen(k);
       if (wahl === "aufgeben") los({ weg: k.weg, raum: k.raum, aufgeben: true });

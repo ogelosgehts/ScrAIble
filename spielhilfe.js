@@ -52,9 +52,19 @@ const partie = weg => [
   !weg || weg === "ipad" || weg === "netz" ? ["Poke-Otter", `Dauert ein Zug länger als zwei Minuten, kannst du einen ungeduldigen Otter schicken. Er quengelt, bis er weggeklickt wird. Jede Person hat ihn einmal je Partie.${weg ? "" : " Das geht am iPad und übers Internet."}`] : null,
   weg === "offline" ? ["Pause", "Tippe oben links auf „Start“. Die Partie wartet auf der Startseite."]
     : ["Pause oder Aufgeben", "Tippe oben links auf „Start“, dann wartet die Partie auf der Startseite. Aufgeben steht im Menü: Zu zweit gewinnt die andere Person, sonst spielen die anderen weiter."],
-  !weg || weg === "netz" ? ["Zuschauen", `${weg ? "Wer" : "Übers Internet: Wer"} den Link erst öffnet, wenn die Partie schon läuft, sieht live zu. „Steine ansehen“ dreht die Bänkchen aller um.`] : null,
+  !weg || weg === "netz" ? ["Zuschauen", `${weg ? "Wer" : "Übers Internet: Wer"} den Link erst öffnet, wenn die Partie schon läuft, sieht live zu. „Steine ansehen“ dreht die Bänkchen aller um. Mit „Miträtseln“ legst du die Steine einer Person zur Probe, mit „Tippen“ setzt du Muscheln auf den nächsten Zug. Wer spielt, merkt davon nichts.`] : null,
+  !weg || weg === "netz" ? ["In Teams", "Alle im Team haben dieselben Steine am eigenen Handy. „Vorschlagen“ zeigt dein Wort den anderen im Team, ein Tipp darauf legt es hin. Dann legt eine Person für alle."] : null,
+  !weg ? ["Alle gleichzeitig", "Alle haben dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett."] : null,
   ["Schluss", "Alle haben zweimal hintereinander gepasst, oder der Beutel ist leer und jemand hat keine Steine mehr."],
+  weg ? null : ["Große Runden", "„Alle gleichzeitig“ und „In Teams“ findest du unter „Zusammen spielen“, dann „Für große Runden“."],
   weg ? null : ["An verschiedenen Orten", "Wähle „Zusammen spielen“, dann „Übers Internet“, und verschicke den Link."]
+];
+
+const GLEICHZEITIG = [
+  ["Eine Runde", "Alle haben dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett. Bei gleich vielen Punkten zählt, wer früher abgegeben hat."],
+  ["Schon fertig?", "Haben alle abgegeben, geht es sofort weiter."],
+  ["Was gilt", "Hier entscheidet die Wortliste der App, angezweifelt wird nicht."],
+  ["Später dazu", "Mit dem Link kann man jederzeit einsteigen."]
 ];
 
 const RAETSEL = [
@@ -65,7 +75,7 @@ const RAETSEL = [
 ];
 
 // raetsel: Wer gerade an einem Rätsel sitzt, liest das zuerst, und nichts über Partien.
-// weg: In einer Partie steht nur da, was dort gilt. "ipad", "offline" (iPad ohne Internet), "reihum", "code" oder "netz". null: von der Startseite, also alles
+// weg: In einer Partie steht nur da, was dort gilt. "ipad", "offline" (iPad ohne Internet), "reihum", "code", "netz" oder "gleichzeitig". null: von der Startseite, also alles
 export function hilfeZeigen({ raetsel = false, weg = null } = {}) {
   const teil = (name, ...inhalt) => el("section", {}, el("h3", {}, name), ...inhalt);
   const d = el("dialog", { klasse: "spielhilfe anleitung", "aria-labelledby": "spielhilfe-titel" },
@@ -88,7 +98,7 @@ export function hilfeZeigen({ raetsel = false, weg = null } = {}) {
         el("li", {}, el("span", { klasse: "probestein", "aria-hidden": "true" }, stein("W")), "Die kleine Zahl ist der Wert des Steins."),
         el("li", {}, el("span", { klasse: "probestein", "aria-hidden": "true" }, stein("_")), "Der Joker ist jeder Buchstabe und zählt nichts. Auf dem Brett ist er rot."),
         el("li", {}, el("b", { klasse: "plus" }, `+${BONUS_ALLE_STEINE}`), `Alle ${BAENKCHEN} Steine auf einmal gelegt.`))),
-    raetsel ? null : klappe("Zu zweit bis zu sechst", Boolean(weg), partie(weg)),
+    raetsel ? null : weg === "gleichzeitig" ? klappe("Alle gleichzeitig", true, GLEICHZEITIG) : klappe("Zu zweit bis zu sechst", Boolean(weg), partie(weg)),
     raetsel || weg ? null : klappe("Rätsel", false, RAETSEL),
     klappe("Mehr zum Legen", false, TIPPS[weg] ?? TIPPS.selbst));
   d.addEventListener("close", () => d.remove());
