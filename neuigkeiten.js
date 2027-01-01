@@ -8,6 +8,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-01",
+    ["besser", "Die Kurve in der Nachlese", "Jede Person hat jetzt ihre eigene Linie, die mit ihren Punkten steigt. So siehst du sofort, wer wann vorn lag."],
+    ["besser", "Gilt das letzte Wort?", "Am Ende fragt dich der Zettel auf dem Handy jetzt gleich danach. Die anderen warten nicht mehr, ohne dass du es merkst."],
     ["neu", "Alle gleichzeitig", "Alle haben dieselben Steine und zwei Minuten Zeit, das beste Wort kommt aufs Brett. Für große Runden, unter „Zusammen spielen“."],
     ["neu", "In Teams spielen", "Jedes Team teilt sich ein Bänkchen, jede Person hat es am eigenen Handy vor sich. Schlagt euch Wörter vor, und eine Person legt."],
     ["neu", "Miträtseln und Tippen", "Nimm dir beim Zuschauen die Steine einer Person und zeig ihr, was du legen würdest. Oder setz Muscheln darauf, was als Nächstes kommt."],

@@ -501,7 +501,7 @@ dialog button { background: #54463A; }
 .karopapier:has(.endstand:nth-child(3)) .endstand svg { height: 32px; }
 .karopapier:has(.endstand:nth-child(4)) .endstand b { font-size: 17px; }
 .karopapier:has(.endstand:nth-child(4)) .endstand svg { height: 25px; }
-.karopapier:active { background: #D8D0BB; }
+button.karopapier:active { background: #D8D0BB; }
 .karopapier .endstand { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 0 5px; }
 .karopapier .endstand + .endstand { border-left: 2px solid rgb(61 59 58 / .45); }
 .karopapier .endstand b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 22px; line-height: 1.2; opacity: .65; }
@@ -519,6 +519,8 @@ dialog button { background: #54463A; }
 .karopapier:has(.endstand:nth-child(5)) .eselsohr { grid-area: 1 / 4 / 3 / 5; align-self: end; } .noch-zu .karopapier:has(.endstand:nth-child(5)) .eselsohr { grid-row: 2 / 4; }
 /* Solange das letzte Wort noch angezweifelt werden kann, ist die Ecke nicht umgeknickt, und der Otter lugt nur halb hervor. */
 .wartezeile { grid-column: 1 / -1; grid-row: 1; padding: 0 6px 5px 0; font-size: min(21px, 5.5vw); font-weight: 700; line-height: 1.1; color: var(--b3w); text-align: center; }
+.wortfrage { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-right: 8px; padding-bottom: 10px; color: var(--graphit); } .wortfrage span { grid-column: 1 / -1; text-wrap: balance; }
+.wortfrage button { min-height: 46px; padding: 6px 10px; border: 2px solid var(--graphit); border-radius: 12px; background: none; color: inherit; font: 700 18px/1 var(--rund); } .wortfrage button.haupt { background: var(--graphit); color: var(--papier); } .wortfrage button:active { opacity: .7; }
 .noch-zu .eselsohr::before { display: none; }
 .noch-zu .eselsohr > span { right: 12px; opacity: .5; }
 .nachlesezettel.noch-zu { padding-top: 30px; }

@@ -265,13 +265,16 @@ function nachleseAufraeumen() {
   if (stand?.phase === "nachschlagen") nachlese?.schliessen(); else nachlese?.revancheLaeuft(!stand.allein && stand.duBistDran);
 }
 
+// Das letzte Wort, solange es noch angezweifelt werden kann
+const letztes = () => ({ offen: { wer: stand.offenVon, woerter: stand.letzterZug?.woerter }, spieler: stand.leute });
+
 // Am Ende liegt der kleine Zettel dort, wo sonst die Steine sind.
 function papierZeichnen() {
   if (antrieb) return;
   const { leute } = stand, da = stand.phase === "ende" && (stand.nachzulesen || Boolean(fertig));
   $("#steine").hidden = da;
   ecke.papierZeigen($("#spiel-papier"), da ? { namen: leute.map(p => p.name), punkte: leute.map(p => p.punkte), raus: leute.map(p => p.raus), aufgegeben: leute.findIndex(p => p.aufgegeben) } : null, nachlesen,
-    fertig || stand.allein || stand.offenVon === null ? null : ecke.nochZu({ offen: { wer: stand.offenVon }, spieler: leute }, stand.sitz));
+    fertig || stand.allein || stand.offenVon === null ? null : ecke.nochZu(letztes(), stand.sitz), !fertig && verbunden && stand.anzweifelbar ? ecke.wortFrage(letztes()) : null);
 }
 
 // Merkt sich, was schon einmal geklappt hat. Danach verschwindet die Erklärung dazu.
@@ -528,7 +531,7 @@ function spielZeichnen(lange) {
   } else if (s.phase === "ende") {
     lage.push(siegOtter(s.leute, s.allein ? null : s.sitz));
     titel(siegText(s.leute, { ich: s.allein ? null : s.sitz }));
-    if (s.anzweifelbar) { letzterZug(); haupt = knopf("anzweifeln", "Anzweifeln"); } // unten ist er auch auf kleinen Handys zu sehen
+    if (s.anzweifelbar) { letzterZug(); if (!s.nachzulesen) haupt = knopf("anzweifeln", "Anzweifeln"); } // sonst fragt der Zettel
     else satz(aufgegebenSatz(s.leute, s.allein ? null : s.sitz) ?? (s.allein ? "Weiter geht es auf dem iPad." : "Die Revanche startet ihr auf dem iPad."));
     neben = [uebenKnopf(), zurueck].filter(Boolean);
   }
@@ -1106,7 +1109,7 @@ function anschliessen() {
     if (!document.hidden && !verbunden) { getrenntSeit = Date.now(); hinweisPlanen(); zeichnen(); }
   });
 
-  for (const zone of ["#bank-mitte", "#spiel-lage", "#spiel-baenke", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
+  for (const zone of ["#bank-mitte", "#spiel-lage", "#spiel-baenke", "#spiel-papier", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
     if (antrieb?.tun(tun)) return;
     if (tun === "neuScannen") { location.hash = "#einladung"; return; }
     if (tun === "start") return zumStart();
@@ -1146,7 +1149,7 @@ function anschliessen() {
       if (!stand || zugVon(stand) !== zug || !stand.anzweifelbar || stand.offenVon !== offenVon) return melden("Zu spät, es ging schon weiter.");
     }
     if (tun === "anzweifeln") return sendenEinmal(tun, { gegen: offenVon });
-    sendenEinmal(tun); // zugLegen, zuruecknehmen, zurueckholen, zweifelZurueckziehen
+    sendenEinmal(tun); // zugLegen, annehmen, zuruecknehmen, zurueckholen, zweifelZurueckziehen
   });
 
   $("#joker-buchstaben").append(...JOKER_BUCHSTABEN.map(b => el("button", { type: "button", "data-tun": b }, b)));

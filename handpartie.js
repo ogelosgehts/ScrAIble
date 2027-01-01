@@ -466,7 +466,8 @@ function ansicht({ auswahl }) {
   if (baenke) baenkeZeigen($("#spiel-baenke"), dabei(stand).map(i => ({ person: i, name: kurzerName(i), steine: stand.spieler[i].steine, offen: liegtOffen(i), dran: i === stand.amZug })));
   $("#beutel").classList.toggle("weg", Boolean(seite.ohneBrett || stand.phase !== "legen"));
   if (!seite.ohneBrett) for (const e of seite.lage) for (const p of [e, ...e.children]) if (p.matches("p:not(.vorschau, .grund, .hinweis)")) steineImSatz(p, stand.letzterZug?.woerter ?? []);
-  ecke.papierZeigen($("#spiel-papier"), seite.papier ?? null, nachlesen, weg !== "netz" ? null : schautZu() ? stand.offen && "Das letzte Wort steht noch nicht fest." : ecke.nochZu(stand, ich));
+  ecke.papierZeigen($("#spiel-papier"), seite.papier ?? null, nachlesen, weg !== "netz" ? null : schautZu() ? stand.offen && "Das letzte Wort steht noch nicht fest." : ecke.nochZu(stand, ich),
+    seite.papier && letztesPruefen() ? ecke.wortFrage(stand) : null);
   return { ...seite, mitte: stand.runde ? runden.kopf() : kopf() };
 }
 
@@ -672,13 +673,15 @@ function ausgezaehltSatz() {
 // Das eigene letzte Wort müssen die anderen erst sehen und anzweifeln können. Deshalb startet jemand von ihnen die Revanche.
 // Mit Codes startet immer, wer den letzten gescannt hat. Sonst gäbe es zwei Revanchen mit verschiedenen Steinen.
 const andereStarten = () => weg === "code" ? Boolean(code.letzter) : weg === "netz" && stand.offen?.wer === ich;
+// Wer hier sitzt, entscheidet über das letzte Wort. Gefragt wird auf dem Zettel, siehe papierZeigen() in ecke.js.
+const letztesPruefen = () => stand.phase === "ende" && !schautZu() && darfZweifeln(stand, wer());
 function ende() {
-  const { spieler, abrechnung } = stand, zweifel = !schautZu() && darfZweifeln(stand, wer()), rueck = rueckKnopf();
+  const { spieler, abrechnung } = stand, papier = ecke.nachzulesen(stand), zweifel = letztesPruefen() && !papier, rueck = rueckKnopf();
   const wartet = andereStarten(), warten = zuZweit() ? name(naechste(stand, ich ?? 0)) : "jemand von den anderen";
   // Zu fünft wird die Zeile so lang, dass auf dem Handy das Brett schrumpft. Dann reicht der Punktezettel, dort steht es auch.
   const uebrig = dabei(stand).length > 4 && !GROSS.matches ? "" : spieler.flatMap((p, i) => p.raus ? [] : [`${p.name} ${vorzeichen(abrechnung[i])}`]).join(", "), schluss = aufgegebenSatz(spieler, ich) ?? `${(ausgezaehltSatz() ?? zuletztSatz()).replace(/[^.]$/, "$&.")}${uebrig ? ` Übrige Steine: ${uebrig}.` : ""}`;
   return {
-    papier: ecke.nachzulesen(stand),
+    papier,
     lage: [siegOtter(spieler, ich), titel(siegText(spieler, { ich })),
       el("div", { klasse: "k-zuletzt" }, satz(netzSatz() ?? `${schluss}${wartet ? ` Die Revanche startet ${warten}.` : ""}`), zweifel ? knopf("anzweifeln", "Anzweifeln") : null)],
     neben: [rueck, darfSpicken() ? tribuene.siegerKnopf() : null].filter(Boolean),
@@ -1251,6 +1254,7 @@ function tun(was) {
     ...weg === "code" || stand?.runde ? { zugLegen: legen } : {},
     rundeStarten: () => runden.beginnen("starten"),
     wiederDabei() { if (netzEinwerfen({ typ: "beitreten", wer: ich, name: netz.name })) netzZeigen(); },
+    annehmen() { if (stand?.phase === "ende" && stand.offen) handeln({ typ: "annehmen", wer: weg === "netz" ? ich : "ipad" }); },
     gilt: () => urteilen(true),
     giltNicht: () => urteilen(false),
     revanche: () => revancheFragen(revanche),

@@ -2,7 +2,7 @@
 
 #nachlese {
   --rot: #C83232; --blau: #245A9A; --gruen: #1F8A5B;
-  /* Ab drei Personen hat jede ihren eigenen Stift. Auch bei Farbschwäche verschieden, je zwei mindestens 12 auseinander (OKLab, Rot- und Grünschwäche). */
+  /* Jede Person hat ihren eigenen Stift. Auch bei Farbschwäche verschieden, je zwei mindestens 12 auseinander (OKLab, Rot- und Grünschwäche). */
   --person-0: #245A9A; --person-1: #C65910; --person-2: #148F7A; --person-3: #8E2943; --person-4: #8C74F0; --person-5: #2A1206;
   --karo: 22px; --k: 22px; --ox: 0px; --oy: 0px;
   position: fixed; inset: 0; z-index: 8; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); perspective: 1800px; overflow: hidden; outline: none;
@@ -50,41 +50,38 @@
 .n-rede.weit .otter { height: 84px; }
 .n-spricht { align-self: center; min-width: 0; font: 700 26px/1.08 var(--hand); text-wrap: pretty; }
 .n-spricht small { display: block; margin-bottom: 3px; font: 600 14px/1.2 var(--rund); opacity: .72; }
+.n-verlauf { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-width: 0; min-height: 0; } .n-verlauf p { font: 600 16px/1.25 var(--rund); text-wrap: balance; }
 .n-diagramm { position: relative; min-height: 0; touch-action: pan-y; cursor: pointer; }
 .n-diagramm > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .n-diagramm path { fill: none; stroke: url(#n-graphit) var(--graphit); stroke-linecap: round; stroke-linejoin: round; }
-.n-diagramm .flaeche { fill: url(#n-schraffur); stroke: none; opacity: .32; }
-.n-diagramm .hilfe { stroke-width: 1.8; opacity: .55; }
-.n-diagramm .linie { stroke-width: 3.4; }
-.n-diagramm .faden { stroke: var(--graphit); stroke-width: 1.4; stroke-dasharray: 1 5; opacity: .6; }
-.n-diagramm circle { fill: var(--graphit); stroke: var(--papier); stroke-width: 2; }
-.n-diagramm .da { fill: var(--rot); }
+.n-diagramm .flaeche { fill: var(--farbe); stroke: none; opacity: .16; }
+.n-diagramm .hilfe { stroke: rgb(61 59 58 / .22); stroke-width: 1; } .n-diagramm .null { stroke: rgb(61 59 58 / .6); stroke-width: 1.5; }
+/* Je eine Linie in der eigenen Farbe, dazu ein Rand wie Papier, damit man sie beim Kreuzen auseinanderhält. */
+.n-diagramm .rand { stroke: #F3EDDC; stroke-width: 7; }
+.n-diagramm .linie { stroke-width: 3; }
+.n-diagramm path.bunt { stroke: var(--farbe); }
+.n-diagramm .weiser { stroke-width: 1.5; opacity: .8; }
+.n-diagramm .faden, .n-diagramm .lot { stroke: var(--graphit); stroke-width: 1.3; opacity: .55; }
+.n-diagramm circle { fill: var(--farbe); stroke: var(--papier); stroke-width: 2; }
+.n-diagramm circle.offen { fill: var(--papier); stroke: var(--farbe); stroke-width: 2.5; }
 .n-diagramm text { fill: #5B5650; stroke: #F3EDDC; stroke-width: 5px; paint-order: stroke; font: 700 20px var(--hand); }
 .n-diagramm .schluss { font-size: 25px; fill: var(--graphit); }
-.n-marke { --mass: 32px; position: absolute; width: 48px; height: 48px; min-height: 0 !important; margin: -24px 0 0 -24px; padding: 8px !important; animation: landen .25s ease-in both; animation-delay: calc(var(--nr) * 90ms + .5s); }
-.n-marke .stein b { transform: none; }
-.n-fahne { position: absolute; z-index: 3; translate: -50% -100%; padding: 4px 10px; border-radius: 3px; background: #FFFBEC; box-shadow: 0 2px 6px rgb(40 26 8 / .35); font: 700 20px/1.1 var(--hand); white-space: nowrap; pointer-events: none; }
+.n-diagramm .achse { font: 600 13px var(--rund); stroke-width: 3px; }
+.n-marke { --mass: 24px; position: absolute; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0 !important; margin: -22px 0 0 -22px; padding: 0 !important; animation: landen .25s ease-in both; animation-delay: calc(var(--nr) * 90ms + .5s); }
+.n-marke .stein { width: var(--mass); height: var(--mass); } .n-marke .stein b { transform: none; }
+.n-fahne { position: absolute; z-index: 3; translate: -50% -100%; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1px 7px; width: max-content; max-width: 100%; padding: 6px 10px; border-radius: 3px; background: #FFFBEC; box-shadow: 0 2px 6px rgb(40 26 8 / .35); font: 700 20px/1.1 var(--hand); white-space: nowrap; pointer-events: none; }
+.n-fahne:not([hidden]) { display: grid; } .n-fahne small { grid-column: 1 / -1; font: 600 13px/1.2 var(--rund); }
+.n-fahne .was { padding-right: 4px; overflow: hidden; text-overflow: ellipsis; }
+.n-fahne .stand { text-align: right; padding-left: 4px; color: #5B5650; }
+.n-farbe { display: inline-block; flex: none; width: 14px; height: 4px; border-radius: 2px; background: var(--farbe); }
 .n-glanz { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
 #nachlese .n-glanz button { min-width: 0; max-width: 100%; min-height: 0; padding: 4px 0; text-align: left; }
-.n-glanz small { display: block; margin-bottom: 5px; font: 600 14px/1.2 var(--rund); opacity: .75; }
+.n-glanz small { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 600 14px/1.2 var(--rund); opacity: .75; }
 .n-wort { --mass: min(var(--steinmass, 27px), calc((100vw - 100px) / var(--anzahl) - 2px)); display: flex; align-items: center; gap: 2px; }
 .n-wort .stein { width: var(--mass); height: var(--mass); }
 .n-wort .stein i { display: var(--zahlen, block); }
 .n-wort > b { margin-left: 8px; font: 700 28px/1 var(--hand); }
 
-/* Ab drei Personen: je eine Linie in der eigenen Farbe, dazu ein Rand wie Papier, damit man sie beim Kreuzen auseinanderhält. */
-.viele .n-diagramm .rand { stroke: #F3EDDC; stroke-width: 7; }
-.viele .n-diagramm .linie { stroke-width: 3; }
-.viele .n-diagramm path.bunt { stroke: var(--farbe); }
-.viele .n-diagramm .weiser { stroke-width: 1.5; opacity: .8; }
-.viele .n-diagramm .lot { stroke: var(--graphit); stroke-width: 1; opacity: .5; }
-.viele .n-diagramm circle.bunt { fill: var(--farbe); }
-.viele .n-diagramm circle.offen { fill: var(--papier); stroke: var(--farbe); stroke-width: 2.5; }
-.viele .n-marke { --weit: min(48px, var(--eng)); width: var(--weit); margin-left: calc(var(--weit) / -2); padding-inline: calc((var(--weit) - var(--mass)) / 2) !important; }
-.viele .n-fahne:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1px 7px; width: max-content; max-width: 100%; padding: 6px 10px; }
-.n-fahne .was { padding-right: 4px; overflow: hidden; text-overflow: ellipsis; }
-.n-fahne .stand { text-align: right; padding-left: 4px; color: #5B5650; }
-.n-farbe { display: inline-block; flex: none; width: 14px; height: 4px; border-radius: 2px; background: var(--farbe); }
 /* Je Person eine Zeile: Name, Wort, Punkte. Lange Wörter bekommen kleinere Steine. */
 .viele .n-glanz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; }
 .viele .n-glanz p { grid-column: 1 / -1; font: 600 14px/1.2 var(--rund); opacity: .75; }
@@ -199,8 +196,8 @@
   #nachlese .n-zeile { --gr: 40px; --wort: calc(38vw - 230px); --kasten: 17px; } .n-zeile .punkte { font-size: 40px; } .n-zeile small { font-size: 16px; }
   .n-kurve { padding: 30px 44px; } .n-rede.weit .otter { height: 170px; } .n-kurve .n-spricht { font-size: 38px; }
   .n-kurve .n-unten, .n-ernte .n-unten { max-width: 520px; justify-self: end; width: 100%; }
-  .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 34px; } .n-marke { --mass: 38px; width: 56px; height: 56px; margin: -28px 0 0 -28px; }
-  .n-kurve { grid-template: "r r" auto "d d" minmax(0, 1fr) "g u" auto / 1.4fr 1fr; gap: 14px 40px; } .n-kurve .n-kopf { grid-area: r; } .n-diagramm { grid-area: d; } .n-kurve .n-unten { align-self: end; }
+  .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 34px; } .n-diagramm .achse { font-size: 16px; } .n-marke { --mass: 32px; } .n-verlauf p { font-size: 20px; }
+  .n-kurve { grid-template: "r r" auto "d d" minmax(0, 1fr) "g u" auto / 1.4fr 1fr; gap: 14px 40px; } .n-kurve .n-kopf { grid-area: r; } .n-verlauf { grid-area: d; } .n-kurve .n-unten { align-self: end; }
   .n-glanz { justify-content: flex-start; gap: 6px 60px; } .n-wort { --steinmass: 36px; } .n-wort > b { font-size: 36px; }
   .n-kurve.viele { grid-template-columns: minmax(0, 1fr) 300px; }
   .viele .n-glanz { --zeile: 40px; --steinmass: 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; } .viele .n-glanz :is(p, small) { font-size: 16px; } .viele .n-wort > b { font-size: 32px; }
@@ -216,13 +213,15 @@
   .n-rede.weit .otter { height: 150px; } .n-rede .n-spricht { font-size: 36px; } .n-spricht small { font-size: 16px; }
   .n-bank { --mass: 48px; height: 56px; }
   .n-zeilen { --hoch: 52px; } #nachlese .n-zeile { --gr: 36px; --kasten: 18px; } .n-zeile .punkte { font-size: 36px; } .n-zeile small { font-size: 16px; }
-  .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 32px; } .n-wort { --steinmass: 34px; }
+  .n-diagramm text { font-size: 25px; } .n-diagramm .schluss { font-size: 32px; } .n-diagramm .achse { font-size: 16px; } .n-marke { --mass: 32px; } .n-verlauf p { font-size: 20px; } .n-wort { --steinmass: 34px; }
   .viele .n-glanz { --zeile: 42px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; } .viele .n-glanz :is(p, small) { font-size: 16px; } .viele .n-wort > b { font-size: 32px; }
   .n-zug .n-kopf { height: 150px; } .n-zug .n-rede { grid-template-columns: 160px minmax(0, 1fr); } .n-zug .n-rede .otter { width: 160px; }
   .n-ernte .n-notiz { width: 560px; font-size: 22px; } .n-ernte .n-notizen { gap: 34px; }
 }
 /* Kleine Handys: Der Otter rückt zusammen, das Brett bekommt den Platz. */
 @media (orientation: portrait) and (max-height: 700px) {
+  .n-verlauf { gap: 6px; } .n-verlauf p { font-size: 14px; } .viele .n-verlauf { grid-template-rows: minmax(0, 1fr); } .viele .n-verlauf p { display: none; } /* vorgelesen wird der Satz trotzdem */
+  .n-kurve.viele { grid-template-rows: auto minmax(200px, 1fr) auto; overflow: hidden auto; }
   .n-kurve, .n-ernte { padding: 12px 14px; } .n-rede.weit .otter { height: 66px; } :is(.n-kurve, .n-ernte) .n-spricht { font-size: 23px; } .n-wort { --steinmass: 22px; --zahlen: none; } .viele .n-glanz { --zeile: 28px; }
   .n-ernte .spaene { display: none; }
   .n-zug { gap: 6px; padding: 8px 10px; }
@@ -240,7 +239,8 @@
   .n-zeilen { --hoch: 34px; gap: 1px; align-content: start; } #nachlese .n-zeile { --gr: 24px; --kasten: 12px; --wort: calc(52vw - 240px); } .n-zeile .punkte { font-size: 24px; } .n-zeile .n-spitze { height: 34px; } .n-zeile .n-spitze img { margin-top: 6px; } .n-zeile .n-spitze img.muschel { height: 26px; margin-top: 4px; }
   #nachlese .n-knopf { min-height: 42px; font-size: 21px; }
   .n-kurve { grid-template: "r r" auto "d d" minmax(0, 1fr) "g u" auto / 1fr auto; gap: 4px 16px; padding: 8px 16px; }
-  .n-kurve .n-kopf { grid-area: r; } .n-diagramm { grid-area: d; } .n-kurve .n-unten { align-self: end; } .n-rede.weit .otter { height: 54px; } .n-kurve .n-spricht { font-size: 22px; }
+  .n-kurve .n-kopf { grid-area: r; } .n-verlauf { grid-area: d; } .n-kurve .n-unten { align-self: end; } .n-rede.weit .otter { height: 54px; } .n-kurve .n-spricht { font-size: 22px; }
+  .n-verlauf { gap: 4px; } .n-verlauf p { font-size: 14px; }
   .n-glanz { justify-content: flex-start; gap: 4px 24px; } .n-wort { --steinmass: 22px; --zahlen: none; }
   .n-kurve.viele { grid-template: "r u" auto "d d" minmax(0, 1fr) "g g" auto / minmax(0, 1fr) auto; } .viele .n-unten { grid-area: u; align-self: center; margin-right: 38px; } .n-kurve.viele .n-rede { padding-right: 0; } .viele .n-glanz { --zeile: 28px; grid-area: g; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .n-ernte { grid-template: "rede notizen" minmax(0, 1fr) "unten notizen" auto / minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 20px; padding: 10px 16px; } .n-ernte .n-rede { grid-area: rede; align-self: center; } .n-ernte .n-notizen { grid-area: notizen; gap: 20px; } .n-ernte .n-unten { grid-area: unten; } .n-ernte .spaene { display: none; }

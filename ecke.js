@@ -25,17 +25,22 @@ export const vorlesen = (namen, punkte) => `Punktezettel: ${namen.map((n, i) => 
 // Das kleine Stück Karopapier. Der Otter kommt einmal hoch und bleibt dann sitzen, deshalb nur bei neuen Punkten neu bauen.
 // partie: { namen, punkte } und dazu, wer ausgestiegen ist: raus als Liste je Platz oder der ganze verlauf. aufgegeben: der Platz oder -1
 // nochZu: warum es hier noch nichts zu lesen gibt, siehe nochZu(). Fällt das weg, knickt die Ecke um, und es klopft.
-export function papierZeigen(ziel, partie, tun, nochZu = null) {
-  const inhalt = partie && JSON.stringify([partie.namen, partie.punkte, nochZu]), gehtAuf = Boolean(partie) && !nochZu && ziel.classList.contains("noch-zu");
+// frage: aus wortFrage(), wenn hier jemand über das letzte Wort entscheidet. Dann stehen die beiden Knöpfe dazu gleich auf dem Zettel.
+export function papierZeigen(ziel, partie, tun, nochZu = null, frage = null) {
+  const inhalt = partie && JSON.stringify([partie.namen, partie.punkte, nochZu, frage]), gehtAuf = Boolean(partie) && !nochZu && !frage && ziel.classList.contains("noch-zu");
   ziel.hidden = !partie;
-  ziel.classList.toggle("noch-zu", Boolean(partie && nochZu));
+  ziel.classList.toggle("noch-zu", Boolean(partie && (nochZu || frage)));
   if (!partie || ziel.dataset.inhalt === inhalt) return;
   ziel.dataset.inhalt = inhalt;
   ziel.classList.toggle("geht-auf", gehtAuf);
   if (gehtAuf) { ton.klopfen(0.8, { wann: 0.25 }); ticken(40); }
   const { namen, punkte, verlauf = [], raus = namen.map((_, i) => ausgestiegen(verlauf).includes(i)), aufgegeben = -1 } = partie, vorn = sieger(punkte.map((n, i) => ({ punkte: n, raus: raus[i], aufgegeben: i === aufgegeben })));
+  const staende = namen.map((n, i) => el("span", { klasse: `endstand ${vorn.includes(i) ? "vorn" : raus[i] ? "raus" : ""}` }, el("b", {}, n), handschrift(String(punkte[i]), punkte[i] + i)));
+  if (frage) return ziel.replaceChildren(lugt(), el("div", { klasse: "karopapier" }, ...staende,
+    el("div", { klasse: "wartezeile wortfrage", role: "group", "aria-label": frage }, el("span", {}, frage),
+      el("button", { type: "button", klasse: "haupt", "data-tun": "annehmen" }, "Ja, gilt"), el("button", { type: "button", "data-tun": "anzweifeln" }, "Anzweifeln")), eselsohr()));
   ziel.replaceChildren(lugt(), el("button", { type: "button", klasse: "karopapier", "aria-label": nochZu ? `${vorlesen(namen, punkte)}. ${nochZu}` : vorlesen(namen, punkte), onclick: () => nochZu ? zupfen(ziel, nochZu) : tun() },
-    ...namen.map((n, i) => el("span", { klasse: `endstand ${vorn.includes(i) ? "vorn" : raus[i] ? "raus" : ""}` }, el("b", {}, n), handschrift(String(punkte[i]), punkte[i] + i))), nochZu ? el("span", { klasse: "wartezeile" }, nochZu) : null, eselsohr()));
+    ...staende, nochZu ? el("span", { klasse: "wartezeile" }, nochZu) : null, eselsohr()));
 }
 function zupfen(ziel, text) {
   if (ruhig()) return melden(text);
@@ -46,8 +51,12 @@ function zupfen(ziel, text) {
 export function nochZu({ offen, spieler }, ich) {
   if (!offen || ich === null || (offen.wer !== ich && !spieler[ich].raus)) return null;
   const andere = spieler.filter((p, i) => i !== offen.wer && !p.raus);
-  return spieler[ich].raus ? "Die anderen schauen noch auf das letzte Wort." : `${andere.length === 1 ? `${andere[0].name} schaut` : "Die anderen schauen"} noch auf dein letztes Wort.`;
+  const woerter = verschieden(offen), was = woerter.length === 1 ? woerter[0] : spieler[ich].raus ? "der letzte Zug" : "dein letzter Zug";
+  return `${andere.length === 1 ? `${andere[0].name} entscheidet` : "Die anderen entscheiden"} noch, ob ${was} gilt.`;
 }
+const verschieden = offen => [...new Set((offen.woerter ?? []).map(w => w.wort))];
+// Was auf dem Zettel steht, wo jemand das letzte Wort gelten lassen oder anzweifeln kann. Die anderen warten darauf.
+export const wortFrage = ({ offen, spieler }) => `${spieler[offen.wer].name} hat zuletzt ${aufzaehlen(verschieden(offen))} gelegt. Gilt das?`;
 // Solange hier die Frage nach dem letzten Wort offen stand, hat jemand anderes sie beantwortet. name: wer es war, falls das klar ist
 export const schonGeklaert = (woerter, name = null) => melden(`${name ?? "Jemand"} hat ${aufzaehlen([...new Set(woerter.map(w => w.wort))])} schon gelten lassen.`, 6000);
 
@@ -64,7 +73,7 @@ export function nachzulesen(stand) {
 // Solange das letzte Wort noch angezweifelt werden kann, bleibt die Nachlese zu, sie würde verraten, ob es gilt.
 // ich: die Person an diesem Gerät, null heißt ihr alle. wer: hat das Wort gelegt. Sind es mehrere andere, entscheidet eine Person für alle. Liefert true, wenn es angenommen ist.
 export async function wortAnnehmen({ offen, spieler }, { ich = null, fern = false, abbruch } = {}) {
-  const woerter = [...new Set(offen.woerter.map(w => w.wort))], eins = woerter.length === 1;
+  const woerter = verschieden(offen), eins = woerter.length === 1;
   const andere = spieler.filter((p, i) => i !== offen.wer && !p.raus).map(p => p.name), einer = andere.length === 1;
   if (fern && offen.wer === ich) { melden(nochZu({ offen, spieler }, ich)); return false; }
   const frage = offen.wer === ich ? `${einer ? `Hat ${andere[0]}` : "Haben die anderen"} dein letztes Wort gelten lassen?`

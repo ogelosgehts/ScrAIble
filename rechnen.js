@@ -91,17 +91,22 @@ export function stationen(ergebnisse, personen = 2) {
   return gewaehlt.sort((a, b) => a.nr - b.nr);
 }
 
-// ---------- Kurve ab drei Personen ----------
+// ---------- Kurve ----------
 
-// Wie viele Punkte liegt jede Person nach jeder Runde hinter der Spitze? werte: [0, -12, 0, …], 0 heißt vorn, der letzte Wert
-// kommt nach der Abrechnung. Zu zweit gibt es dafür vorsprung() in verlauf.js.
-// raus: aus ausgestiegen(). Wer aussteigt, hat danach keine Werte mehr und zählt auch nicht mehr als Spitze.
+// Wie viele Punkte hat jede Person nach jeder Runde? werte: [0, 22, 38, …], der letzte Wert kommt nach der Abrechnung, dann steht
+// da dasselbe wie auf dem Zettel. raus: aus ausgestiegen(). Wer aussteigt, hat danach keine Werte mehr.
 // Liefert { runden, reihen: [{ wer, raus, werte }] }.
-export function rueckstaende(zuege, abrechnung, raus = []) {
+export function punktestaende(zuege, abrechnung, raus = []) {
   const runden = rundenVon(zuege), staende = [abrechnung.map(() => 0), ...runden.map(r => r.at(-1).stand), endstandVon(zuege, abrechnung)];
   const bis = abrechnung.map((_, wer) => raus.includes(wer) ? runden.findLastIndex(r => r.some(z => z.wer === wer)) + 1 : staende.length - 1);
-  const spitze = staende.map((stand, i) => Math.max(...stand.filter((_, wer) => i <= bis[wer])));
-  return { runden, reihen: bis.map((letzte, wer) => ({ wer, raus: raus.includes(wer), werte: staende.slice(0, letzte + 1).map((stand, i) => stand[wer] - spitze[i]) })) };
+  return { runden, reihen: bis.map((letzte, wer) => ({ wer, raus: raus.includes(wer), werte: staende.slice(0, letzte + 1).map(stand => stand[wer]) })) };
+}
+
+// Dasselbe als Abstand zur Spitze, für rennenSatz(): [0, -12, 0, …], 0 heißt vorn. Zu zweit gibt es dafür vorsprung() in verlauf.js.
+// Wer aussteigt, zählt danach auch nicht mehr als Spitze.
+export function rueckstaende(zuege, abrechnung, raus = []) {
+  const { runden, reihen } = punktestaende(zuege, abrechnung, raus), spitze = i => Math.max(...reihen.map(r => r.werte[i] ?? -Infinity));
+  return { runden, reihen: reihen.map(r => ({ ...r, werte: r.werte.map((p, i) => p - spitze(i)) })) };
 }
 
 // Dieselbe Kurve in Worten, zum Vorlesen. Liegen mehrere gleichauf an der Spitze, führt niemand.

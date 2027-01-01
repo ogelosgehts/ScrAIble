@@ -24,7 +24,7 @@ import * as teamregeln from "./teams.js";
 import * as t from "./tipps.js";
 import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
-import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
+import { blickwinkel, vorwissen, stationen, punktestaende, rueckstaende, rennenSatz } from "./rechnen.js";
 import { LIEBLINGE } from "./daten/lieblinge.js";
 import { WITZE } from "./daten/witze.js";
 import { FAKTEN, naechsterFakt } from "./daten/fakten.js";
@@ -1759,6 +1759,11 @@ test("Kurve", "in einem Satz", () => {
   gleich(satz(0, -5, 5, -5, 9), "Die Führung hat 3-mal gewechselt, am Ende liegt Ada mit 9 Punkten vorn.");
   gleich(satz(0, 5, 3, 0), "Ada lag bis zur Abrechnung vorn, am Ende gleich viele Punkte.");
   gleich(satz(0, 0, 0), "Ihr wart die ganze Partie gleichauf.");
+});
+test("Kurve", "Punkte nach jeder Runde, am Ende steht, was auf dem Zettel steht", () => {
+  const zug = (wer, ...stand) => ({ wer, stand }), zuege = [zug(0, 10, 0, 0), zug(1, 10, 30, 0), zug(2, 10, 30, 25), zug(0, 40, 30, 25), zug(2, 40, 30, 35)];
+  gleich(punktestaende(zuege, [-5, 0, 5], [1]).reihen, [{ wer: 0, raus: false, werte: [0, 10, 40, 35] }, { wer: 1, raus: true, werte: [0, 30] }, { wer: 2, raus: false, werte: [0, 25, 35, 40] }]);
+  for (let i = 0; i < 20; i++) { const { s, zuege } = ganzePartie(partie()); gleich(punktestaende(zuege, s.abrechnung).reihen.map(x => x.werte.at(-1)), s.spieler.map(x => x.punkte)); }
 });
 test("Kurve", "Ab drei Personen: Rückstand auf die Spitze, wer aussteigt, zählt danach nicht mehr", () => {
   const zug = (wer, ...stand) => ({ wer, stand }), zuege = [zug(0, 10, 0, 0), zug(1, 10, 30, 0), zug(2, 10, 30, 25), zug(0, 40, 30, 25), zug(2, 40, 30, 35), zug(0, 45, 30, 35)];
