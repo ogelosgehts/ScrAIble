@@ -1,4 +1,4 @@
-// Kleine Bilder für Startseite und Auswahl: das Brett als Miniatur und die Szenen „Wie spielt ihr?“.
+// Kleine Bilder für die Auswahl: die Szenen „Wie spielt ihr?“.
 // Reine Zierde, alles eigene Zeichnungen in den Farben vom Brett.
 
 import { feldPos, bonusAuf, feldName } from "./regeln.js";
@@ -21,10 +21,6 @@ function brettTeile(felder, groesse = 10) {
   return [s("rect", { width: 15 * groesse, height: 15 * groesse, fill: "var(--feld)" }),
     ...Object.entries(bunt).map(([art, orte]) => s("path", { d: kaesten(orte, groesse, 0.5), fill: FARBEN[art] })),
     s("path", { d: kaesten(belegt, groesse, 0), fill: "#8E7650" }), s("path", { d: kaesten(belegt, groesse, 0.9), fill: "#F6E7C4" })];
-}
-
-export function brettKlein(brett) {
-  return s("svg", { viewBox: "0 0 150 150", class: "brettklein", "aria-hidden": "true" }, ...brettTeile(Object.keys(brett)));
 }
 
 // ---------- Wie spielt ihr? ----------

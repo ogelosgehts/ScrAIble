@@ -142,13 +142,12 @@ export async function linkTeilen(text, url) {
 export const zurueckKnopf = (text, tun) => el("button", { type: "button", klasse: "zurueck", "aria-label": `Zurück: ${text}`, onclick: tun }, text);
 export const zumStart = () => { location.hash = "#start"; };
 
-// Mitten in einer Partie führt er zuerst hierher. Liefert "pause", "aufgeben", "auszaehlen" oder null.
+// Hinaus geht es ohne Frage, die Partie wartet auf der Startseite. Wer sie beenden will, findet das im Menü: diese Knöpfe für fragen().
 // aufgeben, auszaehlen: was dann passiert, in wenigen Worten. null: geht gerade nicht.
-export const verlassenFragen = ({ aufgeben = null, auszaehlen = null, pause = "Die Partie wartet auf der Startseite.", titel = "Partie verlassen", hinweis = "" } = {}) => fragen(titel, hinweis, [
-  ["pause", "Pause", "haupt", pause],
-  ...aufgeben ? [["aufgeben", "Aufgeben", "", aufgeben]] : [],
-  ...auszaehlen ? [["auszaehlen", "Jetzt auszählen", "", auszaehlen]] : []
-]);
+export const beendenKnoepfe = ({ aufgeben = null, auszaehlen = null }) => [
+  ...auszaehlen ? [["auszaehlen", "Jetzt auszählen", "", auszaehlen]] : [],
+  ...aufgeben ? [["aufgeben", "Aufgeben", "", aufgeben]] : []
+];
 export const aufgebenSicher = async folge => await fragen("Wirklich aufgeben?", folge, [["ja", "Ja, aufgeben", "haupt"], ["nein", "Weiterspielen"]]) === "ja";
 // woerter: was noch angezweifelt werden könnte. Damit gilt es, wie beim Passen.
 export const auszaehlenSicher = async (woerter = []) => await fragen("Wirklich auszählen?", `${woerter.length ? `${aufzaehlen(woerter)} ${woerter.length > 1 ? "gelten" : "gilt"} damit. ` : ""}Die Partie ist dann für alle zu Ende, und übrige Steine werden abgezogen.`, [["ja", "Ja, auszählen", "haupt"], ["nein", "Weiterspielen"]]) === "ja";

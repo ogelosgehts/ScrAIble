@@ -13,7 +13,7 @@ import { handyseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
   steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser,
-  zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, mitMaus
+  zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, beiTippWeiter, mitMaus
 } from "./hilfen.js";
 import { schuettbeutel, hochnehmen, abstellen } from "./beutel.js";
 import { zuletztMerken, letztePartie, partieMerken, mitPunkten } from "./wege.js";
@@ -58,7 +58,7 @@ export function bankStarten(ziel) {
 }
 
 // antrieb: { klasse, empfangen(nachricht), ansicht({ auswahl, tisch }) → { mitte, lage, neben, haupt }, tun(name) → true, wenn erledigt,
-//   verlassen(): der Knopf oben links, menue(): der Knopf oben rechts, sonst öffnet er menueZeigen() }
+//   menue(): der Knopf oben rechts, sonst öffnet er menueZeigen() }
 // brett: { feldAn, ueberFeld (siehe kleinbrett.js), zielZeigen(feld) → feld, wenn es frei ist, legen(stein, feld, buchstabe) }, wenn Steine vom Bänkchen direkt aufs Brett gezogen werden können
 // Die Antwort zeigt Nachrichten so an, als kämen sie vom iPad.
 export function bankMit(neuer) {
@@ -216,9 +216,14 @@ export function geraetSchalten(wahl) {
   if (wahl === "locker") schreiben("locker", rutschenAn = !rutschenAn || neigung.erlaubnisFehlt());
 }
 
+// Neben dem iPad. Partien ohne iPad bringen ihr eigenes Menü mit.
 async function menueZeigen() {
-  const wahl = await fragen("Menü", "", [["hilfe", "So geht’s"], ...geraetSchalter()]);
-  if (wahl === "hilfe") hilfeZeigen({ weg: antrieb ? "offline" : "ipad" }); else geraetSchalten(wahl);
+  const mitten = () => verbunden && ansicht === "spiel" && !stand.raus && !stand.allein && ["legen", "nachschlagen"].includes(stand.phase);
+  const folge = mitten() && stand.aufgebbar ? aufgebenFolge(stand.leute.filter((p, i) => i !== stand.sitz && !p.raus).map(p => p.name)) : null;
+  const wahl = await fragen("Menü", "", [["hilfe", "So geht’s"], ...geraetSchalter(), ...beendenKnoepfe({ aufgeben: folge })]);
+  if (wahl === "hilfe") hilfeZeigen({ weg: "ipad" });
+  if (wahl === "aufgeben" && await aufgebenSicher(folge) && mitten()) senden("aufgeben");
+  geraetSchalten(wahl);
 }
 
 // ---------- Nachlese nach einer Partie mit dem iPad ----------
@@ -1088,21 +1093,10 @@ function reiheAnschliessen() {
 
 // ---------- Bedienung ----------
 
-// Neben dem iPad. Partien ohne iPad bringen ihre eigene Frage mit.
-async function verlassen() {
-  if (antrieb) return antrieb.verlassen();
-  const mitten = () => verbunden && ansicht === "spiel" && !stand.raus && !stand.allein && ["legen", "nachschlagen"].includes(stand.phase);
-  if (!mitten()) return zumStart();
-  const folge = aufgebenFolge(stand.leute.filter((p, i) => i !== stand.sitz && !p.raus).map(p => p.name));
-  const wahl = await verlassenFragen({ aufgeben: stand.aufgebbar ? folge : null });
-  if (wahl === "pause") zumStart();
-  if (wahl === "aufgeben" && await aufgebenSicher(folge) && mitten()) senden("aufgeben");
-}
-
 function anschliessen() {
   reiheAnschliessen();
   beiTippWeiter(sofortAufdecken);
-  $("#bank-zurueck").onclick = verlassen;
+  $("#bank-zurueck").onclick = zumStart;
   $("#bank-menue").onclick = () => (antrieb?.menue ?? menueZeigen)();
   $("#warten-ueben").onclick = () => { location.hash = "#ueben"; };
   neigung.lauschen({ ab: SCHUETTELN_AB, ziehen: rutschenLassen, stoss: schuetteln });

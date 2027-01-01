@@ -762,11 +762,11 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 
 /* Karten wie Bonusfelder: Pappe in den Farben vom Brett, ein Bild, ein kurzer Name. */
 #start { min-height: 100%; }
-#start-haupt { display: grid; justify-items: center; align-content: safe center; gap: 24px; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: max(20px, var(--kopf)) 16px max(10px, var(--unten)); }
+#start-haupt { display: grid; justify-items: center; align-content: safe center; gap: 24px; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: calc(var(--kopf) + 24px) max(16px, env(safe-area-inset-right)) max(10px, var(--unten)) max(16px, env(safe-area-inset-left)); }
 /* minmax(0, …): Sonst macht der Nachlesezettel mit vier Namen die ganze Seite breiter als das Handy. */
 #start-inhalt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 100%; min-width: 0; }
 /* In Safari nehmen die Leisten viel Höhe weg. Dann werden die Steine so klein, dass Karten und Fuß noch darunter passen. */
-#start .schriftzug:not(.gerade) { --mass: clamp(34px, (100vh - 80vw - 137px) / 5, 46px); --mass: clamp(34px, (100svh - 80vw - 137px) / 5, 46px); }
+#start .schriftzug:not(.gerade) { --mass: clamp(34px, (100vh - 80vw - 150px) / 5, 46px); --mass: clamp(34px, (100svh - 80vw - 150px) / 5, 46px); }
 #start .schriftzug.gerade { --mass: min(8.6vw, 40px); }
 #start .lehnt { width: calc(var(--mass) * 2.92); }
 #start .ruht :is(.stein, .otter) { animation: none; }
@@ -802,21 +802,24 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .szene { display: block; width: 100%; height: auto; max-height: 100%; }
 .karte .szene { align-self: center; padding: 6px 6px 0; }
 
-/* Eine laufende Partie */
-#start-weiter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 10px; }
-.laeuft { position: relative; }
-.laeuft .weiter { display: grid; grid-template: auto auto 1fr / 104px minmax(0, 1fr); gap: 4px 14px; width: 100%; padding: 12px; text-align: left; color: var(--stein-text); border: 0; border-radius: 10px; background: var(--feld) var(--birke); box-shadow: 0 3px 0 rgb(30 18 6 / .55), 0 10px 20px rgb(0 0 0 / .35); }
+/* Laufende Partien: schmale Zeilen, damit auch bei vielen die Karten darunter in Sicht bleiben */
+#start-weiter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px; }
+.laeuft { container-type: inline-size; position: relative; }
+.laeuft .weiter { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; height: 100%; min-height: 52px; padding: 7px 50px 8px 14px; text-align: left; color: var(--stein-text); border: 0; border-radius: 10px; background: var(--feld) var(--birke); box-shadow: 0 2px 0 rgb(30 18 6 / .55), 0 5px 10px rgb(0 0 0 / .3); }
 .laeuft .weiter:active { background: #D6C49B var(--birke); }
-.laeuft .bild { grid-row: 1 / 4; align-self: center; }
-.brettklein { display: block; width: 100%; border: 3px solid #6B4F33; border-radius: 3px; box-shadow: 0 2px 5px rgb(30 18 6 / .45); }
-.laeuft .leute { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-right: 34px; font-size: 18px; }
+.laeuft .leute { display: flex; flex-wrap: wrap; gap: 0 14px; min-width: 0; font-size: 17px; }
 .laeuft .leute > span { display: flex; gap: 6px; min-width: 0; } .laeuft .leute b { overflow: hidden; text-overflow: ellipsis; padding-bottom: 4px; margin-bottom: -4px; }
 .laeuft .leute i { font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; }
 .laeuft .leute .dran b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .laeuft .leute .raus { opacity: .5; text-decoration: line-through; }
-.laeuft .stand { font-size: 15px; font-weight: 500; color: #5E4E38; }
-.laeuft .los { align-self: end; justify-self: start; padding: 10px 18px; border-radius: 99px; background: var(--stein-text); color: var(--feld); font-size: 16px; }
-.laeuft .zu { position: absolute; right: 4px; top: 4px; color: var(--stein-text); }
+.laeuft .stand { flex: none; align-self: start; font-size: 14px; font-weight: 500; color: #5E4E38; }
+/* Wo man selbst dran ist, soll man beim Überfliegen sehen. */
+.laeuft .stand.du { margin-top: 2px; padding: 2px 10px; border-radius: 99px; background: var(--stein-text); color: var(--feld); font-weight: 600; }
+@container (min-width: 480px) {
+  .laeuft .weiter { flex-direction: row; align-items: center; gap: 16px; }
+  .laeuft .leute { flex: 1; } .laeuft .stand { align-self: center; font-size: 15px; } .laeuft .stand.du { margin-top: 0; padding: 4px 12px; }
+}
+.laeuft .zu { position: absolute; right: 3px; top: 50%; translate: 0 -50%; color: var(--stein-text); }
 .zu, dialog .zu, .zu:active:not(:disabled) { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--leise); font-size: 18px; }
 #start-nachlese { display: flex; align-items: center; }
 /* Ein Streifen vom Punktezettel */
@@ -839,7 +842,6 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
   .karte > b { padding-bottom: 18px; font-size: 23px; }
   :is(.zusammen, .einladung) > b::before { --w: 230px; }
   .karten { gap: 18px; }
-  .laeuft .weiter { grid-template-columns: 150px minmax(0, 1fr); gap: 6px 20px; padding: 16px; } .laeuft .leute { font-size: 22px; } .laeuft .stand { font-size: 17px; }
   #start-haupt { max-width: 640px; } #start-inhalt { gap: 20px; }
   #start .schriftzug:not(.gerade) { --mass: 60px; }
   #start .schriftzug.gerade { --mass: 48px; }

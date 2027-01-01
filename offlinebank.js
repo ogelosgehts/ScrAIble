@@ -5,7 +5,8 @@ import { BAENKCHEN, steinInfo } from "./regeln.js";
 import { PROTOKOLL } from "./partie.js";
 import { codeAnnehmen, brauchtCode, gelegt, zurueck, tauschNummern } from "./offline.js";
 import { el, lesen, schreiben, fragen, steineText, zumStart } from "./hilfen.js";
-import { bankMit, knopf } from "./baenkchen.js";
+import { bankMit, knopf, geraetSchalter, geraetSchalten } from "./baenkchen.js";
+import { hilfeZeigen } from "./spielhilfe.js";
 import { scannen } from "./scanner.js";
 import { verstehen } from "./start.js";
 import { partieLesen, partieSichern, zuletztMerken } from "./wege.js";
@@ -14,7 +15,7 @@ let bank, h = null, wartet = null, tauscht = false, frisch = false, abraeumen = 
 
 export function offlineBankStarten(code) {
   if (location.hash !== "#offline") history.replaceState(null, "", "#offline");
-  bank = bankMit({ klasse: "offline", empfangen, ansicht, tun, verlassen });
+  bank = bankMit({ klasse: "offline", empfangen, ansicht, tun, menue: menueZeigen });
   h = partieLesen("offline");
   if (code) return annehmen(code);
   if (!h) { location.hash = "#start"; return; }
@@ -100,9 +101,9 @@ async function codeScannen() {
   if (code) annehmen(code);
 }
 
-async function verlassen() {
-  const wahl = h && await fragen("Partie verlassen", "", [["pause", "Pause", "haupt", "Die Partie wartet auf der Startseite."], ["weg", "Nicht mehr mitspielen", "", "Mit dem Code vom iPad kommst du wieder hinein."]]);
-  if (h && !wahl) return;
-  if (wahl === "weg") partieSichern("offline", null);
-  zumStart();
+async function menueZeigen() {
+  const wahl = await fragen("Menü", "", [["hilfe", "So geht’s"], ...geraetSchalter(), ...h ? [["weg", "Nicht mehr mitspielen", "", "Mit dem Code vom iPad kommst du wieder hinein."]] : []]);
+  if (wahl === "hilfe") hilfeZeigen({ weg: "offline" });
+  if (wahl === "weg") { partieSichern("offline", null); return zumStart(); }
+  geraetSchalten(wahl);
 }

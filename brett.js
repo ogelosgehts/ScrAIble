@@ -6,7 +6,7 @@ import { einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import { brettseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild, ruhig,
-  steineText, aufzaehlen, imWasser, zumStart, verlassenFragen, auszaehlenSicher, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
+  steineText, aufzaehlen, imWasser, zumStart, auszaehlenSicher, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
@@ -742,6 +742,9 @@ function zeichnen() {
   $("#m-seiten").hidden = stand.spieler.length > 2;
   $("#m-nachlese").hidden = stand.phase === "ende" || !letztePartie(); // am Ende führt die Ecke am Zettel dorthin
   $("#m-ueben").hidden = stand.phase !== "ende"; // mitten in der Partie wäre es ein Spickzettel, und die Handys verlören das iPad
+  $("#m-aufgeben").hidden = !mitten() || allein;
+  $("#m-auszaehlen").hidden = stand.phase !== "legen" || allein;
+  $("#m-beenden").hidden = !mitten() || !allein;
   for (const id of ["#m-strafe", "#m-drehen"]) $(id).hidden = allein;
   for (const s of document.querySelectorAll("[data-einstellung]")) s.checked = stand.einstellungen[s.dataset.einstellung];
 }
@@ -750,7 +753,7 @@ function zeichnen() {
 
 function bedienungAnschliessen() {
   beiTippWeiter(weitertippen);
-  $("#brett-zurueck").onclick = verlassen;
+  $("#brett-zurueck").onclick = zumStart;
   $("#brett-menue").onclick = menueOeffnen;
   beiTun($("#ablage"), tun => {
     if (tun === "lobby") zurLobby({ mitgehen: true });
@@ -803,6 +806,9 @@ function bedienungAnschliessen() {
   $("#m-qr").onclick = () => { menue.close(); if (stand.offline) codeOffen = true; else qrOffen = true; zeichnen(); };
   $("#m-sichern").onclick = () => { menue.close(); dateiSichern(); };
   $("#m-laden").onclick = () => { menue.close(); $("#datei").click(); };
+  $("#m-auszaehlen").onclick = () => { menue.close(); auszaehlenFragen(); };
+  $("#m-aufgeben").onclick = () => { menue.close(); aufgebenFragen(); };
+  $("#m-beenden").onclick = () => { menue.close(); if (mitten()) zurLobby({ mitgehen: true }); };
   $("#m-neu").onclick = () => { menue.close(); neuFragen(); };
   menue.addEventListener("change", e => {
     const name = e.target.dataset.einstellung;
@@ -872,23 +878,15 @@ async function amIpad(tun) {
   if (tun === "zurueckziehen") machen("zweifelZurueckziehen", 1 - offen.wer);
 }
 
-// Der Knopf oben links. Mitten in der Partie fragt er erst, was aus ihr wird.
-async function verlassen() {
-  const mitten = () => ["legen", "nachschlagen"].includes(stand.phase);
-  if (!mitten()) return zumStart();
-  if (spieltAllein(stand)) {
-    const wahl = await fragen("Partie verlassen", "", [["pause", "Pause", "haupt", "Die Partie wartet auf der Startseite."], ["beenden", "Beenden", "", "Danach geht es zurück in die Lobby."]]);
-    if (wahl === "pause") zumStart();
-    if (wahl === "beenden" && mitten()) zurLobby({ mitgehen: true });
-    return;
-  }
-  const wahl = await verlassenFragen({ aufgeben: dabei(stand).length > 2 ? "Die anderen spielen weiter." : "Die andere Person gewinnt.", auszaehlen: stand.phase === "legen" ? "Übrige Steine werden abgezogen." : null });
-  if (wahl === "pause") zumStart();
-  if (wahl === "aufgeben") aufgebenFragen();
-  if (wahl === "auszaehlen" && await auszaehlenSicher(stand.offen?.woerter.map(w => w.wort)) && mitten()) vomIpad("beenden");
+const mitten = () => ["legen", "nachschlagen"].includes(stand.phase);
+
+async function auszaehlenFragen() {
+  const { zugNr } = stand;
+  if (await auszaehlenSicher(stand.offen?.woerter.map(w => w.wort)) && mitten()) stand.zugNr === zugNr ? vomIpad("beenden") : melden("Zu spät, es ging schon weiter.");
 }
 
 async function aufgebenFragen() {
+  if (!mitten()) return;
   const leute = dabei(stand).map(i => stand.spieler[i]), wahl = await fragen("Wer gibt auf?", "", leute.map((p, i) => [String(i), p.name]));
   const person = leute[wahl] ? stand.spieler.findIndex(q => q.token === leute[wahl].token && q.name === leute[wahl].name && !q.raus) : -1;
   if (person < 0) return;

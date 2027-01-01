@@ -7,7 +7,7 @@
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen } from "./partie.js";
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
-import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, verlassenFragen, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze, pokeKnopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -71,7 +71,7 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
   if (location.hash !== `#${weg}` && !raum) history.replaceState(null, "", `#${weg}`); // der Schlüssel aus der Einladung bleibt nicht in der Adresse stehen
   if (!$("link[href='hand.css']")) document.head.append(el("link", { rel: "stylesheet", href: "hand.css" }));
   brett = kleinesBrett({ tippen: feldTippen, aufZoom: nah => { $("#ganzes-brett").hidden = !nah; } });
-  bank = bankMit({ klasse: "hand", empfangen, ansicht, tun, verlassen, menue: menueZeigen, brett: { feldAn: brett.feldAn, ueberFeld: brett.ueberFeld, zielZeigen, legen: steinLegen } });
+  bank = bankMit({ klasse: "hand", empfangen, ansicht, tun, menue: menueZeigen, brett: { feldAn: brett.feldAn, ueberFeld: brett.ueberFeld, zielZeigen, legen: steinLegen } });
   brett.flaeche.append(el("div", { id: "buehne" }));
   $("#spiel-lage").after($("#beutel")); // derselbe wie neben dem Brett auf dem iPad, hier steht er bei den eigenen Steinen
   beiTippWeiter(buehne.ueberspringen);
@@ -966,27 +966,13 @@ async function werZweifelt() {
   if (/^\d$/.test(wahl) && stand.zugNr === zugNr && stand.offen) handeln({ typ: "anzweifeln", wer: Number(wahl) });
 }
 
-// ---------- Verlassen ----------
+// ---------- Aufgeben und Auszählen ----------
 
 const spielt = () => stand && ["legen", "nachschlagen"].includes(stand.phase) && !binRaus();
 // Mit Codes erfährt das andere Handy nur dann davon, wenn dieses hier gerade am Zug ist und danach einen Code zeigt.
 const amCode = () => weg !== "code" || (stand.amZug === ich && !codeOffen());
 // Auszählen beendet die Partie für alle und nimmt das Wort davor an. Deshalb geht es überall nur im eigenen Zug.
 const darfAuszaehlen = () => spielt() && stand.phase === "legen" && amCode() && (ich === null || stand.amZug === ich);
-
-async function verlassen() {
-  if (!spielt()) return zumStart();
-  const andere = dabei(stand).filter(i => i !== ich).map(name);
-  const wahl = await verlassenFragen({
-    pause: weg === "netz" && stand.phase === "legen" && stand.amZug === ich ? "Dein Zug wartet auf dich." : undefined,
-    aufgeben: !amCode() ? null : ich !== null ? aufgebenFolge(andere) : zuZweit() ? "Die andere Person gewinnt." : "Die anderen spielen weiter.",
-    hinweis: !amCode() ? "Aufgeben und auszählen geht, wenn du am Zug bist." : stand.phase === "legen" && !darfAuszaehlen() ? "Auszählen geht, wenn du am Zug bist." : "",
-    auszaehlen: darfAuszaehlen() ? "Übrige Steine werden abgezogen." : null
-  });
-  if (wahl === "pause") zumStart();
-  if (wahl === "aufgeben") aufgebenFragen();
-  if (wahl === "auszaehlen") auszaehlenFragen();
-}
 
 async function auszaehlenFragen() {
   if (!darfAuszaehlen()) return;
@@ -1019,18 +1005,25 @@ const einladungTeilen = () => linkTeilen("Lust auf eine Partie Wortotter? 🦦 W
 
 async function menueZeigen() {
   const letzte = stand?.phase === "ende" ? null : letztePartie(); // am Ende liegt der Zettel mit der Ecke da
-  const wahl = await fragen("Menü", "", [
+  const andere = spielt() ? dabei(stand).filter(i => i !== ich).map(name) : [];
+  const wahl = await fragen("Menü", spielt() && !amCode() ? "Aufgeben und auszählen geht, wenn du am Zug bist." : "", [
     ["hilfe", "So geht’s"],
     ...letzte ? [["nachlesen", "Letzte Partie nachlesen", "", letzte.namen.map((n, i) => `${n} ${zahl(letzte.punkte[i])}`).join(", ")]] : [],
     ...weg === "code" && code.letzter && !code.zeigen ? [["code", "Letzten Code zeigen"]] : [],
     ...weg === "code" && stand?.phase === "ende" && !andereStarten() ? [["scannen", "Code scannen"]] : [], // falls das andere Handy doch schon angefangen hat
     ...weg === "netz" ? [["einladen", "Einladung noch einmal schicken"]] : [],
-    ...geraetSchalter()
+    ...geraetSchalter(),
+    ...beendenKnoepfe({
+      aufgeben: !spielt() || !amCode() ? null : ich !== null ? aufgebenFolge(andere) : zuZweit() ? "Die andere Person gewinnt." : "Die anderen spielen weiter.",
+      auszaehlen: darfAuszaehlen() ? "Übrige Steine werden abgezogen." : null
+    })
   ]);
   if (wahl === "hilfe") hilfeZeigen({ weg });
   if (wahl === "nachlesen") letzteNachlesen();
   if (wahl === "code") tun("codeZeigen");
   if (wahl === "scannen") codeScannen();
   if (wahl === "einladen") einladungTeilen();
+  if (wahl === "aufgeben") aufgebenFragen();
+  if (wahl === "auszaehlen") auszaehlenFragen();
   geraetSchalten(wahl);
 }

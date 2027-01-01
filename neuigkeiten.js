@@ -8,6 +8,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-01",
+    ["besser", "Pause ohne Nachfrage", "„Start“ oben links bringt dich sofort hinaus, und die Partie wartet auf dich. Aufgeben und Auszählen stehen jetzt im Menü."],
+    ["besser", "Mehr Überblick bei vielen Partien", "Auf der Startseite ist jede laufende Partie nur noch eine schmale Zeile. Wo du dran bist, fällt sofort auf."],
     ["repariert", "Das Brett steht still", "Beim Ziehen und Ablegen von Steinen sprang es auf vielen Handys hin und her. Jetzt ist über dem Bänkchen immer Platz."],
     ["neu", "Der Poke-Otter", "Überlegt jemand länger als zwei Minuten? Schick einen ungeduldigen Otter vorbei. Jede Person hat ihn einmal je Partie."],
     ["repariert", "Oben ist alles scharf", "Auf dem iPhone waren Namen und Knöpfe am oberen Rand verschwommen. Jetzt sitzen sie etwas tiefer."],

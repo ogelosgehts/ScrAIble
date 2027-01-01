@@ -15,7 +15,7 @@ import { zugDesTages } from "./uebstand.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 import { ueberZeigen } from "./ueber.js";
 import { neuigkeitenZeigen, ungelesen } from "./neuigkeiten.js";
-import { brettKlein, SZENEN } from "./brettbild.js";
+import { SZENEN } from "./brettbild.js";
 import { schiebbar } from "./schieben.js";
 import { netzAbgleichen } from "./abgleich.js";
 import * as ton from "./ton.js";
@@ -124,16 +124,13 @@ function schonGesehen() {
   try { const schon = sessionStorage.getItem("wls.start"); sessionStorage.setItem("wls.start", "1"); return Boolean(schon); } catch { return false; }
 }
 
-// Eine laufende Partie: das Brett, wie es gerade liegt, wer mitspielt und wer dran ist.
+// Eine laufende Partie als schmale Zeile: wer mitspielt und wer dran ist. So passen auch viele untereinander.
 function partieKarte(k) {
-  const bild = k.brett ? brettKlein(k.brett) : SZENEN[k.weg === "netz" ? "netz" : "brett"]();
   const leute = k.leute.filter(l => !l.raus || l.punkte), zahl = n => String(n).replace("-", "−");
   return el("div", { klasse: "laeuft" },
     el("button", { type: "button", klasse: "weiter", onclick: () => los({ weg: k.weg, raum: k.raum }) },
-      el("span", { klasse: "bild" }, bild),
       el("span", { klasse: "leute" }, ...leute.map(l => el("span", { klasse: `${l.dran ? "dran" : ""} ${l.raus ? "raus" : ""}`.trim() }, el("b", {}, l.name), l.punkte === undefined ? null : el("i", {}, zahl(l.punkte))))),
-      el("span", { klasse: "stand" }, k.text),
-      el("span", { klasse: "los" }, k.zuEnde ? "Ansehen" : "Weiterspielen")),
+      el("span", { klasse: `stand ${k.text === "Du bist dran" ? "du" : ""}`.trim() }, k.text)),
     el("button", { type: "button", klasse: "zu", "aria-label": "Partie entfernen", async onclick() {
       const wahl = await entfernenFragen(k);
       if (wahl === "aufgeben") los({ weg: k.weg, raum: k.raum, aufgeben: true });
