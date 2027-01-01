@@ -74,16 +74,27 @@ async function pflegen() {
 }
 
 // Wenn jemand ausdrücklich die neue Fassung will: nachsehen, laden lassen, wechseln.
-export async function neueFassungHolen() {
+export async function neueFassungHolen(frist = 20000) {
+  await gestartet; // gleich nach dem Öffnen ist der Dienst vielleicht noch nicht angemeldet
   await nachsehen();
   const neu = anmeldung?.installing;
   if (neu) await new Promise(fertig => {
     const pruefen = () => { if (neu.state !== "installing") fertig(); };
     neu.addEventListener("statechange", pruefen);
     pruefen();
-    setTimeout(fertig, 20000);
+    setTimeout(fertig, frist);
   });
   await wechseln();
+}
+
+// Kommt die neue Fassung auf dem gewöhnlichen Weg nicht an, fängt das Gerät von vorn an: ohne Dienst und ohne gespeicherte Dateien
+// lädt alles frisch. Die Partien liegen woanders und bleiben. Ist der Server nicht zu erreichen, bleibt alles, wie es war.
+export async function vonVorn() {
+  await neueFassungHolen(60000);
+  if (!an) return;
+  try { if (!(await fetch("sw.js", { cache: "no-store" })).ok) return; } catch { return; }
+  await anmeldung?.unregister().catch(() => {});
+  for (const name of await caches.keys()) if (/^wortotter(-|$)/.test(name)) await caches.delete(name);
 }
 
 // „Bereit für unterwegs“ steht nur da, wenn wirklich jede Datei im Gerät liegt.
@@ -95,4 +106,4 @@ async function bereitZeigen() {
   for (const e of document.querySelectorAll(".unterwegs")) e.textContent = text;
 }
 
-pflegen();
+const gestartet = pflegen();

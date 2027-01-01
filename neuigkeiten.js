@@ -10,6 +10,7 @@ const NEUIGKEITEN = [
   ["2027-01-01",
     ["besser", "Einladung schneller annehmen", "Unter der Kamera ist jetzt gleich ein Feld für den Link. Füg ihn ein, und die Partie öffnet sich von selbst."],
     ["besser", "Große Runden leichter finden", "„Für große Runden“ hat jetzt eine eigene Karte mit Bild unter „Zusammen spielen“."],
+    ["repariert", "Vom Browser in die App wechseln", "Ist die App noch auf einem alten Stand, holt sie sich den neuen jetzt von allein. Danach geht es gleich mit eurer Partie weiter."],
     ["neu", "Alle gleichzeitig: Ihr entscheidet mit", "Kennt unsere Liste dein Wort nicht, leg es trotzdem. Dann stimmen die anderen ab, ob es gilt."],
     ["neu", "Alle gleichzeitig: Wörter ansehen und nachlesen", "Tippe nach der Runde auf eine Zeile, dann liegt das Wort dieser Person auf dem Brett. Nach der Partie gibt es jetzt auch die Nachlese mit dem Otter."],
     ["neu", "Perlenregen", "Hat jemand beim Zuschauen richtig getippt, regnet es bei allen Perlen. Bei einem großen Gewinn schüttet es, und ein Otter jubelt mit."],

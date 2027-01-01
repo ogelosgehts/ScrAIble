@@ -1031,14 +1031,33 @@ function netzUebernehmen() {
   if (selbstGezogen && geliehen() !== null && !eigenesWort()) { stand = ohneEntwurf(stand, geliehen()); notiz = null; }
 }
 
+// Die anderen haben schon eine neuere Fassung. Die holt sich dieses Gerät von allein. Kommt sie nicht an, gibt es einen Knopf,
+// der gründlicher lädt, und den Weg über den Browser. Sonst stünde man nach jedem Neuladen wieder vor demselben Blatt.
+const GEHOLT = "wls.geholt", GEHOLT_MS = 10 * 60000;
+let laedtNeu = false;
+function neuereFassung() {
+  let um = 0;
+  try { um = Number(sessionStorage.getItem(GEHOLT)); if (Date.now() - um > GEHOLT_MS) sessionStorage.setItem(GEHOLT, String(Date.now())); }
+  catch { um = Date.now(); } // lässt es sich nicht merken, dann nur mit dem Knopf, sonst hörte das Neuladen nie auf
+  if (!laedtNeu && Date.now() - um > GEHOLT_MS) neuLaden("neueFassungHolen");
+  if (laedtNeu) return bank.zeigen({ typ: "blatt", otter: schlaefer(), inhalt: [titel("Wortotter wird neu geladen"), satz("Es gibt eine neue Fassung. Gleich geht es hier weiter.")] });
+  bank.zeigen({ typ: "blatt", inhalt: [titel("Lade Wortotter neu"), satz("Auf einem anderen Handy läuft eine neuere Fassung. Deine Partie bleibt erhalten."),
+    blattKnopf("neuLaden", "Neu laden", "haupt"), satz("Hilft das nicht, kopiere den Link und öffne ihn im Browser.", "hinweis"), linkKopieren()] });
+}
+async function neuLaden(wie) {
+  laedtNeu = true;
+  try { await (await import("./fassung.js"))[wie](); } catch (e) { console.info("Neue Fassung:", e); }
+  location.reload();
+}
+
 function netzZeigen() {
   if (netzStoerung) {
     leitung?.beenden();
-    const alles = { neuer: ["Lade Wortotter neu", "Auf einem anderen Handy läuft eine neuere Fassung. Deine Partie bleibt erhalten."],
+    if (netzStoerung === "neuer") return neuereFassung();
+    const alles = {
       kaputt: ["Das lässt sich nicht lesen", "Der Link passt nicht zu dieser Partie. Lass ihn dir noch einmal schicken."],
       weg: ["Diese Partie gibt es nicht mehr", "Partien ohne Zug werden nach 30 Tagen gelöscht."] }[netzStoerung];
-    return bank.zeigen({ typ: "blatt", inhalt: [titel(alles[0]), satz(alles[1]),
-      ...netzStoerung === "neuer" ? [el("button", { type: "button", klasse: "haupt", "data-tun": "neuLaden" }, "Neu laden")] : []] });
+    return bank.zeigen({ typ: "blatt", inhalt: [titel(alles[0]), satz(alles[1])] });
   }
   netzAbschicken();
   netzUebernehmen();
@@ -1072,10 +1091,12 @@ function netzZeigen() {
 
 const blattKnopf = (tun, text, klasse = "") => el("button", { type: "button", klasse, "data-tun": tun }, text);
 
+const linkKopieren = () => el("button", { type: "button", klasse: "leise", async onclick() { try { await navigator.clipboard.writeText(briefkasten.netzEinladung(netz)); melden("Link kopiert"); } catch { melden("Kopieren hat nicht geklappt"); } } }, "Link kopieren");
+
 // Ein Link öffnet sich auf dem iPhone immer im Browser. Wer Wortotter schon auf dem Home-Bildschirm hat, will vielleicht dort spielen.
 const vielleichtInDerApp = () => istIOS && !istApp ? [
   el("p", { klasse: "hinweis" }, "Wortotter liegt schon auf deinem Home-Bildschirm? Kopiere den Link und tippe dort auf „Einladung annehmen“."),
-  el("button", { type: "button", klasse: "leise", async onclick() { try { await navigator.clipboard.writeText(briefkasten.netzEinladung(netz)); melden("Link kopiert"); } catch { melden("Kopieren hat nicht geklappt"); } } }, "Link kopieren")
+  linkKopieren()
 ] : [];
 
 // ---------- In Teams ----------
@@ -1330,7 +1351,7 @@ function tun(was) {
     losgehen() { if (netzEinwerfen({ typ: "starten", wer: ich })) netzZeigen(); },
     ...weg === "reihum" && stand?.offen && dabei(stand).length > 2 ? { anzweifeln: werZweifelt } : {},
     ...stand?.runde ? runden.taten : {},
-    async neuLaden() { await (await import("./fassung.js")).neueFassungHolen(); location.reload(); }
+    neuLaden() { neuLaden("vonVorn"); netzZeigen(); }
   };
   const baenkchen = /^baenkchen(\d)$/.exec(was), platz = /^platz:(.+)$/.exec(was), team = /^team:(.+)$/.exec(was), rat = /^vorschlag:(.+)$/.exec(was);
   if (baenkchen) { const i = Number(baenkchen[1]); spicken([name(i)], !liegtOffen(i)); return true; }
