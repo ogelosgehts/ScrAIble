@@ -12,6 +12,7 @@ import * as ton from "./ton.js";
 const RUF_MS = 4600;      // so lange steht oben, wer richtig lag
 const SPERRE_MS = 700;    // Hat gerade jemand gelegt, war der Tipp noch für den Zug davor gemeint.
 const FLIEGEN_HOECHSTENS = 9;
+const GROSS_AB = 10;      // So viel Gewinn auf einmal: Dann schüttet es, und ein Otter jubelt mit.
 
 let p = null;             // wem hier zugeschaut wird: { netz, stand, sichern, zeichnen, da, wort }, kommt bei jedem Zeigen neu
 let raum = null, raumVon = null, alle = {}, still = false;
@@ -25,7 +26,7 @@ const name = i => p.stand.spieler[i].name;
 
 // ---------- Hinsetzen und gehen ----------
 
-// neu: { netz, stand, sichern, zeichnen, da, wort }. da: Gibt es gerade eine Verbindung? wort: { wort, punkte }, was beim Miträtseln
+// neu: { netz, stand, sichern, zeichnen, da, wort, gewonnen(plus, gross) }. gewonnen: sagt es allen, siehe zurufe.js. da: Gibt es gerade eine Verbindung? wort: { wort, punkte }, was beim Miträtseln
 // für die Person am Zug daliegt, oder null
 export function zuschauen(neu) {
   p = neu;
@@ -46,6 +47,7 @@ export function weg() {
   raum?.beenden();
   blatt?.close();
   $("#tribuenenruf")?.remove();
+  regen?.remove();
   p = raum = raumVon = gesehen = null;
   alle = {};
 }
@@ -101,7 +103,7 @@ function tun(was, knopf) {
 
 async function setzen(art, wert, knopf) {
   if (performance.now() < sperreBis) return;
-  const kennung = () => `${partieVon(p.stand)} ${p.stand.zugNr}`, zug = kennung(), wieHeisst = mein()?.name ?? p.netz.person ?? p.netz.name ?? (saubererName(lesen("name")) || await nachNamenFragen());
+  const kennung = () => `${partieVon(p.stand)} ${p.stand.zugNr}`, zug = kennung(), wieHeisst = mein()?.name ?? await wieHeisstDu(p.netz, "So stehst du auf der Tribüne.");
   if (!wieHeisst || !p) return;
   if (kennung() !== zug) return melden("Zu spät, es ging schon weiter.");
   if (!p.da) return melden("Gerade keine Verbindung. Versuch es gleich noch einmal.");
@@ -115,12 +117,13 @@ async function setzen(art, wert, knopf) {
   raum.setzen(meineId(), nachher);
 }
 
-// Wer nie selbst gespielt hat, hat noch keinen Namen.
-function nachNamenFragen() {
+// Wer nie selbst gespielt hat, hat noch keinen Namen. Liefert null, wenn jemand lieber keinen sagt.
+export const wieHeisstDu = async (netz, wozu) => netz.tribuene?.zettel?.name ?? netz.person ?? netz.name ?? (saubererName(lesen("name")) || await nachNamenFragen(wozu));
+function nachNamenFragen(wozu) {
   return new Promise(fertig => {
     const feld = el("input", { klasse: "feldtext", maxlength: "16", autocomplete: "off", autocapitalize: "words", "aria-label": "Dein Name", placeholder: "Dein Name", required: true });
     const d = el("dialog", { klasse: "frage" }, el("div", { klasse: "menue-kopf" }, el("h2", {}, "Wie heißt du?"), schliessKnopf(() => d.close())),
-      el("p", {}, "So stehst du auf der Tribüne."),
+      el("p", {}, wozu),
       el("form", { klasse: "knoepfe", onsubmit(e) { e.preventDefault(); const n = saubererName(feld.value); if (!n) return; schreiben("name", n); d.returnValue = n; d.close(n); } }, feld, el("button", { klasse: "haupt" }, "Los geht’s")));
     d.addEventListener("close", () => { d.remove(); fertig(d.returnValue || null); });
     danebenSchliesst(d);
@@ -217,7 +220,13 @@ export function aufloesen() {
   if (!mein()) return;
   const tipps = neu ? tippsZu(nr) : [], ich = tipps.find(t => t.ich), sieg = vorbei ? rechnen(mein(), stand).sieg : null, plus = (ich?.plus ?? 0) + (sieg?.trifft ? sieg.plus : 0);
   if (tipps.length || sieg) rufen(z, tipps, ich, sieg);
-  if (plus > 0) { ton.klack(0.7); fliegen($("#spiel-brett"), blatt ? $(".t-konto", blatt) ?? blatt : $(".muschelzeile img") ?? $(".tippknopf img") ?? $("#spiel-lage"), plus); }
+  if (plus > 0) {
+    ton.klack(0.7);
+    fliegen($("#spiel-brett"), blatt ? $(".t-konto", blatt) ?? blatt : $(".muschelzeile img") ?? $(".tippknopf img") ?? $("#spiel-lage"), plus); 
+    const gross = plus >= GROSS_AB || Boolean(sieg?.trifft) || Boolean(ich?.trifft && ich.was.startsWith("w:"));
+    regnen(plus, gross);
+    p.gewonnen(plus, gross);
+  }
 }
 
 function trost(tipp, z) {
@@ -245,6 +254,37 @@ function rufen(z, tipps, ich, sieg) {
     if (!ruhig()) await ruf.animate([{ opacity: 1, translate: "-50% 0" }, { opacity: 0, translate: "-50% -14px" }], { duration: 260, easing: "ease-in" }).finished.catch(() => {});
     ruf.remove();
   }, RUF_MS);
+}
+
+// Wer richtig lag, steht im Perlenregen. Je größer der Gewinn, desto mehr fällt. gross: Es schüttet, und ein Otter springt dazu.
+// Der Regen liegt über allem, auch über dem offenen Blatt. Jeder Tipp geht hindurch.
+let regen = null;
+// wer: Jemand anderes hat gewonnen. Regnet es hier schon, bleibt es dabei.
+export function regnen(plus, gross, wer = null) {
+  if (ruhig() || document.hidden || wer && regen) return;
+  regen?.remove();
+  const meiner = regen = el("div", { klasse: "perlenregen", popover: "manual", "aria-hidden": "true" }), zahl = gross ? Math.min(110, 60 + plus) : 14 + 2 * plus, ueber = gross ? 1900 : 700;
+  const laeufe = Array.from({ length: zahl }, (_, i) => {
+    const tropfen = i % 4 ? el("i", { klasse: `perle p${i % 3}` }) : muschel(), gr = 12 + Math.random() * (gross ? 24 : 14), weit = (Math.random() - 0.5) * 120, dreh = (Math.random() - 0.5) * 720;
+    tropfen.style.cssText = `left:${Math.random() * 100}%;width:${gr}px`;
+    meiner.append(tropfen);
+    return () => tropfen.animate([{ translate: "0 -50px", rotate: "0deg", easing: "cubic-bezier(.5, 0, .9, .6)" }, { translate: `${weit * 0.7}px ${innerHeight - gr}px`, rotate: `${dreh * 0.8}deg`, offset: 0.72, easing: "ease-out" },
+      { translate: `${weit * 0.9}px ${innerHeight - gr - 50 - Math.random() * 70}px`, rotate: `${dreh * 0.9}deg`, offset: 0.84, easing: "ease-in" }, { translate: `${weit}px ${innerHeight + 50}px`, rotate: `${dreh}deg` }],
+    { duration: 1300 + Math.random() * 700, delay: Math.random() * ueber, fill: "both" }).finished;
+  });
+  if (gross) {
+    const otter = otterBild("jubelt", "springt");
+    meiner.append(otter, el("b", { klasse: "gewinn" }, wer ? el("small", {}, wer) : null, `+${plus}`, muschel()));
+    laeufe.push(() => otter.animate([{ translate: "-50% 110%" }, { translate: "-50% 0", offset: 0.14, easing: "ease-in-out" }, { translate: "-50% 12%", rotate: "-5deg", offset: 0.28 }, { translate: "-50% 0", rotate: "5deg", offset: 0.42 }, { translate: "-50% 12%", rotate: "-5deg", offset: 0.56 }, { translate: "-50% 0", rotate: "0deg", offset: 0.82, easing: "ease-in" }, { translate: "-50% 110%" }], { duration: 3000, easing: "ease-out", fill: "both" }).finished,
+      () => $(".gewinn", meiner).animate([{ scale: 0, opacity: 0 }, { scale: 1.25, opacity: 1, offset: 0.12 }, { scale: 1, offset: 0.2 }, { scale: 1, opacity: 1, offset: 0.85 }, { scale: 1.1, opacity: 0 }], { duration: 2800, easing: "ease-out", fill: "both" }).finished);
+    ton.klopfen(1.2);
+    ticken(60);
+  }
+  document.body.append(meiner);
+  meiner.showPopover?.(); // sonst läge es unter einem offenen Dialog
+  ton.rasseln(gross ? 1.2 : 0.6);
+  if (gross) setTimeout(() => ton.rasseln(0.9), 800);
+  Promise.allSettled(laeufe.map(l => l())).then(() => { meiner.remove(); if (regen === meiner) regen = null; });
 }
 
 // Muscheln fliegen im Bogen von einem Element zum anderen.

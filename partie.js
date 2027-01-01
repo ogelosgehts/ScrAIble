@@ -3,7 +3,7 @@
 
 import {
   STEINSATZ, BAENKCHEN, STRAFE_ANZWEIFELN, PERSONEN_BIS, ANZAHL_STEINE, JOKER_BUCHSTABEN,
-  alleSteine, steinInfo, istJoker, feldPos, mischen, zufallszahl, losRang,
+  alleSteine, steinInfo, istJoker, feldPos, feldName, bonusAuf, mischen, zufallszahl, losRang,
   naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung, ziehen
 } from "./regeln.js";
 import { bankText, gelegtText, eintragPasst, partieAus } from "./verlauf.js";
@@ -48,6 +48,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
     gepokt: [],           // wer in dieser Partie schon den Poke-Otter geschickt hat: { id, wer, an, zugNr }, siehe pokeotter.js
+    geschenk: null,       // die Überraschung, die jemand beim Zuschauen geschickt hat: { feld, wert, von }, siehe darfSchenken()
     ausgezaehlt: null,    // wer die Partie mit „Jetzt auszählen“ beendet hat, siehe ausgezaehlt()
     verlauf: []           // jeder Zug, für den Punktezettel und die Nachlese, siehe verlauf.js
   };
@@ -130,6 +131,27 @@ export function vorigesUrteil(s, wer) {
 // Ob schon lange genug überlegt wird, weiß nur das Gerät, das wartet.
 export const darfPoken = (s, wer) => s.phase === "legen" && wer !== s.amZug && !s.offline && !spieltAllein(s) && !s.spieler[wer].raus && !s.gepokt?.some(g => g.wer === wer);
 
+// ---------- Überraschung vom Otter ----------
+
+// Wer übers Internet zuschaut, kann einen Otter schicken, zusammen einmal je Partie. Er versteckt eine Überraschung auf einem freien Feld.
+// Wohin und wie viel, entscheidet der Zufall: So kann niemand einer bestimmten Person helfen. Wer das Feld zuerst belegt, bekommt die Punkte.
+// Ob sie noch daliegt, sagt das Brett. Kommt das Wort wieder herunter, liegt sie also auch wieder da.
+export const GESCHENKE = [5, 10, 15, 20];
+export const geschenkFeld = s => s.geschenk && !s.brett[s.geschenk.feld] ? s.geschenk.feld : null;
+export const darfSchenken = s => s.phase === "legen" && !s.geschenk && !s.offline && geschenkFelder(s.brett).length > 0;
+
+// Felder, an die man mit einem Wort gut herankommt: in einer Linie mit einem Stein, aber nicht direkt daneben. Bonusfelder bleiben frei.
+export function geschenkFelder(brett) {
+  const belegt = (x, y) => Boolean(brett[feldName(x, y)]), nah = [], daneben = [];
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+    const feld = feldName(x, y), rundum = weit => [[weit, 0], [-weit, 0], [0, weit], [0, -weit]].some(([dx, dy]) => belegt(x + dx, y + dy));
+    if (brett[feld] || bonusAuf(feld)) continue;
+    if (rundum(1)) daneben.push(feld); else if (rundum(2)) nah.push(feld);
+  }
+  return nah.length ? nah : daneben;
+}
+const geschenkPasst = g => g === undefined || g === null || istObjekt(g) && Boolean(feldPos(g.feld)) && GESCHENKE.includes(g.wert) && istText(g.von, 32) && g.von === saubererName(g.von);
+
 // Sich selbst anzuzweifeln ist nur ein Nachschlagen und kostet nichts.
 const strafeFuer = s => s.einstellungen.strafeAnzweifeln && !spieltAllein(s) ? STRAFE_ANZWEIFELN : 0;
 
@@ -200,8 +222,9 @@ const nurWorte = woerter => woerter.map(({ wort, punkte, felder }) =>
 // Ein gelegtes Wort zählt sofort, nachgezogen wird gleich mit. Es steht in `offen` und lässt sich
 // anzweifeln, bis die nächste Person ihren ersten Stein legt. Damit ist es angenommen, auch für alle anderen.
 function werten(s, { punkte, woerter, extra }) {
-  const wer = s.amZug, person = s.spieler[wer];
-  const zug = { punkte, woerter: nurWorte(woerter), extra };
+  const wer = s.amZug, person = s.spieler[wer], liegt = geschenkFeld(s), bonus = s.entwurf.some(e => e.feld === liegt) ? s.geschenk.wert : 0;
+  punkte += bonus;
+  const zug = { punkte, woerter: nurWorte(woerter), extra, ...bonus ? { bonus } : {} };
   const davor = { zugNr: s.zugNr, passenInFolge: s.passenInFolge, letzterZug: s.letzterZug }, blieb = [...person.steine]; // für ungeschehen()
   festhalten(s, { art: "gelegt", ...zug, strafe: 0, felder: s.entwurf.map(e => e.feld) }, bankVor(s), gelegtText(s.entwurf));
   for (const { feld, stein, buchstabe } of s.entwurf) s.brett[feld] = { stein, buchstabe };
@@ -271,7 +294,7 @@ function starten(s, zufall) {
   s.beutel = alleSteine();
   s.brett = {};
   s.entwurf = [];
-  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.zweifler = s.stimmen = s.abrechnung = s.zurueck = s.ausgezaehlt = null;
+  s.inHand = s.inHandBuchstabe = s.marke = s.letzterZug = s.offen = s.zweifler = s.stimmen = s.abrechnung = s.zurueck = s.geschenk = s.ausgezaehlt = null;
   s.passenInFolge = 0;
   s.verlauf = [];
   s.gepokt = [];
@@ -552,6 +575,15 @@ const AKTIONEN = {
       s.gepokt = [...s.gepokt ?? [], { id, wer, an: s.amZug, zugNr: s.zugNr }];
     }
   },
+  // Kommt von jemandem, der zuschaut, siehe anwenden() in post.js.
+  geschenk: {
+    phasen: ["legen"], wer: "ipad",
+    tun(s, { von }, zufall) {
+      const name = saubererName(von), felder = geschenkFelder(s.brett);
+      if (!name || !darfSchenken(s)) ablehnen();
+      s.geschenk = { feld: felder[zufall(felder.length)], wert: GESCHENKE[zufall(GESCHENKE.length)], von: name };
+    }
+  },
   // Gleich auszählen, ohne zu Ende zu spielen. person: wer das wollte, falls das Gerät es weiß
   beenden: {
     phasen: ["legen"], wer: "ipad",
@@ -654,7 +686,7 @@ export function rechnungVon(stand, person, mitAbrechnung = true, mitText = false
   for (const z of stand.verlauf) {
     const eigen = z.wer === person;
     if (z.art === "gelegt") zuletztGelegt = z.wer;
-    if (z.art === "gelegt" && eigen) dazu(z.punkte, woerter(z), z.extra ? { alle: true } : {});
+    if (z.art === "gelegt" && eigen) dazu(z.punkte, `${woerter(z)}${z.bonus ? `, Otter +${z.bonus}` : ""}`, z.extra ? { alle: true } : {});
     if (mitText && eigen && z.art === "gepasst") zeilen.push({ art: "ohne", was: "gepasst" });
     if (mitText && eigen && z.art === "getauscht") zeilen.push({ art: "ohne", was: `${Number(z.anzahl)} getauscht` });
     if (z.art === "abgelehnt" && eigen) {
@@ -761,7 +793,7 @@ function offenPasst(s) {
 export function anheben(s) {
   if (!istObjekt(s) || !istObjekt(s.einstellungen)) return s;
   const wartet = s.phase === "pruefen" || (s.phase === "nachschlagen" && !s.offen);
-  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, zweifler: s.zweifler ?? null, stimmen: s.stimmen ?? null, erwartet: s.erwartet ?? null, offline: s.offline ?? null, gepokt: s.gepokt ?? [], einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
+  return { ...s, phase: wartet ? "legen" : s.phase, offen: s.offen ?? null, zweifler: s.zweifler ?? null, stimmen: s.stimmen ?? null, erwartet: s.erwartet ?? null, offline: s.offline ?? null, gepokt: s.gepokt ?? [], geschenk: s.geschenk ?? null, einstellungen: { ...EINSTELLUNGEN, ...s.einstellungen } };
 }
 
 // Prüft einen gespeicherten Stand. Liefert null oder eine verständliche Fehlermeldung.
@@ -797,6 +829,7 @@ export function pruefeStand(s) {
   if (!offenPasst(s)) return kaputt;
   if (s.stimmen && !(Array.isArray(s.stimmen) && s.stimmen.length === personen && s.stimmen.every(w => w === null || typeof w === "boolean"))) return kaputt;
   if (s.gepokt !== undefined && !(Array.isArray(s.gepokt) && s.gepokt.length <= personen && s.gepokt.every(g => istObjekt(g) && istText(g.id, 64) && [g.zugNr, g.wer, g.an].every(istZahl) && s.spieler[g.wer] && s.spieler[g.an]))) return kaputt;
+  if (!geschenkPasst(s.geschenk)) return kaputt;
   if (s.offline && personen > 2) return kaputt;
   if (s.offline && !(KENNUNG.test(s.offline.kennung) && istZahl(s.offline.nr))) return kaputt;
   if (!bestandStimmt(s)) return kaputt;

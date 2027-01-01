@@ -8,14 +8,14 @@
 //              hier: Sie hat dieses Handy sicher noch nicht verlassen
 
 import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEnde, wieOftZurueck } from "./partie.js";
-import { partieAus, partieLesen } from "./verlauf.js";
+import { partieAus, partieLesen, bonusPasst } from "./verlauf.js";
 import { steinInfo, PERSONEN_BIS } from "./regeln.js";
 import { inTeams, teamsAufstellen, insTeam, besetzte, teamsPassen } from "./teams.js";
 import * as runde from "./runde.js"; // die Spielart „Alle gleichzeitig“ hat einen eigenen Stand
 
-export const FASSUNG = 4; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs, 4: Spielarten für große Runden
+export const FASSUNG = 5; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs, 4: Spielarten für große Runden, 5: Überraschung vom Otter
 // Kleinere Partien sehen aus wie früher. So kann auch mitspielen, wessen App noch eine alte Fassung hat.
-const fassungFuer = stand => { if (runde.istRunde(stand)) return 4; const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return inTeams(stand) ? 4 : leute > 4 ? 3 : leute > 2 ? 2 : 1; };
+const fassungFuer = stand => { if (runde.istRunde(stand)) return 4; if (stand.geschenk) return 5; const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return inTeams(stand) ? 4 : leute > 4 ? 3 : leute > 2 ? 2 : 1; };
 const MERKEN = 12, MERKEN_GROSS = 40; // Spielen zwanzig gleichzeitig, kommen auch so viele Briefe auf einmal
 const merken = stand => runde.istRunde(stand) ? MERKEN_GROSS : MERKEN;
 
@@ -54,6 +54,8 @@ export function anwenden(stand, aktion, zufall) {
   if (runde.istRunde(stand)) return runde.anwenden(stand, aktion, zufall);
   // Ins Team kann man jederzeit, gleich, wer gerade gezogen hat.
   if (aktion.typ === "insTeam") { const { spieler, fehler } = insTeam(stand, aktion); return spieler ? { stand: { ...stand, spieler }, ok: true, fehler: null } : { ...nein, fehler }; }
+  // Auch die Überraschung vom Otter hängt an keinem Zug. Sie kommt von jemandem, der zuschaut.
+  if (aktion.typ === "geschenk") return ausfuehren(stand, { typ: "geschenk", wer: "ipad", von: aktion.name }, zufall);
   // Wer aufgibt, meint die Partie und nicht den Zug: Das gilt auch, wenn inzwischen jemand gelegt oder etwas zurückgenommen hat.
   const seither = stand.zugNr - aktion.zugNr;
   if (seither && !(aktion.typ === "aufgeben" && seither >= -1 && seither < stand.spieler.length)) return nein;
@@ -127,7 +129,7 @@ const istWort = w => typeof w?.wort === "string" && w.wort.length <= 15 && Numbe
 
 function zugPasst(z, personen) {
   if (z === null) return true;
-  if (!Number.isInteger(z?.wer) || z.wer < 0 || z.wer >= personen || !Number.isInteger(z.punkte)) return false;
+  if (!Number.isInteger(z?.wer) || z.wer < 0 || z.wer >= personen || !Number.isInteger(z.punkte) || !bonusPasst(z)) return false;
   if (z.zweifler !== undefined && !(Number.isInteger(z.zweifler) && z.zweifler >= 0 && z.zweifler < personen)) return false;
   if (z.art === "gelegt") return Array.isArray(z.woerter) && z.woerter.length > 0 && z.woerter.every(istWort) && Array.isArray(z.felder) && z.felder.every(f => typeof f === "string");
   if (z.art === "abgelehnt") return Array.isArray(z.woerter) && z.woerter.length > 0 && z.woerter.every(istWort);

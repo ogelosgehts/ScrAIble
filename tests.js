@@ -22,6 +22,7 @@ import * as post from "./post.js";
 import * as runde from "./runde.js";
 import * as teamregeln from "./teams.js";
 import * as t from "./tipps.js";
+import * as rufe from "./rufe.js";
 import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, punktestaende, rueckstaende, rennenSatz } from "./rechnen.js";
@@ -2881,6 +2882,100 @@ if (typeof document === "undefined") {
         s = senden(s, "passen", s.amZug).stand;
       }
     }
+  });
+  // ---------- Zurufe ----------
+  const haus = () => tu(lege(partie({ steine: ["HAUSENT", "RSTNEIA"] }), "HAUS", "H8", "w"), "zugLegen", 0);
+  const ruft = (eintrag, text, jetzt, partie = "3-9") => rufe.rufen(eintrag, { name: "Mia", partie, text, jetzt });
+  const reagiert = (eintrag, emoji, wort = "H8 5", partie = "3-9") => rufe.reagieren(eintrag, { name: "Mia", partie, wort, emoji });
+  test("Zurufe", "Je Wort eine Reaktion: eine andere ersetzt sie, dieselbe nimmt sie zurück", () => {
+    const eins = reagiert(null, "🔥"), zwei = reagiert(eins, "😂");
+    gleich([eins.reaktion[1], zwei.reaktion[1], reagiert(zwei, "😂").reaktion], ["🔥", "😂", null]);
+    gleich(rufe.gezaehlt({ a: eins, b: eins, c: zwei, d: reagiert(null, "🔥", "A1 7"), e: reagiert(null, "🔥", "H8 5", "9-3") }, "3-9", "H8 5"), [["😂", 1], ["🔥", 2]]);
+    gleich(rufe.gezaehlt({ a: reagiert(null, "🔥", null) }, "3-9", null), []);
+  });
+  test("Zurufe", "Nur die letzten drei bleiben, und dazwischen wird Luft geholt", () => {
+    let e = null;
+    for (let i = 0; i < 5; i++) e = ruft(e, `Ruf ${i}`, 10000 * (i + 1));
+    gleich(e.rufe.map(r => r[1]), ["Ruf 2", "Ruf 3", "Ruf 4"]);
+    gleich([ruft(e, "zu schnell", 50001), ruft(e, "  ", 90000)], [null, null]);
+    ja(ruft(e, "Uhr zurückgestellt", 1).rufe.at(-1)[0] > 50000);
+    gleich(ruft(e, "Revanche", 90000, "9-3").rufe.length, 1);
+  });
+  test("Zurufe", "Herein fliegt nur, was hier noch nicht zu sehen war, der älteste zuerst", () => {
+    const a = reagiert(ruft(null, "Hallo", 20000), "👏"), b = { ...ruft(null, "Uff", 10000), name: "Tom" }, alle = { a, b };
+    const n = rufe.neues(alle, new Set(), "3-9", "H8 5");
+    gleich([n.rufe.map(r => r.text), n.reaktionen], [["Uff", "Hallo"], [{ id: "a", emoji: "👏" }]]);
+    gleich(rufe.neues({ a: ruft(a, "Noch was", 30000), b }, rufe.kennungen(alle), "3-9", "H8 5"), { reaktionen: [], rufe: [{ id: "a", name: "Mia", text: "Noch was" }], gewinne: [] });
+    gleich(rufe.neues(alle, new Set(), "9-3", "H8 5"), { reaktionen: [], rufe: [], gewinne: [] });
+  });
+  test("Zurufe", "Ein Gewinn kommt bei allen einmal an, der größte zuerst", () => {
+    const g = (e, name, plus, jetzt) => rufe.gewonnen(e, { name, partie: "3-9", plus, gross: plus > 9, jetzt }), a = g(ruft(null, "Hallo", 5000), "Mia", 4, 50), alle = { a, b: g(null, "Tom", 5000, 60) };
+    gleich(rufe.neues(alle, new Set(), "3-9", null).gewinne, [{ id: "b", name: "Tom", plus: 999, gross: true }, { id: "a", name: "Mia", plus: 4, gross: false }]);
+    gleich(rufe.neues(alle, rufe.kennungen(alle), "3-9", null).gewinne, []);
+    gleich(rufe.neues({ a: g(a, "Mia", 4, 50) }, rufe.kennungen(alle), "3-9", null).gewinne.length, 1, "zweimal gleich viel:");
+    ja(rufe.eintragPasst(JSON.parse(JSON.stringify(alle.b))) && a.rufe.length === 1);
+    for (const gewinn of [undefined, [1, 5], [1, 0, 0], [1, 1e6, 0], [1, 5, 2], ["1", 5, 0]]) gleich(rufe.eintragPasst({ ...a, gewinn }), false, JSON.stringify(gewinn));
+  });
+  test("Zurufe", "Stumm bis nach dem eigenen Zug, gleich wer gerade dran ist", () => {
+    const s = haus(), stumm = rufe.stummBis(s), still = (x, ich) => rufe.nochStumm(stumm, x, ich);
+    gleich([still(s, 1), still(s, 0), rufe.nochStumm(null, s, 1)], [true, true, false]);
+    const nach = tu(s, "passen", 1);
+    gleich([still(nach, 1), still(nach, 0), still(tu(nach, "passen", 0), 0)], [false, true, false]);
+    const eigen = partie({ steine: ["HAUSENT"] }), ab = rufe.stummBis(eigen), gelegt = tu(lege(eigen, "HAUS", "H8", "w"), "zugLegen", 0);
+    gleich([rufe.nochStumm(ab, gelegt, 0), rufe.nochStumm(ab, tu(gelegt, "zuruecknehmen", 0), 0)], [false, true]);
+    gleich([still(tu(s, "beenden", "ipad"), 0), still({ ...s, auslosung: [9, 3] }, 1)], [false, false]);
+  });
+  test("Zurufe", "Einträge von außen: Nur was es geben kann, kommt herein", () => {
+    const e = reagiert(ruft(null, "  Was\u202E für\n ein Wort! 🦦 ", 5000), "🔥");
+    gleich(e.rufe[0][1], "Was für ein Wort! 🦦");
+    gleich([...rufe.saubererRuf("🦦".repeat(99))].length, rufe.RUF_BIS);
+    gleich(rufe.eintragPasst(JSON.parse(JSON.stringify(e))), true);
+    for (const kaputt of [{ name: "" }, { name: 5 }, { partie: null }, { reaktion: undefined }, { reaktion: ["H8 5", "<b>"] }, { reaktion: [null, "🔥"] }, { rufe: null }, { rufe: [[1, ""]] }, { rufe: [[1, "x".repeat(61)]] }, { rufe: [["1", "x"]] }, { rufe: Array(4).fill([1, "x"]) }])
+      gleich(rufe.eintragPasst({ ...e, ...kaputt }), false, JSON.stringify(kaputt));
+  });
+
+  // ---------- Überraschung vom Otter ----------
+  const geschickt = s => { const e = senden(s, "geschenk", undefined, { name: "Mia" }); ja(e.ok, `geschickt: ${e.fehler}`); return e.stand; };
+  const reise = stand => post.briefLesen(JSON.parse(JSON.stringify(post.briefSchreiben({ stand, ids: [] }))));
+  test("Überraschung", "Wer zuschaut, schickt den Otter einmal je Partie, und erst, wenn ein Wort liegt", () => {
+    gleich(senden(partie(), "geschenk", undefined, { name: "Mia" }).ok, false, "leeres Brett:");
+    const s = geschickt(haus());
+    ja(!s.brett[s.geschenk.feld] && !r.bonusAuf(s.geschenk.feld) && p.GESCHENKE.includes(s.geschenk.wert));
+    gleich([s.geschenk.von, s.zugNr, s.offen.wer, p.darfZuruecknehmen(s, 0)], ["Mia", 2, 0, true]);
+    gleich(senden(s, "geschenk", undefined, { name: "Tom" }).ok, false);
+    gleich(senden(haus(), "geschenk", undefined, { name: " " }).ok, false);
+    gleich(tu(tu(s, "beenden", "ipad"), "neuePartie", "ipad").geschenk, null);
+  });
+  test("Überraschung", "Sie kommt auch an, wenn inzwischen jemand gezogen hat", () => {
+    const s = haus(), danach = tu(s, "passen", 1);
+    gleich(post.anwenden(danach, { typ: "geschenk", name: "Mia", zugNr: s.zugNr, zurueck: 0 }).ok, true);
+  });
+  test("Überraschung", "Das Feld lässt sich mit dem nächsten Wort erreichen und hat keinen Bonus", () => {
+    const { brett } = haus(), felder = p.geschenkFelder(brett);
+    ja(felder.length > 3); ja(felder.every(f => !brett[f] && !r.bonusAuf(f)));
+    gleich(p.geschenkFelder({}), []);
+  });
+  test("Überraschung", "Wer das Feld belegt, bekommt die Punkte. Nimmt man das Wort zurück oder gilt es nicht, liegt sie wieder da", () => {
+    const ohne = haus(), s = { ...structuredClone(ohne), geschenk: { feld: "K10", wert: 15, von: "Mia" } };
+    const gelegt = x => tu(lege(x, "TE", "K9", "s"), "zugLegen", 1), a = gelegt(ohne), b = gelegt(s);
+    gleich([b.spieler[1].punkte - a.spieler[1].punkte, b.letzterZug.bonus, a.letzterZug.bonus, p.geschenkFeld(s), p.geschenkFeld(b)], [15, 15, undefined, "K10", null]);
+    gleich(reise(b).stand, b);
+    gleich(p.rechnungVon(b, 1, true, true).at(-1).was, "STE, Otter +15");
+    const zurueck = tu(b, "zuruecknehmen", 1);
+    gleich([zurueck.spieler[1].punkte, p.geschenkFeld(zurueck), gelegt(zurueck).spieler[1].punkte], [0, "K10", b.spieler[1].punkte]);
+    const weg = tu(tu(b, "anzweifeln", 0), "urteil", "ipad", { gueltig: false });
+    gleich([weg.spieler[1].punkte, p.geschenkFeld(weg)], [0, "K10"]);
+    // Die Nachlese vergleicht ohne sie, die Punkte am Ende stimmen trotzdem.
+    const ende = tu(b, "beenden", "ipad"), zuege = v.partieLesen(v.partieAus(ende));
+    gleich([zuege[1].punkte, zuege[1].bonus], [b.letzterZug.punkte, 15]);
+    gleich(v.partieLesen(v.partieAus(tu(weg, "beenden", "ipad")))[1].punkte, 0);
+  });
+  test("Überraschung", "Ältere Fassungen laden neu, solange eine da ist. Kaputte fallen im Brief auf", () => {
+    const s = geschickt(haus());
+    gleich([post.briefSchreiben({ stand: haus(), ids: [] }).v, post.briefSchreiben({ stand: s, ids: [] }).v], [1, 5]);
+    gleich(reise(s).stand, s);
+    for (const g of [5, {}, { ...s.geschenk, feld: "Z1" }, { ...s.geschenk, wert: 500 }, { ...s.geschenk, von: "" }, { ...s.geschenk, von: "x".repeat(40) }]) gleich(reise({ ...s, geschenk: g }).fehler, "kaputt", JSON.stringify(g));
+    gleich(reise({ ...s, verlauf: [{ ...s.verlauf[0], bonus: 900 }] }).fehler, "kaputt");
   });
   test("Garderobe", "Ab 18 Uhr Schlafanzug, ab 5 Uhr wieder Kaffee", () => {
     const um = (h, m = 0) => garderobe.tageszeit(new Date(2026, 11, 31, h, m));

@@ -115,7 +115,8 @@ async function zaehlen(l, w, nr) {
 // aufschreiben läuft genau einmal, sobald gezählt ist, spätestens bei einem Abbruch.
 // kommt: Felder der Steine, die jemand anderes gelegt hat. Sie landen erst noch, einer nach dem anderen in Leserichtung.
 // schild: So steht das Ergebnis kurz neben dem Wort, für Partien ohne iPad. Dort liegt kein Zettel neben dem Brett.
-export function wertungZeigen({ woerter, extra, aufschreiben, kommt = [], schild = null }) {
+// bonus: { feld, wert }, die Überraschung vom Otter unter einem der Steine, oder null
+export function wertungZeigen({ woerter, extra, aufschreiben, kommt = [], schild = null, bonus = null }) {
   let steht = false;
   const notieren = () => { if (!steht) { steht = true; aufschreiben(); } };
   return auffuehren(async l => {
@@ -136,6 +137,17 @@ export function wertungZeigen({ woerter, extra, aufschreiben, kommt = [], schild
       lage.stossen(0.7);
       beutel.anstossen((Math.random() - 0.5) * 6, 4);
       await l.warten(230);
+    }
+    if (bonus) {
+      await l.warten(120);
+      anheben(bonus.feld, 700);
+      await l.warten(240);
+      ton.klopfen(0.8);
+      const fund = schildBauen(bonus.feld, `🎁 +${bonus.wert}`);
+      fund.classList.add("fund");
+      l.flaeche.append(fund);
+      await l.warten(1300);
+      fund.remove();
     }
     await l.warten(60);
     if (!schild) return;

@@ -1,0 +1,235 @@
+// Zurufe auf dem Bildschirm: Wer übers Internet zuschaut, reagiert mit einem Emoji auf das letzte Wort oder ruft etwas herein.
+// Sehen können es alle, auch wer spielt. Dafür sitzen alle im Nebenraum „zurufe“. Was darin liegt, steht in rufe.js.
+// Die Überraschung vom Otter gehört dagegen zur Partie, siehe partie.js. Hier ist nur ihr Auftritt.
+
+import { $, el, lesen, schreiben, melden, fragen, schliessKnopf, danebenSchliesst, beiTun, otterBild, ticken, ruhig } from "./hilfen.js";
+import { feldPos } from "./regeln.js";
+import { wortKennung, darfSchenken } from "./partie.js";
+import { zufallsId } from "./verbindung.js";
+import { nebenraum } from "./nebenraum.js";
+import { partieVon } from "./tipps.js";
+import { wieHeisstDu, regnen } from "./tribuene.js";
+import { REAKTIONEN, RUF_BIS, reagieren, rufen, gezaehlt, gewonnen as gewinnEintragen, stummBis, nochStumm, neues, kennungen, eintragPasst } from "./rufe.js";
+import * as ton from "./ton.js";
+
+const SCHNELL = ["Stark!", "Uff!", "Autsch!", "Gilt das?", "Jetzt wird’s eng!", "Weiter so!"];
+const STEHT_MS = 4200, JE_ZEICHEN_MS = 45; // so lange bleibt ein Zuruf stehen
+const ZUGLEICH = 3, SCHLANGE_BIS = 6;
+const AUFSTIEG_MS = 1500;
+
+let p = null;             // { netz, stand, schaut, sichern, da, schenken }, kommt bei jedem Zeigen neu
+let raum = null, raumVon = null, alle = {}, gesehen = null;
+let schlange = [], blatt = null;
+
+export const aus = () => Boolean(lesen("zurufeAus"));
+const stumm = () => !p.schaut && (aus() || nochStumm(p.netz.stumm, p.stand, p.ich));
+export const schalter = () => p && stumm() ? ["zurufe", "Zurufe wieder zeigen", "", aus() ? "Sie sind ausgeschaltet." : "Sonst kommen sie nach deinem Zug wieder."] : ["zurufe", "Zurufe stummschalten", "", "Kommentare, Reaktionen und Perlenregen"];
+// Wer spielt, kann Ruhe haben: bis nach dem eigenen Zug oder für immer, dann gilt es für alle Partien auf diesem Gerät.
+export async function schalten() {
+  if (!p) return;
+  if (stumm()) { schreiben("zurufeAus", false); p.netz.stumm = null; melden("Zurufe sind wieder zu sehen."); }
+  else {
+    const wahl = await fragen("Zurufe stummschalten", "Kommentare, Reaktionen und Perlenregen kommen dann nicht mehr. Die anderen merken davon nichts.", [["zug", "Bis nach meinem Zug", "haupt"], ["immer", "Für immer", "", "Im Menü schaltest du sie wieder ein."]]);
+    if (!wahl || !p) return;
+    if (wahl === "immer") schreiben("zurufeAus", true); else p.netz.stumm = stummBis(p.stand);
+    schlange = [];
+    $("#zurufe")?.remove();
+  }
+  p.sichern();
+  zeigen(p);
+}
+
+// neu: { netz, stand, ich, schaut, sichern, da, schenken(name) }. schaut: Dieses Gerät sieht nur zu und darf rufen.
+export function zeigen(neu) {
+  p = neu;
+  if (aus() && !p.schaut) raumZu();
+  else if (raumVon !== p.netz.raum) {
+    raumZu();
+    raumVon = p.netz.raum;
+    raum = nebenraum({ einladung: p.netz, zweck: "zurufe", passt: eintragPasst, aufNeues: angekommen });
+  }
+  leisteZeichnen();
+  zaehlerZeichnen();
+}
+function raumZu() {
+  raum?.beenden();
+  raum = raumVon = gesehen = null;
+  alle = {};
+  schlange = [];
+  $("#zurufe")?.remove();
+}
+export function weg() {
+  if (!p) return;
+  raumZu();
+  blatt?.close();
+  $("#zurufleiste").hidden = true;
+  $("#bank-spiel").classList.remove("mit-zurufen");
+  $("#buehne .reaktionen")?.remove();
+  p = null;
+}
+
+const partie = () => partieVon(p.stand), wort = () => wortKennung(p.stand);
+const mein = () => { const e = p.netz.ruf?.eintrag; return e?.partie === partie() ? e : null; };
+
+// ---------- Ankommen ----------
+
+function angekommen(eintraege, post) {
+  alle = eintraege;
+  if (!p) return;
+  // Was schon dalag, als dieses Gerät dazukam, fliegt nicht noch einmal herein.
+  const neu = post && !gesehen ? null : neues(alle, gesehen ?? new Set(), partie(), wort());
+  if (post || gesehen) gesehen = kennungen(alle);
+  zaehlerZeichnen();
+  leisteZeichnen();
+  if (!neu || document.hidden || stumm()) return;
+  neu.reaktionen.slice(0, 12).forEach(({ emoji }, i) => aufsteigen(emoji, i * 90));
+  if (neu.reaktionen.length) ton.tupfen(0.5);
+  schlange = [...schlange, ...neu.rufe].slice(-SCHLANGE_BIS);
+  const [erster, ...weitere] = neu.gewinne.filter(g => g.id !== p.netz.ruf?.id);
+  if (erster) {
+    regnen(erster.plus, erster.gross, erster.name);
+    schlange.push(...[erster, ...weitere].slice(0, ZUGLEICH).map(g => ({ id: g.id, name: g.name, text: `hat richtig getippt! +${g.plus} 🐚` })));
+  }
+  naechsterRuf();
+}
+// Der eigene Tipp war richtig: Das erfahren alle.
+export function gewonnen(plus, gross) {
+  const name = p?.netz.tribuene?.zettel?.name;
+  if (name && p.da) setzen(gewinnEintragen(p.netz.ruf?.eintrag, { name, partie: partie(), plus, gross }));
+}
+
+// Die Reaktionen hängen am letzten Stein vom Wort. Liegt schon ein eigener Entwurf da, machen sie Platz.
+const letztesFeld = () => p.stand.letzterZug?.art === "gelegt" ? p.stand.letzterZug.felder.reduce((a, f) => { const [u, v] = [feldPos(a), feldPos(f)]; return v.x + v.y > u.x + u.y ? f : a; }) : null;
+function zaehlerZeichnen() {
+  const feld = letztesFeld(), da = p.stand.entwurf.length || !feld || stumm() ? [] : gezaehlt(alle, partie(), wort()), kennung = JSON.stringify([feld, da]), alt = $("#buehne .reaktionen");
+  if (!da.length) return alt?.remove();
+  if (alt?.dataset.steht === kennung) return;
+  alt?.remove();
+  const { x, y } = feldPos(feld), links = x > 9, oben = y > 12;
+  $("#buehne").append(el("div", { klasse: "reaktionen", "data-steht": kennung, role: "img", "aria-label": `Reaktionen: ${da.map(([e, n]) => `${n} mal ${e}`).join(", ")}`,
+    style: `left:${(links ? x + 1 : x + 0.55) / 15 * 100}%;top:${(oben ? y + 0.15 : y + 0.85) / 15 * 100}%;translate:${links ? "-100%" : "0"} ${oben ? "-100%" : "0"}` },
+    ...da.map(([e, n]) => el("span", {}, e, n > 1 ? el("b", {}, String(n)) : null))));
+}
+
+function aufsteigen(emoji, warte) {
+  const feld = letztesFeld();
+  if (!feld || ruhig() || $("#spiel-brett").hidden) return;
+  const { x, y } = feldPos(feld), quer = (Math.random() - 0.5) * 70, bild = el("span", { klasse: "aufsteiger", "aria-hidden": "true", style: `left:${(x + 0.5) / 15 * 100}%;top:${(y + 0.5) / 15 * 100}%` }, emoji);
+  $("#buehne").append(bild);
+  const hoch = y < 4 ? 90 : -110;
+  bild.animate([{ translate: "-50% -50%", scale: 0.3, opacity: 0 }, { translate: `calc(-50% + ${quer * 0.3}px) calc(-50% + ${hoch * 0.3}px)`, scale: 1.3, opacity: 1, offset: 0.25 }, { translate: `calc(-50% + ${quer}px) calc(-50% + ${hoch}px)`, scale: 1, opacity: 0, rotate: `${quer / 3}deg` }],
+    { duration: AUFSTIEG_MS, delay: warte, easing: "ease-out", fill: "both" }).finished.catch(() => {}).finally(() => bild.remove());
+}
+
+// Zurufe fliegen von rechts aufs Brett, am Rand gegenüber vom letzten Wort. Jeder Tipp geht hindurch.
+function naechsterRuf() {
+  if (!p || !schlange.length) return;
+  let ort = $("#zurufe");
+  if (!ort) document.body.append(ort = el("div", { id: "zurufe", role: "log", "aria-label": "Zurufe" }, p.schaut ? null : el("button", { type: "button", "aria-label": "Zurufe stummschalten", onclick: schalten }, "🔕")));
+  const blasen = () => ort.querySelectorAll("p").length;
+  if (blasen() >= ZUGLEICH) return;
+  const r = $("#spiel-brett").getBoundingClientRect(), tief = (p.stand.letzterZug?.felder ?? []).some(f => feldPos(f).y > 7), ruf = $("#tribuenenruf"), platz = ruf ? ruf.offsetHeight + 8 : 0;
+  ort.classList.toggle("unten", Boolean(r.width) && !tief);
+  ort.style.cssText = r.width ? `left:${r.left + 8}px;width:${r.width - 16}px;${tief ? `top:${r.top + 10 + platz}px` : `bottom:${innerHeight - r.bottom + 10 + platz}px`}` : "left:12px;right:12px;top:76px";
+  const { id, name, text } = schlange.shift();
+  const blase = el("p", { klasse: id === p.netz.ruf?.id ? "ich" : "" }, el("b", {}, name), ` ${text}`);
+  ort.append(blase);
+  ton.blatt(0.8);
+  if (!ruhig()) blase.animate([{ translate: "110vw 0", rotate: "6deg" }, { translate: "-10px 0", rotate: "-2deg", offset: 0.75 }, { translate: "0 0", rotate: "0deg" }], { duration: 520, easing: "cubic-bezier(.2, .8, .3, 1)" });
+  setTimeout(async () => {
+    if (!ruhig()) await blase.animate([{ translate: "0 0", opacity: 1 }, { translate: "-60px 0", opacity: 0 }], { duration: 240, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
+    blase.remove();
+    if (!blasen() && !schlange.length) ort.remove();
+    naechsterRuf();
+  }, STEHT_MS + text.length * JE_ZEICHEN_MS);
+  if (schlange.length) setTimeout(naechsterRuf, 350);
+}
+
+// ---------- Selbst rufen ----------
+
+export function leisteBauen() {
+  const leiste = el("div", { id: "zurufleiste", role: "group", "aria-label": "Reagieren und zurufen", hidden: true },
+    ...REAKTIONEN.map(e => el("button", { type: "button", klasse: "r-emoji", "data-tun": e, "aria-label": `Mit ${e} auf das letzte Wort reagieren` }, e)),
+    el("button", { type: "button", klasse: "r-ruf", "data-tun": "rufen", "aria-label": "Etwas zurufen" }, "💬"),
+    el("button", { type: "button", klasse: "r-otter", "data-tun": "schenken", "aria-label": "Otter mit einer Überraschung schicken" }, otterBild("reicht")));
+  beiTun(leiste, tun);
+  return leiste;
+}
+function leisteZeichnen() {
+  const leiste = $("#zurufleiste"), da = p.schaut, e = mein();
+  leiste.hidden = !da;
+  $("#bank-spiel").classList.toggle("mit-zurufen", da);
+  if (!da) return;
+  for (const k of leiste.querySelectorAll(".r-emoji")) {
+    const meins = Boolean(wort()) && e?.reaktion?.[0] === wort() && e.reaktion[1] === k.dataset.tun;
+    k.disabled = !wort();
+    k.setAttribute("aria-pressed", String(meins));
+  }
+  $(".r-otter", leiste).hidden = !darfSchenken(p.stand);
+}
+
+const keineLeitung = () => p.da ? false : (melden("Gerade keine Verbindung. Versuch es gleich noch einmal."), true);
+function setzen(eintrag) {
+  p.netz.ruf = { id: p.netz.ruf?.id ?? zufallsId(12), eintrag };
+  p.sichern();
+  raum?.setzen(p.netz.ruf.id, eintrag);
+}
+
+async function tun(was, knopf) {
+  if (!p || keineLeitung()) return;
+  ticken();
+  if (was === "rufen") return blattOeffnen();
+  if (was === "schenken") return schenken();
+  const gemeint = wort();
+  if (!ruhig()) knopf.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 260, easing: "ease-out" });
+  const name = await wieHeisstDu(p.netz, "So sehen die anderen, wer zuschaut.");
+  if (!name || !p) return;
+  if (!gemeint || wort() !== gemeint) return melden("Da liegt schon etwas Neues.");
+  setzen(reagieren(p.netz.ruf?.eintrag, { name, partie: partie(), wort: gemeint, emoji: was }));
+}
+
+async function blattOeffnen() {
+  const name = await wieHeisstDu(p.netz, "So steht es vor deinem Zuruf.");
+  if (!name || !p || blatt) return;
+  const senden = text => {
+    if (!p || keineLeitung()) return;
+    const neu = rufen(p.netz.ruf?.eintrag, { name, partie: partie(), text });
+    if (!neu) return text.trim() ? melden("Kurz Luft holen, dann der nächste.") : undefined;
+    setzen(neu);
+    d.close();
+  };
+  const feld = el("input", { klasse: "feldtext", maxlength: String(RUF_BIS), autocomplete: "off", enterkeyhint: "send", "aria-label": "Dein Zuruf", placeholder: "Dein Zuruf" });
+  const d = blatt = el("dialog", { klasse: "frage zurufblatt" }, el("div", { klasse: "menue-kopf" }, el("h2", {}, "Ruf etwas herein"), schliessKnopf(() => d.close())),
+    el("form", { onsubmit(e) { e.preventDefault(); senden(feld.value); } }, feld, el("button", { klasse: "haupt" }, "Rufen")),
+    el("div", { klasse: "schnell" }, ...SCHNELL.map(text => el("button", { type: "button", onclick: () => senden(text) }, text))),
+    el("p", { klasse: "hinweis" }, "Alle sehen es, auch wer spielt. Also keine Steine verraten!"));
+  d.addEventListener("close", () => { d.remove(); if (blatt === d) blatt = null; });
+  danebenSchliesst(d);
+  document.body.append(d);
+  d.showModal();
+  feld.focus();
+}
+
+async function schenken() {
+  if (await fragen("Otter losschicken?", "Er versteckt eine Überraschung irgendwo auf dem Brett. Wer sie zuerst überdeckt, bekommt 5 bis 20 Punkte extra. Das geht nur einmal je Partie, für alle beim Zuschauen zusammen.", [["ja", "Los, Otter!", "haupt"], ["nein", "Noch nicht"]]) !== "ja" || !p) return;
+  const name = await wieHeisstDu(p.netz, "So erfahren alle, wer den Otter geschickt hat.");
+  if (!name || !p || keineLeitung()) return;
+  if (!darfSchenken(p.stand)) return melden(p.stand.geschenk ? "Da war jemand schneller, der Otter ist schon unterwegs." : "Das geht gerade nicht. Versuch es gleich noch einmal.");
+  p.schenken(name);
+}
+
+// ---------- Der Otter bringt etwas ----------
+
+// Läuft einmal je Gerät und Überraschung. Ein Otter läuft quer übers Brett und lässt sie auf ihrem Feld fallen.
+export function otterKommt({ feld, von }) {
+  melden(`${von} schickt einen Otter! Wer zuerst auf 🎁 legt, bekommt Extrapunkte.`, 4500);
+  ton.rasseln(0.7);
+  const gabe = $(`[data-feld="${feld}"] .geschenk`);
+  if (ruhig() || !gabe || $("#spiel-brett").hidden) return;
+  const { x, y } = feldPos(feld), links = (x + 0.5) / 15 * 100, von0 = x < 7 ? 125 : -25, bild = el("div", { klasse: "bringt", style: `top:${(y + 0.9) / 15 * 100}%` }, otterBild("reicht"));
+  $("#buehne").append(bild);
+  const lauf = bild.animate([{ left: `${von0}%`, rotate: "-5deg" }, { left: `${links + (von0 - links) * 0.5}%`, rotate: "5deg", offset: 0.3 }, { left: `${links}%`, rotate: "-4deg", offset: 0.55 }, { left: `${links}%`, rotate: "4deg", offset: 0.7 }, { left: `${von0}%`, rotate: "-5deg" }], { duration: 2600, easing: "ease-in-out" });
+  gabe.animate([{ scale: 0, opacity: 0 }, { scale: 0, opacity: 0, offset: 0.8 }, { scale: 1.9, opacity: 1, offset: 0.92 }, { scale: 1, opacity: 1 }], { duration: 2100 });
+  setTimeout(() => ton.klack(0.9), 1700);
+  lauf.finished.catch(() => {}).finally(() => bild.remove());
+}

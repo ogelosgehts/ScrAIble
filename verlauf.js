@@ -46,9 +46,12 @@ function reichtAus(bank, gelegt) {
   });
 }
 
+// Was eine Überraschung vom Otter gebracht hat. Es steckt schon in den Punkten.
+export const bonusPasst = z => z.bonus === undefined || istZahl(z.bonus) && z.bonus > 0 && z.bonus <= 20;
+
 // Prüft einen Eintrag von außen. Beide Felder sind freiwillig, aber wenn sie da sind, müssen sie stimmen.
 export function eintragPasst(z) {
-  if (typeof z !== "object" || z === null || Array.isArray(z)) return false;
+  if (typeof z !== "object" || z === null || Array.isArray(z) || !bonusPasst(z)) return false;
   if (z.bank === undefined && z.gelegt === undefined) return true;
   return typeof z.bank === "string" && /^[A-ZÄÖÜ_]{1,7}$/.test(z.bank)
     && Array.isArray(z.gelegt) && z.gelegt.every(g => typeof g === "string" && /^[A-O]([1-9]|1[0-5])[A-ZÄÖÜa-zäöü]$/.test(g))
@@ -86,7 +89,7 @@ export function zuegeAus(verlauf, personen = 2) {
     if (z.art === "abgelehnt") {
       if (letzter?.art !== "gelegt" || wer !== letzter.wer) return null;
       stand = letzter.stand = stand.map((p, i) => i === wer ? p - letzter.punkte : p);
-      Object.assign(letzter, { art: "abgelehnt", punkte: 0 });
+      Object.assign(letzter, { art: "abgelehnt", punkte: 0, ...letzter.bonus ? { bonus: 0 } : {} });
       brett = letzter.brett;
       beutel += letzter.gelegt.length;
       auffuellen(wer);
@@ -101,7 +104,7 @@ export function zuegeAus(verlauf, personen = 2) {
     if (z.bank.length !== voll[wer]) return null;
     if (z.gelegt.some(g => { const { x, y } = feldPos(g.slice(0, -1)); return brett[y][x] !== "."; })) return null;
     stand = stand.map((p, i) => i === wer ? p + z.punkte : p);
-    zuege.push({ nr: zuege.length, zugNr: z.zugNr, wer, art: z.art, punkte: z.punkte, bank: z.bank, gelegt: z.gelegt, brett, beutel, stand, ...z.art === "getauscht" ? { anzahl: istZahl(z.anzahl) ? z.anzahl : 0 } : {} });
+    zuege.push({ nr: zuege.length, zugNr: z.zugNr, wer, art: z.art, punkte: z.punkte, bank: z.bank, gelegt: z.gelegt, brett, beutel, stand, ...z.art === "getauscht" ? { anzahl: istZahl(z.anzahl) ? z.anzahl : 0 } : {}, ...z.bonus ? { bonus: z.bonus } : {} });
     if (z.art !== "gelegt") continue;
     brett = brettDanach(brett, z.gelegt);
     voll[wer] -= z.gelegt.length;
@@ -112,7 +115,7 @@ export function zuegeAus(verlauf, personen = 2) {
 
 // ---------- Eine beendete Partie zum Aufheben ----------
 
-const MITNEHMEN = ["zugNr", "wer", "art", "punkte", "anzahl", "strafe", "bank", "gelegt"];
+const MITNEHMEN = ["zugNr", "wer", "art", "punkte", "bonus", "anzahl", "strafe", "bank", "gelegt"];
 
 // Was von einer Partie bleibt: { namen, verlauf, abrechnung }, dazu aufgegeben: der Platz, wenn jemand aufgegeben hat. null, solange sie läuft oder wenn im Verlauf etwas fehlt.
 // Ob das letzte Wort noch angezweifelt werden kann, muss vorher geklärt sein: Die Nachlese verrät, ob es gilt.

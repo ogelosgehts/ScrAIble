@@ -48,17 +48,17 @@ export function kleinesBrett({ tippen }) {
 
   // ---------- Zeichnen ----------
 
-  // steine: Feld → { buchstabe, punkte, nr, klasse }. marke: { feld, richtung } oder null. luecken: Menge von Feldern
-  function zeichnen(steine, marke = null, luecken = new Set()) {
+  // steine: Feld → { buchstabe, punkte, nr, klasse }. marke: { feld, richtung } oder null. luecken: Menge von Feldern. geschenk: das Feld mit der Überraschung vom Otter oder null
+  function zeichnen(steine, marke = null, luecken = new Set(), geschenk = null) {
     for (const [feld, z] of zellen) {
       const s = steine.get(feld), pfeil = !s && marke?.feld === feld ? marke.richtung : "";
-      const steht = s ? `${s.nr}${s.buchstabe}${s.punkte}` : pfeil;
+      const gabe = !s && !pfeil && geschenk === feld, steht = s ? `${s.nr}${s.buchstabe}${s.punkte}` : gabe ? "geschenk" : pfeil;
       if (z.steht !== steht) {
         const { x, y } = feldPos(feld);
         z.steht = steht;
-        z.zelle.replaceChildren(s ? steinBild(s.buchstabe, s.punkte, s.nr) : pfeil ? el("span", { klasse: `marke ${pfeil}` }) : el("span", { klasse: "kuerzel" }, z.leer));
+        z.zelle.replaceChildren(s ? steinBild(s.buchstabe, s.punkte, s.nr) : pfeil ? el("span", { klasse: `marke ${pfeil}` }) : gabe ? el("span", { klasse: "geschenk" }, "🎁") : el("span", { klasse: "kuerzel" }, z.leer));
         if (s) z.zelle.firstChild.style.rotate = `${schief(y * 15 + x, 0.9, 3)}deg`;
-        z.zelle.setAttribute("aria-label", s ? `${z.ort}: ${s.buchstabe}` : pfeil ? `${z.ort}, hier geht es ${pfeil} los` : z.art ? `${z.ort}: ${FELDNAME[z.art]}` : z.ort);
+        z.zelle.setAttribute("aria-label", s ? `${z.ort}: ${s.buchstabe}` : pfeil ? `${z.ort}, hier geht es ${pfeil} los` : gabe ? `${z.ort}: Überraschung vom Otter` : z.art ? `${z.ort}: ${FELDNAME[z.art]}` : z.ort);
       }
       z.zelle.classList.toggle("belegt", Boolean(s));
       z.zelle.classList.toggle("luecke", luecken.has(feld));

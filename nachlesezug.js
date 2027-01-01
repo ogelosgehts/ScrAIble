@@ -61,7 +61,7 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
   const andere = () => buch.fertig[nr]?.andere ?? [], schluessel = art => `${nr}-${art}`;
 
   const eigeneZeile = {
-    gelegt: [wort, "Gelegt", `${wort}, gelegt, ${punkteText(z.punkte)}`],
+    gelegt: [wort, z.bonus ? `Otter +${z.bonus}` : "Gelegt", `${wort}, gelegt, ${punkteText(z.punkte)}`],
     abgelehnt: [wort, "Zurückgenommen", `${wort}, zurückgenommen, 0 Punkte`],
     getauscht: ["Getauscht", steineText(z.anzahl ?? 0), `Getauscht, ${steineText(z.anzahl ?? 0)}`],
     gepasst: ["Gepasst", "", "Gepasst"]

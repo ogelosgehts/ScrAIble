@@ -16,7 +16,7 @@ export async function ableiten({ raum, schluessel }, zweck) {
   return { raum: Array.from((await streuen("raum")).slice(0, 24), b => (b % 36).toString(36)).join(""), schluessel: alsText(await streuen("schluessel")) };
 }
 
-// passt(eintrag): Prüft einen fremden Eintrag. aufNeues(eintraege): { Gerät: { um, … } }, immer samt dem eigenen.
+// passt(eintrag): Prüft einen fremden Eintrag. aufNeues(eintraege, post): { Gerät: { um, … } }, immer samt dem eigenen. post: Es kam aus dem Fach und nicht von hier.
 export function nebenraum({ einladung, zweck, passt, aufNeues }) {
   let post = null, nr = 0, offen = false, beendet = false, alle = {}, eigene = {}, unterwegs = null, zuletzt = 0, wecker = null, wache = null;
   const fehlt = da => Object.entries(eigene).some(([id, e]) => (da[id]?.um ?? 0) < e.um);
@@ -51,7 +51,7 @@ export function nebenraum({ einladung, zweck, passt, aufNeues }) {
         dort = p.leute ?? {}; // ist das Fach leer oder unlesbar, fängt es mit dem eigenen Eintrag neu an
         fertig();
         alle = zusammenlegen(dort, eigene);
-        aufNeues(alle);
+        aufNeues(alle, true);
         planen();
       }
     });
@@ -62,7 +62,7 @@ export function nebenraum({ einladung, zweck, passt, aufNeues }) {
     setzen(id, wert) {
       eigene = { [id]: { ...wert, um: Math.max(Date.now(), (alle[id]?.um ?? 0) + 1) } };
       alle = zusammenlegen(alle, eigene);
-      aufNeues(alle);
+      aufNeues(alle, false);
       planen();
     },
     beenden() { beendet = true; clearTimeout(wecker); clearTimeout(wache); post?.beenden(); }

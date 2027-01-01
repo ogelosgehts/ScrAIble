@@ -20,7 +20,7 @@ const woerterVon = (brett, gelegt) => pruefen({ brett }, gelegt).woerter.map(w =
 // andere sind höchstens drei Züge { art, wort, punkte, gelegt, woerter, merken }, art ist rot, blau, gruen oder muschel.
 // merken: Wörter mit Merkzettel. fremd: eigene Wörter, die nicht im Wortgraphen stehen.
 export function blickwinkel(zug, liste, { gilt, bekannt, gehabt = [], verworfen = [], neulich = [] }) {
-  const { nr, wer, art, brett, bank, gelegt, punkte, beutel } = zug, liegt = art === "gelegt";
+  const { nr, wer, art, brett, bank, gelegt, beutel } = zug, punkte = zug.punkte - (zug.bonus ?? 0), liegt = art === "gelegt";
   const eigene = gelegt.length ? woerterVon(brett, gelegt) : [], wort = hauptwort(zug).toUpperCase() || null;
   const eigener = schluessel(gelegt), merken = woerter => woerter.filter(w => UNGEWOHNT.includes(w));
   const kennt = w => bekannt(w) || LIEBLINGE.has(w); // TÜMPEL ist selten, aber jeder kennt ihn
