@@ -426,7 +426,7 @@ const uebenKnopf = () => el("button", { type: "button", "data-tun": "ueben" }, "
 // "Jonas hat aufgegeben." oder null, wenn bis zum Schluss gespielt wurde
 export function aufgegebenSatz(leute, ich = null) {
   const wer = leute.findIndex(p => p.aufgegeben);
-  return wer < 0 ? null : wer === ich ? "Du hast aufgegeben." : `${leute[wer].name} hat aufgegeben.`;
+  return wer < 0 ? null : wer === ich ? leute[wer].team?.length > 1 ? "Ihr habt aufgegeben." : "Du hast aufgegeben." : `${leute[wer].name} hat aufgegeben.`;
 }
 
 // Wer gewonnen hat, in wenigen Worten. leute: [{ name, punkte, raus, aufgegeben }], ich: die Person an diesem Gerät, sonst null

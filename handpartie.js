@@ -741,7 +741,7 @@ function fachSetzen(fach) {
   netz.fach = fach;
   const jetzt = post.aktuell(fach), leute = jetzt?.spieler ?? [];
   if (inTeams(jetzt)) netz.name = leute[netz.zuschauer ? -1 : teamVon(jetzt, netz.person)]?.name ?? null; // im Team zählt, wo der eigene Name steht
-  if (!netz.name && netz.ich !== null) netz.name = leute[netz.ich]?.name ?? null; // so gespeichert in älteren Fassungen
+  else if (!netz.name && netz.ich !== null) netz.name = leute[netz.ich]?.name ?? null; // so gespeichert in älteren Fassungen
   const platz = leute.findIndex(p => p.name === netz.name);
   ich = netz.ich = platz < 0 ? null : platz;
 }
@@ -776,8 +776,10 @@ function netzPost(p) {
   const { stand: vorher, offen: vorherOffen } = netz.fach, e = post.zugestellt(netz.fach, p);
   const meine = e.verworfen ? vorherOffen.aktion : null, warte = p.stand?.phase === "lobby";
   if (meine?.typ === "beitreten") { netz.name = netz.ich = stand = null; } // jemand anderes hat den Namen oder den letzten Platz bekommen
+  if (meine?.typ === "insTeam" && teamVon(vorher, netz.person) < 0 && teamVon(p.stand, netz.person) >= 0) netz.person = null; // jemand anderes mit demselben Namen
   fachSetzen(e.fach);
-  if (meine?.typ === "beitreten" && (warte || p.stand.spieler.length > 2)) melden(warte ? "Den Namen hat gerade jemand anderes genommen." : "Die Partie hat schon ohne dich angefangen.");
+  if (meine?.typ === "insTeam") melden(netz.person ? "Da war jemand schneller. Wähl noch mal." : "Den Namen hat gerade jemand anderes genommen.");
+  else if (meine?.typ === "beitreten" && (warte || p.stand.spieler.length > 2)) melden(warte ? "Den Namen hat gerade jemand anderes genommen." : "Die Partie hat schon ohne dich angefangen.");
   else if (meine?.typ === "poken") melden("Zu spät, es ging schon weiter. Deinen Poke-Otter hast du noch.");
   else if (meine && meine.typ !== "starten" && !(meine.typ === "annehmen" && p.stand.phase === "ende" && !p.stand.offen)) melden(`${p.stand.spieler.length > 2 ? "Jemand" : "Das andere Handy"} war schneller. Schau noch mal.`);
   if (meine?.typ === "wort") entwurf = entwurfVon({ ...vorherOffen.stand, entwurf: meine.steine, marke: null, inHand: null });
@@ -898,7 +900,7 @@ function teamsZeigen(da) {
 function teamWaehlen(team) {
   const da = post.aktuell(netz.fach), schon = teamVon(da, netz.person);
   if (da.spieler[schon]?.name === team) return;
-  if (!netzEinwerfen({ typ: "insTeam", team, name: netz.person })) return;
+  if (!netzEinwerfen({ typ: "insTeam", team, name: netz.person, von: da.spieler[schon]?.name ?? null })) return;
   willInsTeam = false;
   netz.zuschauer = false;
   fachSetzen(netz.fach);

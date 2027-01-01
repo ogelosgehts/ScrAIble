@@ -18,13 +18,14 @@ export const teamsAufstellen = (anzahl, name) => TEAMNAMEN.slice(0, Math.min(PER
   .map((team, i) => ({ token: `platz-${i}`, name: team, steine: [], punkte: 0, team: i ? [] : [name] }));
 
 // Jemand kommt dazu oder wechselt. Wechseln geht nur, bevor es losgeht, denn danach kennt man die Steine vom alten Team.
+// von: das bisherige Team oder null. Passt es nicht, hat inzwischen jemand anderes mit demselben Namen gewählt.
 // Liefert { spieler } oder { fehler }.
-export function insTeam(stand, team, roh) {
+export function insTeam(stand, { team, name: roh, von = null }) {
   const name = saubererName(roh), i = stand.spieler.findIndex(p => p.name === team), ziel = stand.spieler[i], bisher = teamVon(stand, name);
   if (!name || !ziel?.team || stand.phase === "ende") return { fehler: null };
   if (ziel.raus) return { fehler: `${team} spielt nicht mehr mit` };
   if (ziel.team.includes(name)) return { fehler: null };
-  if (bisher >= 0 && stand.phase !== "lobby") return { fehler: "Den Namen gibt es hier schon" };
+  if (bisher >= 0 && (stand.phase !== "lobby" || stand.spieler[bisher].name !== von)) return { fehler: "Den Namen gibt es hier schon" };
   if (ziel.team.length >= TEAM_BIS) return { fehler: `${team} ist schon voll` };
   return { spieler: stand.spieler.map((p, j) => j === i ? { ...p, team: [...p.team, name] } : j === bisher ? { ...p, team: p.team.filter(n => n !== name) } : p) };
 }

@@ -50,7 +50,7 @@ export function anwenden(stand, aktion, zufall) {
   if (aktion.typ === "eroeffnen") return stand ? nein : eroeffnen(aktion);
   if (!stand) return nein;
   // Ins Team kann man jederzeit, gleich, wer gerade gezogen hat.
-  if (aktion.typ === "insTeam") { const { spieler, fehler } = insTeam(stand, aktion.team, aktion.name); return spieler ? { stand: { ...stand, spieler }, ok: true, fehler: null } : { ...nein, fehler }; }
+  if (aktion.typ === "insTeam") { const { spieler, fehler } = insTeam(stand, aktion); return spieler ? { stand: { ...stand, spieler }, ok: true, fehler: null } : { ...nein, fehler }; }
   // Wer aufgibt, meint die Partie und nicht den Zug: Das gilt auch, wenn inzwischen jemand gelegt oder etwas zurückgenommen hat.
   const seither = stand.zugNr - aktion.zugNr;
   if (seither && !(aktion.typ === "aufgeben" && seither >= -1 && seither < stand.spieler.length)) return nein;

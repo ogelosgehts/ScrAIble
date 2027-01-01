@@ -2824,14 +2824,15 @@ if (typeof document === "undefined") {
 
 const teamPartie = (...leute) => {
   let s = post.anwenden(null, { id: "e", typ: "eroeffnen", name: "Anna", teams: 3 }).stand;
-  for (const [team, name] of leute) s = post.anwenden(s, { id: name, typ: "insTeam", team, name, zugNr: 0 }).stand;
+  for (const [team, name, von] of leute) s = post.anwenden(s, { id: name, typ: "insTeam", team, name, von, zugNr: 0 }).stand;
   return s;
 };
 const teams = s => s.spieler.map(p => `${p.name}: ${p.team}`);
 test("Teams", "Aufstellen, wechseln, loslegen: Leere Teams fallen weg, der Brief kommt heil an", () => {
-  let s = teamPartie(["Team Krebs", "Ben"], ["Team Fisch", "Ben"], ["Team Krebs", "Cem"]);
+  let s = teamPartie(["Team Krebs", "Ben"], ["Team Fisch", "Ben", "Team Krebs"], ["Team Krebs", "Cem"]);
   gleich(teams(s), ["Team Fisch: Anna,Ben", "Team Krebs: Cem", "Team Muschel: "]);
   gleich(post.briefSchreiben({ stand: s, ids: [] }).v, 4);
+  gleich(teams(teamPartie(["Team Krebs", "Ben"], ["Team Muschel", "Ben"])), ["Team Fisch: Anna", "Team Krebs: Ben", "Team Muschel: "], "zwei Bens");
   s = post.anwenden(s, { id: "s", typ: "starten", wer: 1, zugNr: 0 }).stand;
   gleich([s.phase, s.spieler.length, s.spieler.map(p => p.steine.length)], ["legen", 2, [7, 7]]);
   const gelesen = post.briefLesen(JSON.parse(JSON.stringify(post.briefSchreiben({ stand: s, ids: [] }))));
