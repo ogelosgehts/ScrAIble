@@ -145,6 +145,14 @@
 .n-zeile .punkte { font: 700 32px/1 var(--hand); }
 #nachlese .n-zeile[aria-pressed="true"] { background: rgb(255 252 240 / .85); box-shadow: 0 0 0 2px var(--farbe); }
 
+/* „Alle gleichzeitig“: was alle in dieser Runde hatten, zum Durchwischen. Dafür reichen drei Zeilen darunter. */
+.n-zug.runde { grid-template: "rede" auto "brett" minmax(0, 1fr) "bank" auto "leute" auto "zeilen" auto "unten" auto / minmax(0, 1fr); }
+.n-zug.runde .n-zeilen { grid-template-rows: repeat(3, var(--hoch)); }
+.n-leute { grid-area: leute; display: flex; gap: 6px; min-width: 0; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; padding: 2px; }
+#nachlese .n-leute button { flex: none; display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: 0 6px; min-height: 44px; padding: 3px 10px 2px; border: 1.5px solid rgb(61 59 58 / .4); border-radius: 10px 8px 11px 7px; font: 700 20px/1 var(--hand); text-align: left; }
+.n-leute small { grid-column: 1 / -1; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.1 var(--rund); color: #5B5650; }
+#nachlese .n-leute [aria-pressed="true"] { border-color: var(--graphit); background: rgb(255 252 240 / .85); box-shadow: 0 0 0 1px var(--graphit); }
+
 .n-unten { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .n-unten .n-knopf:first-child { padding-inline: 14px; }
 .n-unten.frei { grid-template-columns: auto minmax(0, 1fr) auto auto; }
@@ -183,6 +191,7 @@
 /* Quer: aufgeschlagenes Heft, links das Brett, rechts der Otter */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 501px) {
   .n-zug { grid-template: "brett rede" auto "brett bank" auto "brett zeilen" 1fr "brett unten" auto / minmax(0, 1.36fr) minmax(0, 1fr); gap: 20px 56px; padding: 26px 32px 24px 26px; }
+  .n-zug.runde { grid-template: "brett rede" auto "brett bank" auto "brett leute" auto "brett zeilen" minmax(0, 1fr) "brett unten" auto / minmax(0, 1.36fr) minmax(0, 1fr); }
   .n-zug::after, .n-ernte::after { content: ""; position: absolute; top: 0; bottom: 0; left: 57.4%; width: 90px; margin-left: -45px; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(90 66 30 / .16) 47%, rgb(60 40 14 / .3) 50%, rgb(255 252 240 / .5) 53%, transparent); }
   .n-ernte::after { left: 50%; }
   .n-zug .n-kopf { height: 210px; }
@@ -234,6 +243,7 @@
 /* Handy quer: links das Brett, rechts alles andere */
 @media (orientation: landscape) and (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
   .n-zug { grid-template: "brett rede" auto "brett bank" auto "brett zeilen" minmax(0, 1fr) "brett unten" auto / minmax(0, 1fr) minmax(0, 1.1fr); gap: 5px 18px; padding: 8px 12px; }
+  .n-zug.runde { grid-template: "brett rede" auto "brett bank" auto "brett leute" auto "brett zeilen" minmax(0, 1fr) "brett unten" auto / minmax(0, 1fr) minmax(0, 1.1fr); }
   .n-zug .n-kopf { height: 72px; } .n-zug .n-rede { grid-template-columns: 74px minmax(0, 1fr); gap: 10px; } .n-zug .n-rede .otter { width: 74px; } .n-zug .n-spricht { font-size: 20px; line-height: 1; } .n-zug .n-spricht small { margin-bottom: 1px; font-size: 13px; }
   .n-bank { --mass: 30px; height: 34px; }
   .n-zeilen { --hoch: 34px; gap: 1px; align-content: start; } #nachlese .n-zeile { --gr: 24px; --kasten: 12px; --wort: calc(52vw - 240px); } .n-zeile .punkte { font-size: 24px; } .n-zeile .n-spitze { height: 34px; } .n-zeile .n-spitze img { margin-top: 6px; } .n-zeile .n-spitze img.muschel { height: 26px; margin-top: 4px; }

@@ -9,16 +9,18 @@ import {
   mischen, zufallszahl, ziehen, pruefeEntwurf
 } from "./regeln.js";
 import { saubererName } from "./partie.js";
+import { bankText, gelegtText, hauptwort } from "./verlauf.js";
 
 export const ART = "gleichzeitig";
 export const LEUTE_BIS = 20;
 export const RUNDEN = [5, 10, null]; // null: bis der Beutel leer ist
 export const DAUER_MS = 120000;
+export const PRUEFEN_MS = 90000; // reicht für einen Blick in den Duden. So lange stimmt ihr über Wörter ab, die nicht in unserer Liste stehen
 const VERSION = 1;
 
 export const istRunde = stand => stand?.art === ART;
 
-// phase: lobby | legen (die Uhr läuft) | zeigen (wer was hatte) | ende
+// phase: lobby | legen (die Uhr läuft) | pruefen (gilt ein Wort, das unsere Liste nicht kennt?) | zeigen (wer was hatte) | ende
 function neueRunde({ runden, dauer }) {
   return {
     art: ART,
@@ -29,12 +31,17 @@ function neueRunde({ runden, dauer }) {
     runden,          // so viele werden gespielt, oder null
     dauer,           // Millisekunden je Runde
     runde: 0,
-    begonnen: 0,     // wann die Runde anfing, nach der Uhr des Geräts, das sie gestartet hat
+    begonnen: 0,     // wann die Runde oder die Abstimmung anfing, nach der Uhr des Geräts, das sie gestartet hat
     beutel: alleSteine(),
     brett: {},       // wie in partie.js
     bank: [],        // die Steine, die gerade alle haben
     spieler: [],     // { name, punkte, bestes: { wort, punkte } oder null }, dazu raus: true, wer ausgestiegen ist
     abgaben: [],     // je Platz null oder { steine, punkte, woerter, um }. Ohne Steine heißt es: nichts gefunden. um: die wievielte Abgabe es war
+                     // Dazu, wenn nötig: fremd: Wörter, die nicht in unserer Liste stehen, ersatz: die eigene Abgabe davor, falls sie nicht gelten,
+                     // abgelehnt: das Wort, das nicht galt
+    stimmen: null,   // beim Prüfen: { Wort: { Platz: true oder false } }
+    urteile: {},     // worüber ihr schon abgestimmt habt: { Wort: true oder false }
+    verlauf: [],     // je Runde { bank, wer, zuege }, siehe rundenlese.js. Fehlt in Partien aus älteren Fassungen
     zuletzt: null,   // was zuletzt aufs Brett kam: { wer, punkte, woerter, extra, felder }
     ergebnis: null   // von der letzten Runde: { bank, abgaben: dieselbe Liste wie oben }, solange sie gezeigt wird
   };
@@ -70,12 +77,13 @@ function rundeBeginnen(s, jetzt, zufall) {
   s.begonnen = jetzt;
   s.ergebnis = null;
   s.abgaben = s.spieler.map(() => null);
+  s.stimmen = null;
   auffuellen(s, zufall);
 }
 
 function partieBeginnen(s, jetzt, zufall) {
   s.spieler = s.spieler.filter(p => !p.raus).map(p => ({ name: p.name, punkte: 0, bestes: null }));
-  Object.assign(s, { runde: 0, beutel: mischen(alleSteine(), zufall), brett: {}, bank: [], zuletzt: null });
+  Object.assign(s, { runde: 0, beutel: mischen(alleSteine(), zufall), brett: {}, bank: [], zuletzt: null, verlauf: [], urteile: Object.fromEntries(Object.entries(s.urteile ?? {}).filter(([, gilt]) => gilt)) });
   rundeBeginnen(s, jetzt, zufall);
 }
 
@@ -91,7 +99,46 @@ export function bestesVon(abgaben) {
   return vorn;
 }
 
-function auswerten(s, zufall) {
+// ---------- Wörter, die unsere Liste nicht kennt ----------
+
+const gekippt = (s, a) => Boolean(a?.fremd?.some(w => s.urteile?.[w] === false));
+// Worüber noch abzustimmen ist: [{ wort, wer, darf }]. wer: hat es gelegt, darf: stimmt ab, also alle anderen
+export function fragliche(s) {
+  const woerter = [...new Set(s.abgaben.flatMap(a => a?.fremd && !gekippt(s, a) ? a.fremd.filter(w => s.urteile?.[w] === undefined) : []))];
+  return woerter.map(wort => { const wer = s.abgaben.flatMap((a, i) => a?.fremd?.includes(wort) ? [i] : []); return { wort, wer, darf: aktive(s).filter(i => !wer.includes(i)) }; });
+}
+
+// Ein Wort gilt, sobald mehr als die Hälfte derer dafür ist, die abstimmen dürfen. Haben es alle gelegt, gilt es ohne Frage.
+// schluss: Die Zeit ist um. Dann zählen nur die Stimmen, die da sind, und ohne Ja gilt es nicht.
+function abstimmen(s, zufall, schluss = false) {
+  for (const { wort, darf } of fragliche(s)) {
+    const stimmen = darf.map(i => s.stimmen[wort]?.[i]), ja = stimmen.filter(x => x === true).length, nein = stimmen.filter(x => x === false).length;
+    if (!darf.length || ja > darf.length / 2) s.urteile[wort] = true;
+    else if (nein >= darf.length / 2) s.urteile[wort] = false;
+    else if (schluss) s.urteile[wort] = ja > nein;
+  }
+  if (!fragliche(s).length) abrechnen(s, zufall);
+}
+
+function auswerten(s, zufall, jetzt) {
+  s.stimmen = {};
+  s.urteile ??= {};
+  if (fragliche(s).some(f => f.darf.length)) {
+    for (const { wort } of fragliche(s)) s.stimmen[wort] = {};
+    s.phase = "pruefen";
+    s.zugNr++;
+    if (uhrzeit(jetzt)) s.begonnen = jetzt;
+  } else abstimmen(s, zufall);
+}
+
+function abrechnen(s, zufall) {
+  s.stimmen = null;
+  s.abgaben = s.abgaben.map(a => {
+    if (gekippt(s, a)) return { ...a.ersatz ?? { steine: [], punkte: 0, woerter: [], extra: 0, um: a.um }, abgelehnt: a.fremd.find(w => s.urteile[w] === false) };
+    if (a) delete a.ersatz;
+    return a;
+  });
+  s.verlauf?.push({ bank: bankText(s.bank), wer: bestesVon(s.abgaben), zuege: s.abgaben.map(a => a?.steine.length ? [a.punkte, ...gelegtText(a.steine)].join(" ") : "") });
   const wer = bestesVon(s.abgaben), bank = s.bank;
   s.spieler.forEach((p, i) => {
     const a = s.abgaben[i];
@@ -113,7 +160,7 @@ function auswerten(s, zufall) {
 }
 
 // Sobald niemand mehr fehlt, muss auch niemand auf die Uhr warten.
-const wennAlleDa = (s, zufall) => { if (s.phase === "legen" && !fehlende(s).length) auswerten(s, zufall); };
+const wennAlleDa = (s, zufall, jetzt) => { if (s.phase === "legen" && !fehlende(s).length) auswerten(s, zufall, jetzt); };
 
 export function eroeffnen({ name, runden = 10, dauer = DAUER_MS }) {
   const stand = neueRunde({ runden: RUNDEN.includes(runden) ? runden : 10, dauer: dauerPasst(dauer) ? dauer : DAUER_MS });
@@ -135,7 +182,7 @@ export function anwenden(stand, aktion, zufall = zufallszahl) {
     if (aktive(s).length >= LEUTE_BIS || !schon && s.spieler.length >= 2 * LEUTE_BIS) return nein(`Hier spielen schon ${LEUTE_BIS}`);
     if (schon) delete schon.raus; else {
       s.spieler.push({ name, punkte: 0, bestes: null });
-      if (s.phase === "legen") s.abgaben.push(null);
+      if (["legen", "pruefen"].includes(s.phase)) s.abgaben.push(null);
       if (s.ergebnis) s.ergebnis.abgaben.push(null);
     }
     return ja();
@@ -144,7 +191,8 @@ export function anwenden(stand, aktion, zufall = zufallszahl) {
   if (typ === "aussteigen") {
     if (s.phase === "lobby") s.spieler.splice(wer, 1); else s.spieler[wer].raus = true;
     if (!aktive(s).length) return nein("Ohne dich ist niemand mehr da");
-    wennAlleDa(s, zufall);
+    wennAlleDa(s, zufall, jetzt);
+    if (s.phase === "pruefen") abstimmen(s, zufall);
     return ja();
   }
 
@@ -161,14 +209,25 @@ export function anwenden(stand, aktion, zufall = zufallszahl) {
     rundeBeginnen(s, jetzt, zufall);
     return ja();
   }
-  if (s.phase !== "legen") return nein();
   // Ob die Zeit um ist, weiß nur das Gerät, siehe rundenbild.js.
-  if (typ === "auswerten") { auswerten(s, zufall); return ja(); }
+  if (s.phase === "pruefen") {
+    if (typ === "auswerten") { abstimmen(s, zufall, true); return ja(); }
+    if (typ !== "stimmen" || typeof aktion.gueltig !== "boolean" || !fragliche(s).some(f => f.wort === aktion.wort && f.darf.includes(wer))) return nein();
+    s.stimmen[aktion.wort][wer] = aktion.gueltig;
+    abstimmen(s, zufall);
+    return ja();
+  }
+  if (s.phase !== "legen") return nein();
+  if (typ === "auswerten") { auswerten(s, zufall, jetzt); return ja(); }
   if (typ === "abgeben") {
     const a = abgabeVon(s, aktion.steine);
     if (!a) return nein("Das Wort passt hier nicht");
-    s.abgaben[wer] = { ...a, um: 1 + Math.max(0, ...s.abgaben.map(x => x?.um ?? 0)) };
-    wennAlleDa(s, zufall);
+    // fremd: Welche Wörter nicht in unserer Liste stehen, weiß nur das Gerät. Worüber ihr schon abgestimmt habt, fragt niemand noch einmal.
+    const fremd = [...new Set(a.woerter.map(w => w.wort))].filter(w => Array.isArray(aktion.fremd) && aktion.fremd.includes(w) && s.urteile?.[w] !== true);
+    const gekipptes = fremd.find(w => s.urteile?.[w] === false), davor = s.abgaben[wer], ersatz = davor?.fremd ? davor.ersatz : davor;
+    if (gekipptes) return nein(`${gekipptes} gilt bei euch nicht`);
+    s.abgaben[wer] = { ...a, um: 1 + Math.max(0, ...s.abgaben.map(x => x?.um ?? 0)), ...fremd.length ? { fremd, ...ersatz?.steine.length ? { ersatz } : {} } : {} };
+    wennAlleDa(s, zufall, jetzt);
     return ja();
   }
   return nein();
@@ -211,8 +270,23 @@ export function rangliste(s) {
 // Was in der letzten Runde kam, das beste zuerst: [{ wer, name, wort, punkte, gesamt, vorn }]. wort: null, wenn jemand nichts fand oder zu spät war
 export function rundenliste(s) {
   const { abgaben } = s.ergebnis, vorn = bestesVon(abgaben);
-  return s.spieler.flatMap((p, wer) => p.raus && !abgaben[wer] ? [] : [{ wer, name: p.name, wort: abgaben[wer]?.woerter[0]?.wort ?? null, punkte: abgaben[wer]?.punkte ?? 0, um: abgaben[wer]?.um ?? Infinity, gesamt: p.punkte, vorn: wer === vorn }])
+  return s.spieler.flatMap((p, wer) => p.raus && !abgaben[wer] ? [] : [{ wer, name: p.name, wort: abgaben[wer]?.woerter[0]?.wort ?? null, abgelehnt: abgaben[wer]?.abgelehnt ?? null, punkte: abgaben[wer]?.punkte ?? 0, um: abgaben[wer]?.um ?? Infinity, gesamt: p.punkte, vorn: wer === vorn }])
     .sort((a, b) => Boolean(b.wort) - Boolean(a.wort) || b.punkte - a.punkte || (a.um < b.um ? -1 : a.um > b.um ? 1 : a.wer - b.wer));
+}
+
+// Das Brett ohne das, was zuletzt daraufkam, wie in s.brett
+export const brettDavor = s => Object.fromEntries(Object.entries(s.brett).filter(([feld]) => !s.zuletzt?.felder.includes(feld)));
+
+// Was alle in der Runde davor hatten, während schon die nächste läuft: [{ wer, name, wort, punkte, vorn }], das beste zuerst
+export function rundeDavor(s) {
+  const letzte = s.verlauf?.at(-1);
+  if (!letzte) return [];
+  const { zeilen } = stellungDavor({ ...s, ergebnis: { bank: [] } });
+  return letzte.zuege.flatMap((text, wer) => {
+    if (!text) return [];
+    const [punkte, ...gelegt] = text.split(" ");
+    return [{ wer, name: s.spieler[wer].name, wort: hauptwort({ brett: zeilen, gelegt }).toUpperCase(), punkte: Number(punkte), vorn: wer === letzte.wer }];
+  }).sort((a, b) => b.vorn - a.vorn || b.punkte - a.punkte);
 }
 
 // Das Brett vor der letzten Runde und das Bänkchen dazu, wie es zuege() in woerterbuch.js braucht
@@ -243,11 +317,21 @@ export function bestandStimmt(s) {
 }
 
 // Rechnet jede Abgabe nach. s: Bänkchen und Brett, von denen sie stammt
-const abgabePasst = (s, a) => a === null || (istObjekt(a) && istZahl(a.um) && a.um > 0 && gleich(abgabeVon(s, a.steine), { steine: a.steine, punkte: a.punkte, woerter: a.woerter, extra: a.extra }));
+const abgabePasst = (s, a) => a === null || (istObjekt(a) && istZahl(a.um) && a.um > 0 && gleich(abgabeVon(s, a.steine), { steine: a.steine, punkte: a.punkte, woerter: a.woerter, extra: a.extra })
+  && (a.fremd === undefined || Array.isArray(a.fremd) && a.fremd.length > 0 && a.fremd.every(f => a.woerter.some(w => w.wort === f)))
+  && (a.ersatz === undefined || istObjekt(a.ersatz) && !a.ersatz.ersatz && !a.ersatz.fremd && abgabePasst(s, a.ersatz))
+  && (a.abgelehnt === undefined || istWort(a.abgelehnt)));
+
+const istWort = w => typeof w === "string" && /^[A-ZÄÖÜ]{2,15}$/.test(w);
+const ZUG = /^(\d{1,4}( [A-O]([1-9]|1[0-5])[A-ZÄÖÜa-zäöü]){1,7})?$/;
+const verlaufPasst = (liste, anzahl) => Array.isArray(liste) && liste.length <= ANZAHL_STEINE && liste.every(z => istObjekt(z) && typeof z.bank === "string" && /^[A-ZÄÖÜ_]{1,7}$/.test(z.bank)
+  && Array.isArray(z.zuege) && z.zuege.length <= anzahl && z.zuege.every(t => typeof t === "string" && ZUG.test(t)) && (z.wer === null || Boolean(z.zuege[z.wer])));
+const stimmenPassen = s => istObjekt(s.stimmen) && fragliche(s).length > 0 && fragliche(s).every(f => istObjekt(s.stimmen[f.wort]))
+  && Object.entries(s.stimmen).every(([wort, x]) => istWort(wort) && istObjekt(x) && Object.entries(x).every(([i, ja]) => s.spieler[i] && typeof ja === "boolean"));
 
 function passt(s) {
   if (!istObjekt(s) || s.art !== ART || s.version !== VERSION || s.steinsatz !== STEINSATZ) return false;
-  if (!["lobby", "legen", "zeigen", "ende"].includes(s.phase) || ![s.zugNr, s.runde].every(n => istZahl(n) && n >= 0) || !RUNDEN.includes(s.runden) || !dauerPasst(s.dauer)) return false;
+  if (!["lobby", "legen", "pruefen", "zeigen", "ende"].includes(s.phase) || ![s.zugNr, s.runde].every(n => istZahl(n) && n >= 0) || !RUNDEN.includes(s.runden) || !dauerPasst(s.dauer)) return false;
   if (!Array.isArray(s.beutel) || !istObjekt(s.brett) || !Array.isArray(s.bank) || s.bank.length > BAENKCHEN || !Array.isArray(s.spieler) || !Array.isArray(s.abgaben)) return false;
   const anzahl = s.spieler.length;
   if (!anzahl || anzahl > 2 * LEUTE_BIS) return false;
@@ -257,6 +341,8 @@ function passt(s) {
   }
   if (new Set(s.spieler.map(p => p.name.toLowerCase())).size < anzahl || aktive(s).length > LEUTE_BIS || !aktive(s).length) return false;
   if (!Object.entries(s.brett).every(([feld, f]) => feldGibtEs(feld) && istObjekt(f) && buchstabePasst(f.stein, f.buchstabe)) || !bestandStimmt(s)) return false;
+  if (s.urteile !== undefined && !(istObjekt(s.urteile) && Object.keys(s.urteile).length <= 1000 && Object.entries(s.urteile).every(([w, ja]) => istWort(w) && typeof ja === "boolean"))) return false;
+  if (s.verlauf !== undefined && !verlaufPasst(s.verlauf, anzahl)) return false;
   if (s.phase === "lobby") return s.zuletzt === null && s.ergebnis === null;
   if (!uhrzeit(s.begonnen) || !s.runde || (s.runden && s.runde > s.runden)) return false;
 
@@ -267,7 +353,7 @@ function passt(s) {
     const { gueltig, punkte, woerter, extra } = pruefeEntwurf(davor, z.felder.map(feld => ({ feld, ...s.brett[feld] })));
     if (!gueltig || !gleich([punkte, nurWorte(woerter), extra], [z.punkte, z.woerter, z.extra])) return false;
   }
-  if (s.phase === "legen") return s.ergebnis === null && s.abgaben.length === anzahl && s.abgaben.every(a => abgabePasst(s, a));
+  if (["legen", "pruefen"].includes(s.phase)) return s.ergebnis === null && s.abgaben.length === anzahl && s.abgaben.every(a => abgabePasst(s, a)) && (s.phase === "legen" || stimmenPassen(s));
   const e = s.ergebnis;
   return istObjekt(e) && Array.isArray(e.bank) && e.bank.length <= BAENKCHEN && e.bank.every(nr => steinInfo(nr)) && Array.isArray(e.abgaben) && e.abgaben.length === anzahl
     && e.abgaben.every(a => abgabePasst({ bank: e.bank, brett: davor }, a)) && (bestesVon(e.abgaben) ?? null) === (z?.wer ?? null);

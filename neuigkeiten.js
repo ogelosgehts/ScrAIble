@@ -8,6 +8,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-01",
+    ["neu", "Alle gleichzeitig: Ihr entscheidet mit", "Kennt unsere Liste dein Wort nicht, leg es trotzdem. Dann stimmen die anderen ab, ob es gilt."],
+    ["neu", "Alle gleichzeitig: Wörter ansehen und nachlesen", "Tippe nach der Runde auf eine Zeile, dann liegt das Wort dieser Person auf dem Brett. Nach der Partie gibt es jetzt auch die Nachlese mit dem Otter."],
     ["neu", "Perlenregen", "Hat jemand beim Zuschauen richtig getippt, regnet es bei allen Perlen. Bei einem großen Gewinn schüttet es, und ein Otter jubelt mit."],
     ["neu", "Zurufe beim Zuschauen", "Reagiere mit Emojis auf gelegte Wörter oder lass einen Kommentar aufs Brett fliegen. Willst du beim Spielen Ruhe, schaltest du alles stumm, bis nach deinem Zug oder für immer."],
     ["neu", "Überraschung vom Otter", "Beim Zuschauen könnt ihr einmal je Partie einen Otter losschicken. Er versteckt ein Fest für alle: Sucht es gemeinsam, nach jedem Wort hört ihr heiß, warm oder kalt."],

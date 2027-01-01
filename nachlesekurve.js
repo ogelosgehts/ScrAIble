@@ -4,6 +4,7 @@
 import { el, punkteText, wessen } from "./hilfen.js";
 import { teil, muster, knopf, stein, rede, beiGroesse } from "./nachleseteile.js";
 import { vorsprung, vorsprungSatz, hauptwort } from "./verlauf.js";
+import { IN_DER_KURVE } from "./rundenlese.js";
 import { punktestaende, rueckstaende, rennenSatz } from "./rechnen.js";
 
 const ZAHLWORT = ["", "Eine Stelle", "Zwei Stellen", "Drei Stellen", "Vier Stellen", "Fünf Stellen", "Sechs Stellen", "Sieben Stellen", "Acht Stellen"];
@@ -23,14 +24,16 @@ function verteilen(hoehen, abstand, von, bis) {
 
 const wortVon = z => hauptwort(z).toUpperCase();
 const mitVorzeichen = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
-const zugText = (z, namen) => `${namen[z.wer]} ${z.art === "gelegt" ? `${wortVon(z)} ${z.punkte}` : { getauscht: "tauscht", gepasst: "passt", abgelehnt: `${wortVon(z)} 0` }[z.art]}`;
+const zugText = (z, namen) => `${namen[z.wer]} ${z.art === "gelegt" ? `${wortVon(z)} ${z.punkte}` : { nichts: "–", getauscht: "tauscht", gepasst: "passt", abgelehnt: `${wortVon(z)} 0` }[z.art]}`;
 
 // Der Buntstift einer Person, fest nach ihrem Platz. Die sechs Farben sind auch bei Farbschwäche auseinanderzuhalten.
 const farbe = wer => `--farbe:var(--person-${wer})`;
 
 export function kurve({ buch, gehe }) {
-  const { namen, zuege, abrechnung } = buch, viele = namen.length > 2;
-  const verlauf = punktestaende(zuege, abrechnung, buch.raus), runden = verlauf.runden.length, letzter = runden + 1;
+  // „Alle gleichzeitig“: höchstens sechs Linien, und am Ende wird nichts mehr abgerechnet.
+  const gleichzeitig = Boolean(buch.einzeln), zuege = buch.einzeln ?? buch.zuege, namen = gleichzeitig ? buch.namen.slice(0, IN_DER_KURVE) : buch.namen, abrechnung = buch.abrechnung.slice(0, namen.length), viele = namen.length > 2;
+  const verlauf = punktestaende(zuege, abrechnung, buch.raus), runden = verlauf.runden.length, letzter = runden + !gleichzeitig;
+  if (gleichzeitig) for (const r of verlauf.reihen) r.werte = r.werte.slice(0, letzter + 1);
   const satz = viele ? rennenSatz(namen, rueckstaende(zuege, abrechnung, buch.raus)) : vorsprungSatz(namen, vorsprung(zuege, abrechnung));
   const flaeche = el("div", { klasse: "n-diagramm" }), kopf = el("div", { klasse: "n-kopf" });
   const los = knopf("Zeig mal", () => gehe(buch.stellen?.length ? { nr: buch.stellen[0].nr } : { nr: 0, frei: true }), "haupt");
@@ -84,7 +87,7 @@ export function kurve({ buch, gehe }) {
     // Unten die Runden. Was „Runde 1“ oder „Ende“ zu nahe kommt, fällt weg.
     const unter = (inhalt, i, anker) => svg.append(text(inhalt, x(i), h - 3, { class: "achse", "text-anchor": anker }));
     const erste = breite(text("Runde 1", 0, 0, { class: "achse" })), takt = [2, 5, 10, 20].find(n => x(n) - x(0) >= (gross ? 60 : 40)) ?? 50;
-    unter("Runde 1", 1, "middle"); unter("Ende", letzter, "middle");
+    unter("Runde 1", 1, "middle"); if (letzter > 1) unter("Ende", letzter, "middle");
     for (let i = takt; i <= runden; i += takt) if (x(i) - x(1) > erste / 2 + 16 && x(letzter) - x(i) > klein * 2.4) unter(String(i), i, "middle");
 
     if (!viele) for (const [wer, ecken] of vorsprungFlaechen(punkte.get(0), punkte.get(1))) svg.append(teil("path", { class: "flaeche", style: farbe(wer), d: `${pfad(ecken)}Z` }));
@@ -160,7 +163,7 @@ export function kurve({ buch, gehe }) {
     const fahne = el("div", { klasse: "n-fahne", hidden: true }), lot = teil("path", { class: "lot" }), da = reihen.map(r => teil("circle", { class: "bunt", style: farbe(r.wer), r: 6, cx: -50, cy: -50 }));
     svg.append(lot, ...da);
     flaeche.append(...stellen.map((s, i) => el("button", {
-      type: "button", klasse: "n-marke", "aria-label": `Stelle ${i + 1}: Zug ${s.nr + 1} von ${namen[s.wer]}`, style: `left:${s.ort[0]}px;top:${s.ort[1]}px;--nr:${i}`, onclick: () => gehe({ nr: s.nr })
+      type: "button", klasse: "n-marke", "aria-label": `Stelle ${i + 1}: ${gleichzeitig ? `Runde ${s.nr + 1}` : `Zug ${s.nr + 1} von ${namen[s.wer]}`}`, style: `left:${s.ort[0]}px;top:${s.ort[1]}px;--nr:${i}`, onclick: () => gehe({ nr: s.nr })
     }, el("span", { klasse: "stein", style: `--m:${i * 5 + 2}` }, el("b", {}, String(i + 1))))), fahne);
 
     const punktBei = e => Math.max(1, Math.min(letzter, Math.round((e.clientX - flaeche.getBoundingClientRect().left - x(0)) / (x(letzter) - x(0)) * letzter)));
@@ -171,8 +174,8 @@ export function kurve({ buch, gehe }) {
       fahne.hidden = false;
       lot.setAttribute("d", `M${x(i)} ${oben}V${unten}`);
       reihen.forEach((r, n) => { const [cx, cy] = punkte.get(r.wer)[i] ?? [-50, -50]; da[n].setAttribute("cx", cx); da[n].setAttribute("cy", cy); });
-      const zeilen = i === letzter ? reihen.filter(r => !r.raus).map(r => [r.wer, `${kurz[r.wer]} ${mitVorzeichen(abrechnung[r.wer])}`]) : verlauf.runden[i - 1].map(z => [z.wer, zugText(z, kurz)]);
-      fahne.replaceChildren(el("small", {}, i === letzter ? "Ende: übrige Steine" : `Runde ${i}`), ...zeilen.sort(([p], [q]) => stand(q) - stand(p)).flatMap(([wer, was]) => [
+      const ende = i === letzter && !gleichzeitig, zeilen = ende ? reihen.filter(r => !r.raus).map(r => [r.wer, `${kurz[r.wer]} ${mitVorzeichen(abrechnung[r.wer])}`]) : verlauf.runden[i - 1].map(z => [z.wer, zugText(z, kurz)]);
+      fahne.replaceChildren(el("small", {}, ende ? "Ende: übrige Steine" : `Runde ${i}`), ...zeilen.sort(([p], [q]) => stand(q) - stand(p)).flatMap(([wer, was]) => [
         el("i", { klasse: "n-farbe", style: farbe(wer) }), el("span", { klasse: "was" }, was), el("span", { klasse: "stand" }, String(stand(wer)).replace("-", "−"))]));
       const halb = fahne.offsetWidth / 2, daneben = x(i) + 14 + 2 * halb < b ? x(i) + 14 + halb : x(i) - 14 - halb;
       fahne.style.left = `${Math.max(halb, Math.min(b - halb, daneben))}px`; fahne.style.top = `${Math.max(fahne.offsetHeight, (h + fahne.offsetHeight) / 2)}px`;

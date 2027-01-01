@@ -6,6 +6,7 @@ import { el, lesen, schreiben, ticken, schliessKnopf, revancheFragen, revancheFr
 import { knopf } from "./nachleseteile.js";
 import { zuegeAus, endstandVon, ausgestiegen } from "./verlauf.js";
 import { vorwissen, stationen } from "./rechnen.js";
+import { istRundenpartie, rundenLesen, rundenstationen } from "./rundenlese.js";
 import { nachlesen } from "./woerterbuch.js";
 import { kurve } from "./nachlesekurve.js";
 import { zug } from "./nachlesezug.js";
@@ -25,9 +26,11 @@ let buch = null;
 function buchVon(partie) {
   const kennung = JSON.stringify([partie.namen, partie.verlauf, partie.abrechnung]);
   if (buch?.kennung === kennung) return buch;
-  const zuege = zuegeAus(partie.verlauf, partie.namen.length);
+  // „Alle gleichzeitig“: Ein Zug ist dort eine Runde. einzeln: dieselben Runden je Person, für die Kurve, siehe rundenlese.js
+  const runden = istRundenpartie(partie) ? rundenLesen(partie) : null, zuege = runden?.zuege ?? zuegeAus(partie.verlauf, partie.namen.length);
+  const was = runden ? { einzeln: runden.einzeln, abrechnung: partie.namen.map(() => 0), raus: partie.raus, ende: runden.punkte } : { einzeln: null, abrechnung: partie.abrechnung, raus: ausgestiegen(partie.verlauf), ende: endstandVon(zuege, partie.abrechnung) };
   return buch = {
-    kennung, namen: partie.namen, abrechnung: partie.abrechnung, raus: ausgestiegen(partie.verlauf), zuege, ende: endstandVon(zuege, partie.abrechnung),
+    kennung, namen: partie.namen, zuege, ...was,
     fertig: [],          // je Zug, was auch ging, siehe blickwinkel() in rechnen.js. Wächst von vorn
     stellen: null,       // die Züge, die der Otter von sich aus zeigt, sobald alles gerechnet ist
     fehler: false, rechnet: false,
@@ -73,7 +76,7 @@ async function rechnen(b, neues) {
       b.fertig.push(await nachlesen(b.zuege[b.fertig.length], { verworfen, neulich: b.neulich, gehabt: vorwissen([], b.fertig).gehabt }));
       neues();
     }
-    if (b.fertig.length === b.zuege.length) b.stellen = stationen(b.fertig, b.namen.length);
+    if (b.fertig.length === b.zuege.length) b.stellen = b.einzeln ? rundenstationen(b.fertig) : stationen(b.fertig, b.namen.length);
   } catch (e) { console.error(e); b.fehler = true; }
   b.rechnet = false;
   neues();
@@ -118,7 +121,7 @@ export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu 
   // „Zurück“ am Handy schließt die Nachlese und nicht die App. Die Adresse bleibt gleich, sonst lädt app.js die Seite neu.
   const vonZurueck = () => weg(false);
 
-  // ziel: { kurve: true }, { schluss: true } oder { nr, frei }. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
+  // ziel: { kurve: true }, { schluss: true } oder { nr, frei, person }. person: bei „Alle gleichzeitig“, wessen Wort daliegt. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
   const gehe = ziel => {
     seite?.abbauen?.();
     const mittel = { buch: b, gehe, schliessen: meine.schliessen, zurueck, revanche: revanche && (() => revancheFragen(() => { meine.schliessen(); revanche(); })) };

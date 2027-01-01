@@ -330,7 +330,7 @@ function zeichnen() {
     $("#verbinden-hilfe").hidden = $("#verbinden-knoepfe").hidden = !lange;
     einsetzen($("#verbinden-hilfe"), ...lange ? hilfe() : []);
     // Ist das iPad schon zu, lässt sich die letzte Partie trotzdem nachlesen.
-    const letzte = lange && !antrieb ? letztePartie() : null;
+    const gemerkt = lange && !antrieb ? letztePartie() : null, letzte = gemerkt?.art ? null : gemerkt; // „Alle gleichzeitig“ passt mit zwanzig Namen nicht auf den Zettel
     ecke.papierZeigen($("#verbinden-papier"), letzte, () => ecke.nachleseOeffnen(letzte, { zurueck: "Fertig" }));
   }
   if (sicht === "warten" && stand) {

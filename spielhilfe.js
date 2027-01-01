@@ -65,7 +65,9 @@ const partie = weg => [
 const GLEICHZEITIG = [
   ["Eine Runde", "Alle haben dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett. Bei gleich vielen Punkten zählt, wer früher abgegeben hat."],
   ["Schon fertig?", "Haben alle abgegeben, geht es sofort weiter."],
-  ["Was gilt", "Hier entscheidet die Wortliste der App, angezweifelt wird nicht."],
+  ["Wort fehlt?", "Kennt unsere Liste dein Wort nicht, tippst du auf „Trotzdem legen“. Nach der Runde stimmen die anderen ab, ob es gilt. Gilt es nicht, zählt dein Wort davor."],
+  ["Was hatten die anderen?", `${TIPPE} nach der Runde auf eine Zeile, dann liegt das Wort auf dem Brett. In der nächsten Runde stehen die Wörter noch unter „Rangliste“: oben auf den Zettel tippen.`],
+  ["Nachlese", "Am Ende zeigt der Otter zu jeder Runde alle eure Wörter und was noch gegangen wäre."],
   ["Später dazu", "Mit dem Link kann man jederzeit einsteigen."]
 ];
 

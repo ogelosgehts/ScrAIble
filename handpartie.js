@@ -190,7 +190,7 @@ function beginnen(neuer) {
 
 const LOKAL = ["steinWaehlen", "feldTippen", "zurueckholen", "sortieren"]; // davon erfährt das andere Handy nichts
 // Die letzte Partie zum Nachlesen ist immer eine, in der man selbst dabei war.
-const aufheben = (vorher, jetzt) => schautZu() ? null : partieAufheben(vorher, jetzt);
+const aufheben = (vorher, jetzt) => schautZu() ? null : partieAufheben(vorher, jetzt, ich);
 const fehler = text => bank.zeigen({ typ: "fehler", text: text ?? "Das geht gerade nicht" });
 
 // Vom Bänkchen kommen dieselben Nachrichten, die sonst ans iPad gingen.
@@ -418,7 +418,8 @@ function brettZeichnen() {
   const steine = new Map(), letzte = new Set(stand.letzterZug?.art === "gelegt" ? stand.letzterZug.felder : []);
   const legt = entwurfZeigen(), pruefung = pruefeEntwurf(stand.brett, stand.entwurf);
   const dazu = (feld, { stein, buchstabe }, klasse) => steine.set(feld, { buchstabe, punkte: steinInfo(stein).punkte, nr: stein, klasse });
-  for (const [feld, f] of Object.entries(stand.brett)) dazu(feld, f, letzte.has(feld) ? "letzter" : "");
+  const schau = stand.runde && !legt ? runden.brettbild() : null, neu = schau ? new Set(schau.felder) : letzte; // bei „Alle gleichzeitig“ liegt dort auch mal das Wort von jemand anderem
+  for (const [feld, f] of Object.entries(schau?.brett ?? stand.brett)) dazu(feld, f, neu.has(feld) ? "letzter" : "");
   if (legt) for (const e of stand.entwurf) dazu(e.feld, e, `neu${pruefung.code === "reihe" ? " falsch" : ""}${probiert() ? " probe" : ""}`);
   brett.zeichnen(steine, legt ? stand.marke : null, new Set(legt && pruefung.code === "luecke" ? pruefung.felder : []), siehtGeschenk() ? geschenkFeld(stand) : null);
   brett.bild.classList.toggle("fest", geschenkGefunden(stand));
@@ -736,6 +737,7 @@ let gelesen = false; // Die Partie, die gerade zu Ende ist, hat hier schon jeman
 
 async function nachlesen() {
   if (nachlese || wortfrage || schautZu() && stand.offen) return;
+  if (stand.runde) return rundenNachlesen();
   const { zugNr } = stand, nochDa = () => stand?.phase === "ende" && stand.zugNr === zugNr;
   if (stand.offen) {
     const abbruch = new AbortController();
@@ -750,6 +752,13 @@ async function nachlesen() {
   gelesen = true;
   nachlese = await ecke.nachleseOeffnen(partie, { revanche: binRaus() || schautZu() || andereStarten() ? null : revanche, zu() { nachlese = null; } }) ?? null;
   if (!nochDa()) nachleseAufraeumen();
+}
+// Startet jemand anderes währenddessen die Revanche, läuft dort schon die Uhr. Das steht dann oben, siehe nachleseAufraeumen().
+async function rundenNachlesen() {
+  const partie = letztePartie();
+  if (stand.runde.phase !== "ende" || !partie) return;
+  nachlese = await ecke.nachleseOeffnen(partie, { zurueck: "Rangliste", revanche: () => runden.taten.revanche(), zu() { nachlese = null; } }) ?? null;
+  if (stand?.runde?.phase !== "ende") nachleseAufraeumen();
 }
 // Beim Zuschauen ist es die Partie, die hier eben noch lief.
 const letzteHier = () => schautZu() ? mitPunkten(stand?.vorige) : letztePartie();
@@ -916,7 +925,7 @@ function netzPost(p) {
   gesendet = null;
   sichern();
   const jetzt = netz.fach.stand;
-  if (gleichzeitig) { netzUebernehmen(); runden.angekommen(live); return netzZeigen(); }
+  if (gleichzeitig) { aufheben(vorher, jetzt); netzUebernehmen(); runden.angekommen(live); return netzZeigen(); }
   revancheMelden(vorher, jetzt, aufheben(vorher, jetzt));
   if (vorher && jetzt !== vorher && jetzt?.phase === "ende" && vorher.phase !== "ende" && (ruhig() || wortKennung(jetzt) === wortKennung(vorher))) ton.klopfen(0.9);
   if (vorher && jetzt !== vorher && jetzt?.phase === "legen" && jetzt.amZug === ich && jetzt.zugNr !== vorher.zugNr) { if (ruhig() || !wortKennung(jetzt)) ton.klopfen(0.9); ticken(30); } // ein neues Wort hört man landen
@@ -949,6 +958,7 @@ const runden = rundenspiel({
   runde: () => stand?.runde ?? null, ich: () => ich, stand: () => stand,
   uhr(neu) { if (neu) { netz.uhr = neu; sichern({ leise: true }); } return netz.uhr ?? null; },
   bereit: () => imNetz && !netz.fach.offen, imNetz: () => imNetz, zeigen: () => netzZeigen(),
+  nachlesen, zumNachlesen: () => Boolean(stand?.runde?.verlauf?.some(r => r.wer !== null)),
   einwerfen(aktion) { if (!netzEinwerfen({ ...aktion, wer: ich })) return false; if (stand) netzNachZug(aktion.typ); else netzZeigen(); return true; }
 });
 
@@ -966,7 +976,7 @@ function rundenFragen() {
     const neu = post.einwerfen(post.neuesFach(), { id: zufallsId(16), typ: "eroeffnen", art: GLEICHZEITIG, name: sauber, runden: Number(new FormData(form).get("runden")) || null, dauer: lesen("rundenzeit") ?? undefined }); // rundenzeit: zum Ausprobieren
     netzOeffnen({ ...briefkasten.neueEinladung(), ich: 0, name: sauber, fach: neu.fach });
   });
-  bank.zeigen({ typ: "blatt", otter: mitspielende([0, 1, 2]), inhalt: [titel("Alle gleichzeitig"), satz("Jede Runde haben alle dieselben Steine und zwei Minuten Zeit. Was gilt, sagt unsere Wortliste, denn zum Nachschlagen bleibt keine Zeit."), form] });
+  bank.zeigen({ typ: "blatt", otter: mitspielende([0, 1, 2]), inhalt: [titel("Alle gleichzeitig"), satz("Jede Runde haben alle dieselben Steine und zwei Minuten Zeit. Kennt unsere Liste ein Wort nicht, stimmt ihr darüber ab."), form] });
 }
 
 function rundenLobby(da) {
@@ -981,10 +991,11 @@ function rundenLobby(da) {
 }
 
 async function rundenMenue() {
-  const mitten = stand && ["legen", "zeigen"].includes(stand.runde.phase);
-  const wahl = await fragen("Menü", "", [["hilfe", "So geht’s"], ["einladen", "Noch jemanden einladen"], ...geraetSchalter(), ...mitten ? [["aussteigen", "Aussteigen", "", "Die anderen spielen weiter."]] : []]);
+  const mitten = stand && ["legen", "pruefen", "zeigen"].includes(stand.runde.phase), letzte = stand?.runde.phase !== "ende" && letztePartie();
+  const wahl = await fragen("Menü", "", [["hilfe", "So geht’s"], ["einladen", "Noch jemanden einladen"], ...letzte ? [["nachlesen", "Letzte Partie nachlesen", "", endstandText(letzte)]] : [], ...geraetSchalter(), ...mitten ? [["aussteigen", "Aussteigen", "", "Die anderen spielen weiter."]] : []]);
   if (wahl === "hilfe") hilfeZeigen({ weg: GLEICHZEITIG });
   if (wahl === "einladen") einladungTeilen();
+  if (wahl === "nachlesen") letzteNachlesen();
   if (wahl === "aussteigen" && await fragen("Wirklich aussteigen?", "Deine Punkte bleiben stehen. Über den Link kommst du wieder hinein.", [["ja", "Ja, aussteigen", "haupt"], ["nein", "Weiterspielen"]]) === "ja" && netzEinwerfen({ typ: "aussteigen", wer: ich })) zumStart(); // die Startseite schickt es ab, siehe abgleich.js
   geraetSchalten(wahl);
 }
@@ -1379,13 +1390,16 @@ const einladungTeilen = () => linkTeilen(istRunde(post.aktuell(netz.fach)) ? "Sp
   : inTeams(post.aktuell(netz.fach)) ? `Lust auf eine Partie Wortotter in Teams? 🦦 Jedes Team teilt sich ein Bänkchen und berät, was es legt. Tippe auf den Link${stand ? "" : " und gib deinen Namen ein, dann wählst du dein Team"}.${stand ? " Die Partie läuft schon, du kannst noch in ein Team einsteigen oder zuschauen." : ""} Du brauchst keine App und keine Anmeldung.` : stand ? `${aufzaehlen(dabei(stand).map(name))} spielen gerade Wortotter. 🦦 Tippe auf den Link und schau live zu. Du brauchst keine App und keine Anmeldung.`
   : "Lust auf eine Partie Wortotter? 🦦 Wir legen abwechselnd Wörter, wann immer es gerade passt. Tippe auf den Link und gib deinen Namen ein, dann geht es los. Du brauchst keine App und keine Anmeldung.", briefkasten.netzEinladung(netz));
 
+// Zu zwanzigst stehen nur die vorn da.
+const endstandText = ({ namen, punkte }) => `${namen.slice(0, 6).map((n, i) => `${n} ${zahl(punkte[i])}`).join(", ")}${namen.length > 6 ? " …" : ""}`;
+
 async function menueZeigen() {
   if (stand?.runde) return rundenMenue();
   const letzte = stand?.phase === "ende" ? null : letzteHier(); // am Ende liegt der Zettel mit der Ecke da
   const andere = spielt() ? dabei(stand).filter(i => i !== ich).map(name) : [];
   const wahl = await fragen("Menü", spielt() && !amCode() ? "Aufgeben und auszählen geht, wenn du am Zug bist." : inTeams(stand) ? teamListe(stand) : "", [
     ["hilfe", "So geht’s"],
-    ...letzte ? [["nachlesen", "Letzte Partie nachlesen", "", letzte.namen.map((n, i) => `${n} ${zahl(letzte.punkte[i])}`).join(", ")]] : [],
+    ...letzte ? [["nachlesen", "Letzte Partie nachlesen", "", endstandText(letzte)]] : [],
     ...weg === "code" && code.letzter && !code.zeigen ? [["code", "Letzten Code zeigen"]] : [],
     ...weg === "code" && stand?.phase === "ende" && !andereStarten() ? [["scannen", "Code scannen"]] : [], // falls das andere Handy doch schon angefangen hat
     ...weg === "netz" ? [["einladen", inTeams(stand) ? "Jemanden einladen" : "Zum Zuschauen einladen"]] : [],

@@ -38,7 +38,7 @@ const istZahl = Number.isInteger;
 const ZUEGE = ["gelegt", "getauscht", "gepasst"];
 
 // Sind die Steine auf dem Bänkchen, die gelegt wurden?
-function reichtAus(bank, gelegt) {
+export function reichtAus(bank, gelegt) {
   const da = [...bank];
   return gelegt.every(g => {
     const b = g.at(-1), i = da.indexOf(b === b.toUpperCase() ? b : "_");

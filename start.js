@@ -117,7 +117,7 @@ function uebersichtZeichnen() {
   const partie = letztePartie();
   $("#start-nachlese").hidden = !partie;
   if (partie) $("#start-nachlese").replaceChildren(
-    el("button", { type: "button", klasse: "zettelchen", onclick: () => nachleseOeffnen(partie, { zurueck: "Start" }) }, el("b", {}, "Nachlese"), el("span", {}, partie.namen.map((n, i) => `${n} ${partie.punkte[i]}`).join(", "))),
+    el("button", { type: "button", klasse: "zettelchen", onclick: () => nachleseOeffnen(partie, { zurueck: "Start" }) }, el("b", {}, "Nachlese"), el("span", {}, partie.namen.slice(0, 6).map((n, i) => `${n} ${partie.punkte[i]}`).join(", "))),
     el("button", { type: "button", klasse: "zu", "aria-label": "Letzte Partie entfernen", onclick() { partieVergessen(); uebersichtZeichnen(); } }, "✕"));
 }
 

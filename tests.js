@@ -20,6 +20,7 @@ import * as offline from "./offline.js";
 import * as entwurf from "./entwurf.js";
 import * as post from "./post.js";
 import * as runde from "./runde.js";
+import * as lese from "./rundenlese.js";
 import * as teamregeln from "./teams.js";
 import * as t from "./tipps.js";
 import * as rufe from "./rufe.js";
@@ -3190,6 +3191,95 @@ test("Alle gleichzeitig", "Der beste Zug wird vom Brett vor der Runde gerechnet"
   const bank = s.bank;
   s = rundenTun(rundenTun(s, { typ: "abgeben", steine }), { typ: "auswerten" });
   gleich(runde.stellungDavor(s), { zeilen: Array(15).fill(".".repeat(15)), bank: bank.map(nr => r.steinInfo(nr).buchstabe) });
+});
+
+// Die erste erlaubte Abgabe mit mindestens zwei Steinen, dazu ihre Wörter
+function fremdesWort(s) {
+  let steine = [];
+  while (steine.length < 2) steine = rundenzug(s);
+  return { steine, fremd: r.pruefeEntwurf(s.brett, steine).woerter.map(w => w.wort) };
+}
+test("Alle gleichzeitig", "Ein Wort, das die Liste nicht kennt: Die anderen entscheiden, die Mehrheit genügt", () => {
+  for (const [stimmen, gilt] of [[[true, true], true], [[false, false], false], [[true, false, true], true], [[true, false, false], false]]) {
+    let s = rundenTun(mitRunde(4), { typ: "starten" });
+    const w = fremdesWort(s), { zugNr } = s;
+    s = rundenTun(s, { typ: "abgeben", ...w });
+    for (const wer of [1, 2, 3]) s = rundenTun(s, { typ: "abgeben", wer, steine: [], jetzt: 2e12 });
+    gleich([s.phase, s.begonnen, s.zugNr, s.spieler[0].punkte, runde.fragliche(s).map(f => [f.wer, f.darf])], ["pruefen", 2e12, zugNr + 1, 0, [[[0], [1, 2, 3]]]]);
+    gleich(rundenbrief(s).stand, JSON.parse(JSON.stringify(s)));
+    gleich(post.briefSchreiben({ stand: s, ids: [] }).v, 7);
+    rundenNein(s, { typ: "stimmen", wer: 0, wort: w.fremd[0], gueltig: true }); // nicht über das eigene
+    rundenNein(s, { typ: "stimmen", wer: 1, wort: "ANDERES", gueltig: true });
+    rundenNein(s, { typ: "stimmen", wer: 1, wort: w.fremd[0], gueltig: "ja" });
+    for (const kaputt of [t => { t.stimmen = null; }, t => { t.stimmen = {}; }, t => { t.stimmen[w.fremd[0]][9] = true; }, t => { t.abgaben[0].fremd = ["GIBTSNICHT"]; }, t => { t.urteile = { "<b>": true }; }, t => { t.verlauf = [{}]; }]) { const t = structuredClone(s); kaputt(t); gleich(rundenbrief(t).fehler, "kaputt", String(kaputt)); }
+    stimmen.forEach((gueltig, i) => { s = rundenTun(s, { typ: "stimmen", wer: i + 1, wort: w.fremd[0], gueltig }); });
+    gleich([s.phase, Boolean(s.zuletzt), s.urteile[w.fremd[0]], s.ergebnis.abgaben[0].abgelehnt ?? null], ["zeigen", gilt, gilt, gilt ? null : w.fremd[0]]);
+    gleich(s.spieler[0].punkte > 0, gilt);
+    gleich(rundenbrief(s).stand, JSON.parse(JSON.stringify(s)));
+    gleich(s.verlauf.length, 1);
+  }
+});
+test("Alle gleichzeitig", "Abstimmen: Zeit um, Aussteigen, dasselbe Wort von allen und das Wort davor als Ersatz", () => {
+  const los = (n, w, abgaben) => { let s = rundenTun(mitRunde(n), { typ: "starten" }); const x = w(s); for (const [wer, a] of abgaben(x).entries()) s = rundenTun(s, { typ: "abgeben", wer, ...a }); return [s, x]; };
+  const einer = x => [x, { steine: [] }, { steine: [] }];
+  let [s, w] = los(3, fremdesWort, einer);
+  gleich(rundenTun(s, { typ: "auswerten" }).spieler[0].punkte, 0, "ohne eine Stimme gilt es nicht");
+  const eine = rundenTun(s, { typ: "stimmen", wer: 1, wort: w.fremd[0], gueltig: true });
+  gleich([eine.phase, rundenTun(eine, { typ: "auswerten" }).spieler[0].punkte > 0], ["pruefen", true], "eine Stimme dafür, keine dagegen");
+  gleich(rundenTun(eine, { typ: "aussteigen", wer: 2 }).phase, "zeigen", "auf sie wartet niemand mehr");
+  const dazu = rundenTun(s, { typ: "beitreten", name: "Spät" });
+  gleich([rundenbrief(dazu).stand?.phase, runde.fragliche(dazu)[0].darf], ["pruefen", [1, 2, 3]]);
+  [s, w] = los(2, fremdesWort, x => [x, x]);
+  gleich([s.phase, s.spieler.every(l => l.punkte > 0)], ["zeigen", true], "alle haben es gelegt");
+  // Erst ein sicheres Wort, dann das fragliche: Gilt es nicht, zählt das sichere.
+  s = rundenTun(mitRunde(2), { typ: "starten" });
+  const sicher = fremdesWort(s).steine;
+  let zweites; do zweites = fremdesWort(s); while (r.pruefeEntwurf(s.brett, sicher).woerter[0].wort === zweites.fremd[0]);
+  s = rundenTun(s, { typ: "abgeben", steine: sicher });
+  for (let i = 0; i < 2; i++) s = rundenTun(s, { typ: "abgeben", ...zweites });
+  ja(rundenbrief(s).stand, "mit Ersatz lesbar");
+  s = rundenTun(s, { typ: "abgeben", wer: 1, steine: [] });
+  s = rundenTun(s, { typ: "stimmen", wer: 1, wort: zweites.fremd[0], gueltig: false });
+  gleich([s.phase, s.ergebnis.abgaben[0].steine, s.ergebnis.abgaben[0].abgelehnt], ["zeigen", sicher, zweites.fremd[0]]);
+  ja(rundenbrief(s).stand, "danach lesbar");
+  s.urteile.ZWORG = true;
+  s = { ...s, phase: "ende" };
+  gleich(rundenTun(s, { typ: "neuePartie" }).urteile, { ZWORG: true }, "was gilt, gilt auch in der Revanche");
+});
+test("Alle gleichzeitig", "Eine laufende Partie aus einer älteren Fassung geht weiter, nur ohne Nachlese", () => {
+  let s = rundenTun(mitRunde(2, { runden: 5 }), { typ: "starten" });
+  for (const feld of ["stimmen", "urteile", "verlauf"]) delete s[feld];
+  while (s.phase !== "ende") {
+    s = rundenbrief(s).stand;
+    s = s.phase === "zeigen" ? rundenTun(s, { typ: "weiter" }) : s.phase === "pruefen" ? rundenTun(s, { typ: "auswerten" }) : rundenTun(rundenTun(s, { typ: "abgeben", ...fremdesWort(s) }), { typ: "auswerten" });
+  }
+  gleich([lese.rundenpartieAus(s), runde.rundeDavor(s)], [null, []]);
+  ja(rundenTun(s, { typ: "neuePartie" }).verlauf, "die nächste hat wieder eine");
+});
+test("Alle gleichzeitig", "Die Nachlese zeigt dieselben Wörter und Punkte wie die Partie", () => {
+  const nachNamen = o => Object.entries(o).sort(([a], [b]) => a < b ? -1 : 1);
+  for (const [n, runden] of [[2, 5], [9, 10], [20, null]]) {
+    let s = rundenTun(mitRunde(n, { runden }), { typ: "starten" });
+    const gesehen = [];
+    while (s.phase !== "ende") {
+      for (let wer = 0; wer < n && s.phase === "legen"; wer++) if (Math.random() < .8) s = rundenTun(s, { typ: "abgeben", wer, steine: rundenzug(s) });
+      if (s.phase === "legen") s = rundenTun(s, { typ: "auswerten" });
+      gesehen.push(Object.fromEntries(s.ergebnis.abgaben.flatMap((a, i) => a?.steine.length ? [[s.spieler[i].name, a.punkte]] : [])));
+      if (s.phase === "zeigen") {
+        s = rundenTun(s, { typ: "weiter" });
+        gleich(nachNamen(Object.fromEntries(runde.rundeDavor(s).map(l => [l.name, l.punkte]))), nachNamen(gesehen.at(-1)), "letzte Runde");
+      }
+    }
+    if (!gesehen.some(g => Object.keys(g).length)) continue;
+    const ich = n - 1, partie = JSON.parse(JSON.stringify(lese.rundenpartieAus(s, ich))), { zuege, einzeln, punkte } = lese.rundenLesen(partie);
+    ja(partie.namen.indexOf(s.spieler[ich].name) < lese.IN_DER_KURVE, "die eigene Linie ist dabei");
+    gleich(partie.namen.map((name, i) => [name, punkte[i]]), partie.namen.map(name => [name, s.spieler.find(l => l.name === name).punkte]));
+    gleich(zuege.map(z => nachNamen(Object.fromEntries(z.leute.map(l => [partie.namen[l.wer], l.punkte])))), gesehen.map(nachNamen));
+    gleich(einzeln.length, zuege.length * Math.min(n, lese.IN_DER_KURVE));
+    const staende = punktestaende(einzeln, punkte.slice(0, 6).map(() => 0), partie.raus);
+    gleich([staende.runden.length, staende.reihen.map(x => x.werte.at(-1))], [zuege.length, punkte.slice(0, 6)]);
+    for (const kaputt of [t => { t.verlauf[0].zuege.pop(); }, t => { t.verlauf = null; }, t => { t.namen = ["a"]; }, t => { t.verlauf.find(z => z.wer !== null).wer = null; }]) { const t = structuredClone(partie); kaputt(t); gleich(lese.rundenLesen(t), null, String(kaputt)); }
+  }
 });
 
 // ---------- In Teams ----------

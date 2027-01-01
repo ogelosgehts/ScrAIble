@@ -238,6 +238,16 @@ export const MOMENTE = {
     ({ w, P }) => `${w}, ${P}. Riecht fast so gut wie Fisch.`,
     ({ w }) => `${w}! So was wächst auch zwischen meinen Zehen.`,
     ({ w }) => `${w}. Hübsch, aber satt macht das nicht.`]],
+  auch: ["zeigt", [
+    ({ n, w, p }) => `${n} hatte ${w} für ${p}.`,
+    ({ n, w, P }) => `${w} von ${n}, das waren ${P}.`,
+    ({ n, w, p }) => `Und ${n} fand ${w} für ${p}.`,
+    ({ n, w, P }) => `Mit denselben Steinen legt ${n} ${w}. ${P}.`]],
+  nichts: ["gruebelt", [
+    () => "Hier fiel niemandem etwas ein. Schwierige Steine.",
+    () => "Stille am Tisch. Ich hab in Ruhe gegessen.",
+    () => "Zwei Minuten, und alle haben geguckt wie Fische.",
+    () => "Nichts gefunden. Passiert mir mit Muscheln auch."]],
   getauscht: ["gruebelt", [
     () => "Neue Steine, neues Glück.",
     () => "Ab in den Beutel damit.",

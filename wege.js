@@ -5,6 +5,7 @@ import { lesen, schreiben, fragen, aufzaehlen } from "./hilfen.js";
 import { neuerStand } from "./partie.js";
 import { aktuell } from "./post.js";
 import { istRunde } from "./runde.js";
+import { istRundenpartie, rundenpartieAus, rundenLesen } from "./rundenlese.js";
 import { aufzuheben, endstandVon, partieLesen as zuegeLesen } from "./verlauf.js";
 
 const PLATZ = { reihum: "hand.reihum", code: "hand.code", offline: "offline" };
@@ -64,14 +65,16 @@ export const brettOffen = () => istFrisch() && lesen("zuletzt") === "brett";
 // Zum Nachlesen: { namen, verlauf, abrechnung, punkte }. Sie überlebt die Revanche, die nächste beendete ersetzt sie.
 export const letztePartie = () => mitPunkten(lesen("letztePartie"));
 export function mitPunkten(partie) {
+  if (istRundenpartie(partie)) { const gelesen = rundenLesen(partie); return gelesen && { ...partie, punkte: gelesen.punkte }; }
   const zuege = zuegeLesen(partie);
   return zuege && { ...partie, punkte: endstandVon(zuege, partie.abrechnung) };
 }
-export const partieMerken = partie => { if (zuegeLesen(partie)) schreiben("letztePartie", partie); };
+export const partieMerken = partie => { if (istRundenpartie(partie) ? rundenLesen(partie) : zuegeLesen(partie)) schreiben("letztePartie", partie); };
 export const partieVergessen = () => schreiben("letztePartie", null);
 // Liefert die Partie, wenn mit dieser Änderung eine fertig wurde, sonst null.
-export function aufheben(vorher, jetzt) {
-  const partie = jetzt && !istRunde(jetzt) ? aufzuheben(vorher, jetzt) : null; // „Alle gleichzeitig“ hat keine Nachlese
+// ich: der eigene Platz, nur für „Alle gleichzeitig“
+export function aufheben(vorher, jetzt, ich = null) {
+  const partie = !jetzt ? null : !istRunde(jetzt) ? aufzuheben(vorher, jetzt) : vorher?.zugNr === jetzt.zugNr && vorher.phase === "ende" ? null : rundenpartieAus(jetzt, ich);
   if (partie) partieMerken(partie);
   return partie;
 }

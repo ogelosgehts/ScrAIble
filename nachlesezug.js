@@ -18,13 +18,15 @@ const TEMPO = 1.5; // Einheiten je Millisekunde
 const istJoker = b => b !== b.toUpperCase();
 const nummer = feld => { const { x, y } = feldPos(feld); return y * 15 + x; }; // so liegt jeder Stein überall gleich schief
 
-export function zug({ buch, gehe }, { nr, frei = false }) {
-  const { namen, zuege } = buch, z = zuege[nr], stellen = frei ? [] : buch.stellen ?? [], stelle = stellen.findIndex(s => s.nr === nr);
+// Bei „Alle gleichzeitig“ hatten mehrere dieselben Steine. Dann steht über den Zeilen ein Streifen mit allen Wörtern.
+// person: wessen Wort daliegt, als Stelle in leute. 0 ist das beste
+export function zug({ buch, gehe }, { nr, frei = false, person = 0, still = false, weit = 0 }) {
+  const { namen, zuege } = buch, { leute = null } = zuege[nr], z = person ? { ...zuege[nr], ...leute[person] } : zuege[nr], stellen = frei ? [] : buch.stellen ?? [], stelle = stellen.findIndex(s => s.nr === nr);
   const wort = hauptwort(z).toUpperCase(), kopf = el("div", { klasse: "n-kopf" }), platz = el("div", { klasse: "n-platz" });
 
   // ---------- Brett ----------
 
-  const brett = el("div", { klasse: "n-brett", role: "img", "aria-label": `Das Brett bei Zug ${nr + 1}${wort ? `, gelegt ist ${wort}` : ""}` }), felder = new Map();
+  const brett = el("div", { klasse: "n-brett", role: "img", "aria-label": `Das Brett ${leute ? "in Runde" : "bei Zug"} ${nr + 1}${wort ? `, gelegt ist ${wort}` : ""}` }), felder = new Map();
   for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
     const feld = feldName(x, y), b = z.brett[y][x], bonus = BRETT[y][x], f = el("div", { klasse: "n-feld", style: `--mx:${-x * 23}px;--my:${-y * 31}px` });
     if (b !== ".") f.append(stein(b, y * 15 + x));
@@ -55,13 +57,14 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
 
   // ---------- Bänkchen und Stifte ----------
 
-  const steine = [...z.bank], bank = el("div", { klasse: "n-bank", role: "group", "aria-label": `Das Bänkchen von ${namen[z.wer]}: ${steine.map(b => b === "_" ? "Joker" : b).join(", ")}` },
+  const steine = [...z.bank], bank = el("div", { klasse: "n-bank", role: "group", "aria-label": `${leute ? "Die Steine für alle" : `Das Bänkchen von ${namen[z.wer]}`}: ${steine.map(b => b === "_" ? "Joker" : b).join(", ")}` },
     ...steine.map((b, i) => el("span", {}, steinBild(b, b === "_" ? 0 : STEINE[b][1], i * 7 + nr))));
   const zeilen = el("div", { klasse: "n-zeilen", role: "group", "aria-label": "Was lag und was auch ging" });
-  const andere = () => buch.fertig[nr]?.andere ?? [], schluessel = art => `${nr}-${art}`;
+  const andere = () => buch.fertig[nr]?.andere.filter(a => !leute || a.art !== "gruen") ?? [], schluessel = art => `${nr}-${art}`;
 
   const eigeneZeile = {
-    gelegt: [wort, z.bonus ? `Otter +${z.bonus}` : "Gelegt", `${wort}, gelegt, ${punkteText(z.punkte)}`],
+    nichts: ["–", "Niemand fand etwas", "Niemand fand etwas"],
+    gelegt: [wort, leute ? namen[z.wer] : z.bonus ? `Otter +${z.bonus}` : "Gelegt", `${wort}, gelegt, ${punkteText(z.punkte)}`],
     abgelehnt: [wort, "Zurückgenommen", `${wort}, zurückgenommen, 0 Punkte`],
     getauscht: ["Getauscht", steineText(z.anzahl ?? 0), `Getauscht, ${steineText(z.anzahl ?? 0)}`],
     gepasst: ["Gepasst", "", "Gepasst"]
@@ -77,6 +80,10 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
     : zeile(a.art, a.wort.length, ARTEN[a.art], a.punkte, `${ARTEN[a.art]}: ein Wort mit ${a.wort.length} Buchstaben, ${punkteText(a.punkte)}. Antippen zeigt es`);
   const zeilenBauen = () => zeilen.replaceChildren(zeile("eigen", eigeneZeile[0], eigeneZeile[1], z.punkte, eigeneZeile[2]), ...andere().map(andereZeile));
 
+  const streifen = leute?.length > 1 ? el("div", { klasse: "n-leute", role: "group", "aria-label": "Was alle gelegt haben" }, ...leute.map((l, i) =>
+    el("button", { type: "button", "aria-pressed": String(i === person), "aria-label": `${namen[l.wer]}: ${l.wort}, ${punkteText(l.punkte)}`, onclick: () => i !== person && gehe({ nr, frei, person: i, still: true, weit: streifen.scrollLeft }) },
+      el("small", {}, namen[l.wer]), el("b", {}, l.wort), ` ${l.punkte}`))) : null;
+
   // ---------- Unten: weiter und zurück ----------
 
   const unten = el("div", { klasse: "n-unten" });
@@ -87,10 +94,10 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
       knopf(nach ? "Weiter" : "Zum Schluss", () => gehe(nach ? { nr: nach.nr } : { schluss: true }), "haupt"));
   } else {
     unten.classList.add("frei");
-    unten.append(knopf("‹", () => gehe({ nr: nr - 1, frei: true }), "", { "aria-label": "Voriger Zug", disabled: nr === 0 }), el("span", {}, `Zug ${nr + 1} von ${zuege.length}`),
-      knopf("›", () => gehe({ nr: nr + 1, frei: true }), "", { "aria-label": "Nächster Zug", disabled: nr === zuege.length - 1 }), knopf("Zur Kurve", () => gehe({ kurve: true }), "haupt"));
+    unten.append(knopf("‹", () => gehe({ nr: nr - 1, frei: true }), "", { "aria-label": leute ? "Vorige Runde" : "Voriger Zug", disabled: nr === 0 }), el("span", {}, `${leute ? "Runde" : "Zug"} ${nr + 1} von ${zuege.length}`),
+      knopf("›", () => gehe({ nr: nr + 1, frei: true }), "", { "aria-label": leute ? "Nächste Runde" : "Nächster Zug", disabled: nr === zuege.length - 1 }), knopf("Zur Kurve", () => gehe({ kurve: true }), "haupt"));
   }
-  const blatt = el("section", { klasse: "n-blatt n-zug kommt" }, kopf, platz, bank, zeilen, unten);
+  const blatt = el("section", { klasse: `n-blatt n-zug ${still ? "" : "kommt"} ${leute ? "runde" : ""}` }, kopf, platz, bank, streifen, zeilen, unten);
 
   // ---------- Auswählen und Schreiben ----------
 
@@ -98,10 +105,12 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
   function waehlen(art) {
     const e = buch.fertig[nr], a = andere().find(x => x.art === art), meiner = ++lauf;
     gewaehlt = art;
-    const ort = `Zug ${nr + 1}, ${namen[z.wer]}`;
+    const ort = leute ? `Runde ${nr + 1}${z.art === "gelegt" ? `, ${namen[z.wer]}` : ""}` : `Zug ${nr + 1}, ${namen[z.wer]}`;
     merkzettel?.remove();
     if (e) {
-      const { haltung, satz } = buch.spruch(schluessel(art), ...momentVon(z, e, art, stellen[stelle]?.art === "muschel")), merken = (a ?? e).merken[0];
+      // Nur zum besten Wort der Runde hat der Otter gerechnet. Zu denen der anderen sagt er etwas Eigenes.
+      const nebenher = person && art === "eigen", moment = nebenher ? ["auch", { w: wort, p: z.punkte, P: punkteText(z.punkte), n: namen[z.wer] }] : momentVon(z, e, art, stellen[stelle]?.art === "muschel");
+      const { haltung, satz } = buch.spruch(nebenher ? `${nr}-auch-${z.wer}` : schluessel(art), ...moment), merken = nebenher ? null : (a ?? e).merken[0];
       kopf.replaceChildren(rede(haltung, merken ? [ort, " ", el("button", { type: "button", klasse: "n-merken", "aria-expanded": "false", onclick: k => merkenZeigen(k.currentTarget, merken, art) }, `Was heißt ${merken}?`)] : ort, satz));
     } else kopf.replaceChildren(rede("heft", ort, buch.fehler ? "Ich find mein Heft nicht. Hier liegt, was ihr gelegt habt." : "Moment, ich blättere."));
     if (blatt.isConnected) satzEinpassen(kopf);
@@ -184,7 +193,7 @@ export function zug({ buch, gehe }, { nr, frei = false }) {
   let aufhoeren = null, gerechnet = Boolean(buch.fertig[nr]) || buch.fehler;
   return {
     blatt,
-    eingehaengt() { einpassen(); aufhoeren = beiGroesse(platz, einpassen); },
+    eingehaengt() { if (streifen) streifen.scrollLeft = weit; einpassen(); aufhoeren = beiGroesse(platz, einpassen); },
     // Diesen Zug hatte der Otter beim Aufschlagen noch nicht gerechnet
     neues() { if (!gerechnet && (buch.fertig[nr] || buch.fehler)) { gerechnet = true; zeilenBauen(); waehlen(gewaehlt); } },
     abbauen() { lauf++; aufhoeren?.(); }

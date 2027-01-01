@@ -130,7 +130,11 @@ Dieser Weg erscheint erst, wenn der [Briefkasten eingerichtet](#briefkasten-einr
 
 Unter „Zusammen spielen“ steht ganz unten „Für große Runden“. Beides läuft übers Internet, jede Person spielt am eigenen Handy, am selben Tisch oder weit auseinander.
 
-**Alle gleichzeitig:** In jeder Runde haben alle dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett. Bis zu zwanzig Leute können mitspielen, dazukommen kann man jederzeit. Angezweifelt wird hier nicht, es entscheidet die Wortliste der App.
+**Alle gleichzeitig:** In jeder Runde haben alle dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett. Bis zu zwanzig Leute können mitspielen, dazukommen kann man jederzeit. Es gilt, was in der Wortliste der App steht.
+
+- **Wort fehlt in der Liste:** Mit „Trotzdem legen“ gibt man es trotzdem ab. Haben alle abgegeben, stimmen alle ab, die es nicht selbst gelegt haben. Mehr als die Hälfte muss dafür sein. Nach 90 Sekunden zählen die Stimmen, die da sind, ohne ein Ja gilt es nicht. Dann zählt das sichere Wort, das die Person davor abgegeben hatte. Über dasselbe Wort wird in der Partie nicht noch einmal abgestimmt. Wörter mit zwei und drei Buchstaben kennt die Liste alle, da gibt es keine Abstimmung.
+- **Was die anderen hatten:** Nach der Runde legt ein Tipp auf eine Zeile das Wort dieser Person aufs Brett. In der nächsten Runde stehen die Wörter noch im Zettel mit der Rangliste.
+- **Nachlese:** Sie geht Runde für Runde und zeigt neben dem Otter alle Wörter der Runde. In der Kurve stehen höchstens sechs Leute, die eigene Linie ist immer dabei.
 
 **In Teams:** Zwei bis sechs Teams mit je bis zu sechs Leuten spielen wie sonst reihum. Alle im Team haben dieselben Steine vor sich und schieben sie für sich hin und her. Entweder ihr zeigt euch das Handy, oder ihr tippt auf „Vorschlagen“: Dann steht das Wort bei den anderen im Team über dem Brett, und ein Tipp darauf legt es hin. Das geht auch, während ein anderes Team dran ist. Legen, Tauschen und Passen kann jede Person für das ganze Team. Beim Anzweifeln hat jedes Team eine Stimme. Das Team wechseln geht nur vor dem Start, dazukommen auch später.
 
