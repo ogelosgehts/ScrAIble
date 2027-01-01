@@ -18,7 +18,7 @@ function brettBauen(zeilen, tippen) {
   const nr = feld => feldPos(feld).y * 15 + feldPos(feld).x;
   const alsStein = (b, feld, klasse) => ({ buchstabe: b.toUpperCase(), punkte: b === b.toUpperCase() ? STEINE[b][1] : 0, nr: nr(feld), klasse });
   const fest = new Map(zeilen.flatMap((zeile, y) => [...zeile].flatMap((b, x) => b === "." ? [] : [[feldName(x, y), alsStein(b, feldName(x, y), "")]])));
-  const brett = kleinesBrett({ tippen, zoomen: false });
+  const brett = kleinesBrett({ tippen });
   // neu: Feld → Buchstabe. marke: { feld, senkrecht } oder null
   const zeichnen = (neu, marke) => brett.zeichnen(new Map([...fest, ...[...neu].map(([feld, b]) => [feld, alsStein(b, feld, "neu")])]),
     marke && { feld: marke.feld, richtung: marke.senkrecht ? "senkrecht" : "waagerecht" });

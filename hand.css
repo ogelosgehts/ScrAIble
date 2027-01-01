@@ -137,8 +137,6 @@
 .k-zuletzt button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 15px; }
 
 .hand #spiel-brett { container-type: size; position: relative; display: grid; place-items: center; min-height: 0; }
-#ganzes-brett { position: absolute; right: 8px; bottom: 6px; min-height: 44px; padding: 4px 14px; border-radius: 22px; font-size: 15px; background: #2C241B; color: #F5EBD6; border-color: #66543D; box-shadow: 0 2px 8px rgb(20 10 2 / .5); }
-#bank #ganzes-brett:active:not(:disabled) { background: #4A4238; }
 
 /* Der Tisch zum Ausprobieren liegt hochkant immer offen, auch leer. So bleibt das Brett stehen, wenn ein Stein dorthin wandert.
    Ist der Bildschirm dafür niedrig, werden Bänkchen und Tisch flacher, damit das Brett möglichst groß bleibt.
