@@ -2,7 +2,7 @@
 // Hier ist die Klammer darum: Auf- und Zumachen, Rechnen nebenan, von Seite zu Seite. Die Seiten stehen in eigenen Dateien.
 // Was gezeigt wird, kommt aus verlauf.js und rechnen.js. Geladen wird das alles erst, wenn jemand die Ecke antippt.
 
-import { el, lesen, schreiben, ticken } from "./hilfen.js";
+import { el, lesen, schreiben, ticken, schliessKnopf, revancheFragen, revancheFrageZu } from "./hilfen.js";
 import { knopf } from "./nachleseteile.js";
 import { zuegeAus, endstandVon, ausgestiegen } from "./verlauf.js";
 import { vorwissen, stationen } from "./rechnen.js";
@@ -81,8 +81,8 @@ async function rechnen(b, neues) {
 
 // ---------- Auf und zu ----------
 
-// revanche: startet die nächste Partie, null, wenn das hier niemand darf. zu: Die Nachlese ist geschlossen.
-// zurueck: steht auf dem Knopf, der die Nachlese schließt. Liefert { schliessen, revancheLaeuft }.
+// revanche: startet die nächste Partie, gefragt wird hier. null, wenn das niemand darf. zu: Die Nachlese ist geschlossen.
+// zurueck: steht auf dem Knopf, der die Nachlese am Ende schließt. Das ✕ oben rechts geht auf jeder Seite. Liefert { schliessen, revancheLaeuft }.
 export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu = () => {} } = {}) {
   await aussehenLaden();
   offen?.schliessen();
@@ -94,6 +94,7 @@ export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu 
   function weg(zurueck) {
     if (offen !== meine) return;
     offen = null;
+    revancheFrageZu();
     removeEventListener("popstate", vonZurueck);
     seite?.abbauen?.();
     haupt.remove();
@@ -109,6 +110,7 @@ export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu 
     if (!band) {
       band = el("div", { klasse: "n-band" }, el("span", { role: "status" }), knopf("Zum Spiel", meine.schliessen));
       haupt.prepend(band);
+      revancheFrageZu();
       ticken(40);
     }
     band.firstChild.textContent = text;
@@ -119,8 +121,11 @@ export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu 
   // ziel: { kurve: true }, { schluss: true } oder { nr, frei }. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
   const gehe = ziel => {
     seite?.abbauen?.();
-    const mittel = { buch: b, gehe, schliessen: meine.schliessen, zurueck, revanche: revanche && (() => { meine.schliessen(); revanche(); }) };
+    const mittel = { buch: b, gehe, schliessen: meine.schliessen, zurueck, revanche: revanche && (() => revancheFragen(() => { meine.schliessen(); revanche(); })) };
     seite = ziel.kurve ? kurve(mittel) : ziel.schluss ? schluss(mittel) : zug(mittel, ziel);
+    const zuKnopf = schliessKnopf(meine.schliessen);
+    zuKnopf.setAttribute("aria-label", "Nachlese schließen");
+    seite.blatt.append(zuKnopf);
     haupt.replaceChildren(...band ? [band] : [], seite.blatt);
     seite.eingehaengt?.();
     haupt.focus({ preventScroll: true });

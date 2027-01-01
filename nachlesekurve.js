@@ -28,7 +28,7 @@ const zugText = (z, namen) => `${namen[z.wer]} ${z.art === "gelegt" ? `${wortVon
 // Der Buntstift einer Person, fest nach ihrem Platz. Die vier Farben sind auch bei Farbschwäche auseinanderzuhalten.
 const farbe = wer => `--farbe:var(--person-${wer})`;
 
-export function kurve({ buch, gehe, schliessen, zurueck }) {
+export function kurve({ buch, gehe }) {
   const { namen, zuege, abrechnung } = buch, viele = namen.length > 2;
   const rennen = viele && rueckstaende(zuege, abrechnung, buch.raus), werte = viele ? null : vorsprung(zuege, abrechnung);
   const letzter = viele ? rennen.runden.length + 1 : werte.length - 1, runden = letzter - 1;
@@ -42,7 +42,8 @@ export function kurve({ buch, gehe, schliessen, zurueck }) {
         viele ? el("small", { style: farbe(z.wer) }, el("i", { klasse: "n-farbe" }), el("span", {}, namen[z.wer])) : el("small", {}, `${wessen(namen[z.wer])} teuerster Zug`),
         el("span", { klasse: "n-wort", style: `--anzahl:${buchstaben.length}` }, ...buchstaben.map((b, i) => stein(b, i + z.nr)), el("b", {}, String(z.punkte))));
     })),
-    el("div", { klasse: "n-unten" }, knopf(zurueck, schliessen), el("span"), los));
+    // Links bleibt es leer: Wer schnell zurückblättert, tippt dort sonst einmal zu oft und trifft, was unter der Nachlese liegt.
+    el("div", { klasse: "n-unten" }, el("span"), el("span"), los));
 
   function reden() {
     const fertig = Boolean(buch.stellen), anzahl = buch.stellen?.length ?? 0;

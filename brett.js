@@ -6,7 +6,7 @@ import { einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import { brettseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild, ruhig,
-  steineText, aufzaehlen, imWasser, zumStart, auszaehlenSicher, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
+  steineText, aufzaehlen, imWasser, zumStart, auszaehlenSicher, revancheFragen, revancheFrageZu, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
@@ -179,7 +179,7 @@ function uebernehmen(neu, danach) {
   const fertig = aufheben(stand, neu);
   const offlineGewechselt = Boolean(neu.offline) !== Boolean(stand.offline);
   if (neu.offline?.nr !== stand.offline?.nr || neu.phase !== stand.phase) codeSpaeter = codeOffen = false;
-  if (neu.phase !== "ende") { wortfrage?.abort(); nachlese?.schliessen(); }
+  if (neu.phase !== "ende") { revancheFrageZu(); wortfrage?.abort(); nachlese?.schliessen(); }
   stand = neu;
   sichern();
   if (offlineGewechselt) verbindungStarten();
@@ -757,7 +757,7 @@ function bedienungAnschliessen() {
   $("#brett-menue").onclick = menueOeffnen;
   beiTun($("#ablage"), tun => {
     if (tun === "lobby") zurLobby({ mitgehen: true });
-    if (tun === "revanche") revanche();
+    if (tun === "revanche") revancheFragen(revanche, spieltAllein(stand));
     if (["tauschen", "passen", "anzweifeln", "zurueckziehen"].includes(tun)) amIpad(tun);
     if ((tun === "gilt" || tun === "giltNicht") && Date.now() >= urteilAb) vomIpad("urteil", { gueltig: tun === "gilt" });
   });

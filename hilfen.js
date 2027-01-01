@@ -149,6 +149,15 @@ export const beendenKnoepfe = ({ aufgeben = null, auszaehlen = null }) => [
   ...aufgeben ? [["aufgeben", "Aufgeben", "", aufgeben]] : []
 ];
 export const aufgebenSicher = async folge => await fragen("Wirklich aufgeben?", folge, [["ja", "Ja, aufgeben", "haupt"], ["nein", "Weiterspielen"]]) === "ja";
+// Die Revanche beginnt für alle sofort, und beim Blättern tippt man leicht einmal zu oft. Deshalb fragt jeder Knopf dafür nach.
+// tun: startet sie, noch im Tipp selbst. Kommt etwas dazwischen, etwa eine Revanche von jemand anderem, räumt revancheFrageZu() die Frage weg.
+let revancheFrage = null;
+export function revancheFragen(tun, allein = false) {
+  revancheFrage?.abort();
+  revancheFrage = new AbortController();
+  fragen(allein ? "Noch mal spielen?" : "Revanche starten?", allein ? "" : "Dann beginnt für alle eine neue Partie.", [["ja", "Ja, los geht’s", "haupt", null, tun], ["nein", "Noch nicht"]], revancheFrage.signal);
+}
+export const revancheFrageZu = () => revancheFrage?.abort();
 // woerter: was noch angezweifelt werden könnte. Damit gilt es, wie beim Passen.
 export const auszaehlenSicher = async (woerter = []) => await fragen("Wirklich auszählen?", `${woerter.length ? `${aufzaehlen(woerter)} ${woerter.length > 1 ? "gelten" : "gilt"} damit. ` : ""}Die Partie ist dann für alle zu Ende, und übrige Steine werden abgezogen.`, [["ja", "Ja, auszählen", "haupt"], ["nein", "Weiterspielen"]]) === "ja";
 // "Jonas gewinnt." oder ab drei Personen "Ada und Jonas spielen weiter."

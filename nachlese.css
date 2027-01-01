@@ -36,6 +36,11 @@
 #nachlese .n-knopf:active { background: #D8D0BB; color: var(--graphit); }
 #nachlese button:focus-visible { outline: 3px solid var(--graphit); outline-offset: 2px; }
 
+/* Hinaus geht es auf jeder Seite oben rechts. Was der Otter sagt, lässt dem Kreuz Platz. */
+#nachlese .n-blatt > .zu { position: absolute; z-index: 7; top: 2px; right: 2px; width: 48px; height: 48px; min-height: 0; padding: 0; font: 700 24px/1 var(--rund); }
+#nachlese .n-blatt > .zu:active { color: #8A8273; }
+.n-blatt .n-rede { padding-right: 34px; }
+
 /* ---------- Die Partie auf einen Blick ---------- */
 
 .n-kurve { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; padding: 18px; }
@@ -218,7 +223,7 @@
 }
 /* Kleine Handys: Der Otter rückt zusammen, das Brett bekommt den Platz. */
 @media (orientation: portrait) and (max-height: 700px) {
-  .n-kurve, .n-ernte { padding: 12px 14px; } .n-rede.weit .otter { height: 66px; } .n-kurve .n-spricht { font-size: 23px; } .n-wort { --steinmass: 22px; --zahlen: none; } .viele .n-glanz { --zeile: 28px; }
+  .n-kurve, .n-ernte { padding: 12px 14px; } .n-rede.weit .otter { height: 66px; } :is(.n-kurve, .n-ernte) .n-spricht { font-size: 23px; } .n-wort { --steinmass: 22px; --zahlen: none; } .viele .n-glanz { --zeile: 28px; }
   .n-ernte .spaene { display: none; }
   .n-zug { gap: 6px; padding: 8px 10px; }
   .n-zug .n-kopf { height: 80px; } .n-zug .n-rede { grid-template-columns: 74px minmax(0, 1fr); gap: 10px; } .n-zug .n-rede .otter { width: 74px; } .n-zug .n-spricht { font-size: 21px; line-height: 1; } .n-zug .n-spricht small { margin-bottom: 1px; font-size: 13px; }
@@ -237,7 +242,7 @@
   .n-kurve { grid-template: "r r" auto "d d" minmax(0, 1fr) "g u" auto / 1fr auto; gap: 4px 16px; padding: 8px 16px; }
   .n-kurve .n-kopf { grid-area: r; } .n-diagramm { grid-area: d; } .n-kurve .n-unten { align-self: end; } .n-rede.weit .otter { height: 54px; } .n-kurve .n-spricht { font-size: 22px; }
   .n-glanz { justify-content: flex-start; gap: 4px 24px; } .n-wort { --steinmass: 22px; --zahlen: none; }
-  .n-kurve.viele { grid-template: "r u" auto "d d" minmax(0, 1fr) "g g" auto / minmax(0, 1fr) auto; } .viele .n-unten { grid-area: u; align-self: center; } .viele .n-glanz { --zeile: 28px; grid-area: g; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .n-kurve.viele { grid-template: "r u" auto "d d" minmax(0, 1fr) "g g" auto / minmax(0, 1fr) auto; } .viele .n-unten { grid-area: u; align-self: center; margin-right: 38px; } .n-kurve.viele .n-rede { padding-right: 0; } .viele .n-glanz { --zeile: 28px; grid-area: g; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .n-ernte { grid-template: "rede notizen" minmax(0, 1fr) "unten notizen" auto / minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 20px; padding: 10px 16px; } .n-ernte .n-rede { grid-area: rede; align-self: center; } .n-ernte .n-notizen { grid-area: notizen; gap: 20px; } .n-ernte .n-unten { grid-area: unten; } .n-ernte .spaene { display: none; }
   .n-notiz { padding: 14px 14px 8px; font-size: 15px; }
 }

@@ -7,7 +7,7 @@
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen } from "./partie.js";
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
-import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, revancheFragen, revancheFrageZu, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze, pokeKnopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -605,6 +605,7 @@ function nachleseAufraeumen() {
     if (stand.letzterZug?.geprueft) melden(letzterSatz()); else ecke.schonGeklaert(offen.woerter, da.length === 1 ? name(da[0]) : null);
     return;
   }
+  revancheFrageZu();
   wortfrage?.abbruch.abort();
   if (weg === "netz" && stand?.phase === "legen") nachlese?.revancheLaeuft(stand.amZug === ich); else nachlese?.schliessen();
 }
@@ -933,7 +934,7 @@ function tun(was) {
     ...weg === "code" ? { zugLegen: legen } : {},
     gilt: () => urteilen(true),
     giltNicht: () => urteilen(false),
-    revanche,
+    revanche: () => revancheFragen(revanche),
     scannen: codeScannen,
     brettStattCode() { brettStattCode = !brettStattCode; zeigen(); },
     codeFertig() { code.zeigen = null; sichern(); zeigen(); },
