@@ -25,11 +25,13 @@ const AM_IPAD = ["Tippe auf dem Handy einen Stein an.", "Tippe auf dem iPad auf 
 const OHNE_NETZ = ["Schieb dein Wort auf dem Handy nach oben, Antippen genügt.", "Tippe auf dem iPad auf das erste Feld und gib das Wort ein. Noch ein Tipp aufs Feld dreht den Pfeil.", "Tippe auf dem Handy auf „gelegt“, dann kommen neue Steine."];
 const SELBST = [`${TIPPE} auf ein leeres Feld. Der Pfeil zeigt, wohin es geht.`, "Wähle deine Steine, sie legen sich der Reihe nach hin.", PFEIL_DREHEN];
 
+const RUECKWAERTS = ["Rückwärts legen", "Der Pfeil dreht sich auch nach links und nach oben. Dann fängst du mit dem letzten Buchstaben an."];
+
 const TIPPS = {
   ipad: [["Mehrere Steine", "Tippe erst auf das Feld auf dem iPad, dann auf die Steine. Sie legen sich der Reihe nach hin."],
-    ["Zurückholen", "Tippe den gelegten Stein auf dem iPad an."], ["Ausprobieren", "Zieh Steine auf dem Handy nach oben, auch während andere dran sind."]],
-  offline: [["Neuer Code", "Nach dem Tauschen und wenn ein Wort nicht gilt, zeigt das iPad einen neuen Code für beide Handys."]],
-  selbst: [["Ziehen", "Du kannst Steine auch einzeln aufs Brett ziehen."], ["Zurückholen", `${TIPPE} auf den gelegten Stein.`], ["Ausprobieren", "Zieh Steine nur ein Stück nach oben. Über dem Bänkchen bleiben sie liegen."],
+    ["Verschieben", "Zieh einen gelegten Stein auf dem iPad auf ein anderes Feld."], RUECKWAERTS, ["Zurückholen", "Tippe den gelegten Stein auf dem iPad an."], ["Ausprobieren", "Zieh Steine auf dem Handy nach oben, auch während andere dran sind."]],
+  offline: [["Verschieben", "Zieh einen gelegten Stein auf dem iPad auf ein anderes Feld."], RUECKWAERTS, ["Neuer Code", "Nach dem Tauschen und wenn ein Wort nicht gilt, zeigt das iPad einen neuen Code für beide Handys."]],
+  selbst: [["Ziehen", "Du kannst Steine auch einzeln aufs Brett ziehen."], ["Verschieben", "Zieh einen gelegten Stein auf ein anderes Feld. Auf einem deiner anderen Steine tauschen die beiden."], RUECKWAERTS, ["Zurückholen", `${TIPPE} auf den gelegten Stein oder zieh ihn neben das Brett.`], ["Ausprobieren", "Zieh Steine nur ein Stück nach oben. Über dem Bänkchen bleiben sie liegen."],
     mitMaus ? ["Tastatur", "Feld anklicken und das Wort schreiben. Die Eingabetaste legt es, die Rücktaste nimmt den letzten Stein zurück."] : null]
 };
 

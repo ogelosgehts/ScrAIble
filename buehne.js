@@ -183,6 +183,12 @@ export function landen(feld) {
   ], { duration: AUFSETZEN_MS / 0.56 });
 }
 
+// Ein Stein, den der Finger auf dem Brett verschoben hat. Er kommt nicht von oben, er liegt schon fast.
+export function absetzen(feld) {
+  ton.klack(0.8, { ort: ort(feld) });
+  lage.hinlegen(feld, 0);
+}
+
 // Vor dem Neuzeichnen aufrufen: legt Abbilder der Steine auf das Brett, die dann abheben.
 export function abnehmen(felder) {
   if (ruhig()) return;

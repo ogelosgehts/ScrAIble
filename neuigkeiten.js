@@ -8,6 +8,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-01",
+    ["neu", "Gelegte Steine verschieben", "Verrutscht? Zieh einen Stein auf dem Brett einfach auf ein anderes Feld, statt ihn erst zurückzuholen."],
+    ["neu", "Der Pfeil zeigt in alle Richtungen", "Tippe öfter aufs Feld, dann zeigt er auch nach links und nach oben. So legst du ein Wort von hinten."],
     ["besser", "Pause ohne Nachfrage", "„Start“ oben links bringt dich sofort hinaus, und die Partie wartet auf dich. Aufgeben und Auszählen stehen jetzt im Menü."],
     ["besser", "Mehr Überblick bei vielen Partien", "Auf der Startseite ist jede laufende Partie nur noch eine schmale Zeile. Wo du dran bist, fällt sofort auf."],
     ["besser", "Kein Heranzoomen mehr", "Am Handy bleibt beim Legen immer das ganze Brett zu sehen."],

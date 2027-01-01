@@ -2,9 +2,9 @@
 // Er steht immer in stand.entwurf, gehört der Person an diesem Gerät und verlässt es nicht. Reine Funktionen, getestet in tests.js.
 
 import { ausfuehren } from "./partie.js";
-import { istJoker } from "./regeln.js";
+import { RICHTUNGEN, istJoker } from "./regeln.js";
 
-// Führt aus, was nur den eigenen Entwurf ändert (steinWaehlen, feldTippen, zurueckholen, sortieren), auch wenn `wer` nicht dran ist.
+// Führt aus, was nur den eigenen Entwurf ändert (steinWaehlen, feldTippen, steinSchieben, zurueckholen, sortieren), auch wenn `wer` nicht dran ist.
 // Ausprobieren nimmt nichts an: Das Wort davor lässt sich weiter anzweifeln und zurücknehmen.
 export function ausprobieren(stand, wer, aktion) {
   const { amZug, offen } = stand, e = ausfuehren({ ...stand, amZug: wer }, aktion);
@@ -33,7 +33,7 @@ export function auslegen(stand, wer, entwurf) {
   }
   const { marke, inHand } = entwurf;
   if (inHand) neu = nehmen(inHand) ?? neu;
-  else if (marke && ["waagerecht", "senkrecht"].includes(marke.richtung) && !neu.entwurf.some(e => e.feld === marke.feld)) {
+  else if (marke && Object.hasOwn(RICHTUNGEN, marke.richtung) && !neu.entwurf.some(e => e.feld === marke.feld)) {
     neu = tun({ typ: "feldTippen", wer: "ipad", feld: marke.feld }) ?? neu;
     if (neu.marke) neu = { ...neu, marke: { ...neu.marke, richtung: marke.richtung } };
   }

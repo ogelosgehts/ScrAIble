@@ -4,6 +4,7 @@
 
 import { feldName, feldPos } from "./regeln.js";
 import { $, ruhig, schief } from "./hilfen.js";
+import { aufsBrett as gedreht } from "./versetzen.js";
 import { steinwelt, neuerStein, antrieb } from "./physik.js";
 import * as ton from "./ton.js";
 
@@ -15,7 +16,8 @@ let locker = true;
 const zufall = weit => (Math.random() * 2 - 1) * weit;
 const ort = feld => (feldPos(feld).x - 7) / 7; // links oder rechts auf dem Brett, für den Ton
 // Das Brett dreht sich in Vierteln zur Person am Zug, siehe brett.js. Wohin zeigt eine Richtung vom Bildschirm auf dem Brett?
-const aufsBrett = ({ x, y }) => [{ x, y }, { x: y, y: -x }, { x: -x, y: -y }, { x: -y, y: x }][$("#brett-rahmen").dataset.viertel ?? 0];
+export const viertel = () => Number($("#brett-rahmen").dataset.viertel ?? 0);
+const aufsBrett = richtung => gedreht(richtung, viertel());
 const steinAuf = feld => $(`[data-feld="${feld}"] .stein`);
 
 const welt = steinwelt({
@@ -106,11 +108,12 @@ export function ziehen({ x, y, z }) {
 let strich = null, strichEnde = 0;
 export const gestrichen = () => Date.now() - strichEnde < 80;
 
-export function streichenAnschliessen(brett) {
+// ausser(feld): Dieser Stein wird gezogen statt gestrichen, siehe versetzen.js.
+export function streichenAnschliessen(brett, ausser) {
   const feldUnter = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-feld]")?.dataset.feld;
   brett.addEventListener("pointerdown", e => {
     const feld = feldUnter(e);
-    if (e.button === 0 && lagen.has(feld)) strich = { zeiger: e.pointerId, x: e.clientX, y: e.clientY, felder: new Set([feld]), laeuft: false };
+    if (e.button === 0 && lagen.has(feld) && !ausser(feld)) strich = { zeiger: e.pointerId, x: e.clientX, y: e.clientY, felder: new Set([feld]), laeuft: false };
   });
   brett.addEventListener("pointermove", e => {
     if (e.pointerId !== strich?.zeiger) return;

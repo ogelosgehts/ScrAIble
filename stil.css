@@ -267,7 +267,13 @@ dialog button { background: #54463A; }
 .feld.luecke { z-index: 1; outline: calc(var(--mass) * .07) dashed var(--stein-text); outline-offset: calc(var(--mass) * -.12); animation: pochen 1s ease-in-out infinite; }
 .marke { width: 100%; height: 100%; display: grid; place-items: center; background: var(--glut); color: #fff; }
 .marke::before { content: "→"; font: 800 calc(var(--mass) * .7)/1 system-ui, sans-serif; }
-.marke.senkrecht::before { content: "↓"; }
+.marke.senkrecht::before { content: "↓"; } .marke.links::before { content: "←"; } .marke.hoch::before { content: "↑"; }
+/* Gelegte Steine lassen sich im eigenen Zug noch verschieben, siehe versetzen.js. Gezogen liegen sie über allem und ganz gerade. */
+.feld:has(.neu) { touch-action: none; }
+.feld.zieht { z-index: 5; }
+.feld.zieht .stein { translate: none !important; rotate: none !important; transition: none; pointer-events: none; --schatten: 0 calc(var(--mass) * .2) calc(var(--mass) * .3) rgb(20 10 2 / .5); }
+.k-brett:has(.zieht) { overflow: visible; z-index: 5; }
+#brett-rahmen:has(.zieht), #spiel-brett:has(.zieht), .u-mitte:has(.zieht) { z-index: 6; overflow: visible; }
 
 /* ---------- Kleines Brett auf dem Handy, siehe kleinbrett.js ---------- */
 

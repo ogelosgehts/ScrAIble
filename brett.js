@@ -11,6 +11,7 @@ import {
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
 import * as lage from "./lage.js";
+import { versetzbar } from "./versetzen.js";
 import * as neigung from "./neigung.js";
 import * as zettel from "./zettel.js";
 import * as eingabe from "./eingabe.js";
@@ -224,6 +225,7 @@ function inszenieren(aktion, alt, neu) {
       if (stand.phase === "ende") siegFeiern();
     });
   }
+  if (aktion.typ === "steinSchieben") return () => buehne.absetzen(aktion.nach); // den Weg dorthin hat schon der Finger gemacht
   const weg = [...vorher].filter(f => !nachher.has(f)), dazu = [...nachher].filter(f => !vorher.has(f));
   if (weg.length) buehne.abnehmen(weg);
   return () => dazu.forEach(buehne.landen);
@@ -518,6 +520,9 @@ const zellen = new Map();
 
 const kuerzel = feld => feld === "H8" ? "★" : BONUS[bonusAuf(feld)]?.[0] ?? "";
 
+// Nur was im laufenden Zug gelegt ist, lässt sich noch verschieben.
+const ziehbar = feld => stand?.phase === "legen" && !stand.offline?.faellig && stand.entwurf.some(e => e.feld === feld);
+
 function brettAufbauen() {
   const brett = $("#brett");
   for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
@@ -527,7 +532,12 @@ function brettAufbauen() {
     brett.append(zelle);
   }
   brett.append(el("div", { id: "buehne" }));
-  lage.streichenAnschliessen(brett);
+  lage.streichenAnschliessen(brett, ziehbar);
+  versetzbar(brett, {
+    darf: ziehbar, frei: feld => !stand.brett[feld], viertel: lage.viertel,
+    schieben(von, nach) { if (vomIpad("steinSchieben", { von, nach })) letzteAblage = { feld: nach, zeit: Date.now() }; },
+    herunter: von => vomIpad("feldTippen", { feld: von })
+  });
 }
 
 function brettZeichnen(pruefung) {

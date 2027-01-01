@@ -375,6 +375,37 @@ test("Ablauf", "Variante B: Marke rückt weiter und überspringt belegte Felder"
   s = tu(s, "steinWaehlen", 0, { stein: zwei });
   gleich(s.entwurf.map(e => e.feld), ["I7", "I9"]);
 });
+test("Ablauf", "Der Pfeil dreht sich nach rechts, unten, links, oben und geht dann aus", () => {
+  let s = partie();
+  const tippen = () => { s = tu(s, "feldTippen", "ipad", { feld: "H8" }); return s.marke?.richtung ?? null; };
+  gleich([tippen(), tippen(), tippen(), tippen(), tippen(), tippen()], ["waagerecht", "senkrecht", "links", "hoch", null, "waagerecht"]);
+});
+test("Ablauf", "Nach links und nach oben legt man ein Wort von hinten", () => {
+  for (const [dreh, start, felder, danach] of [[3, "J8", ["J8", "I8", "H8"], "G8"], [4, "H9", ["H9", "H8", "H7"], "H6"], [3, "C8", ["C8", "B8", "A8"], null]]) {
+    let s = partie({ steine: ["TORENSE", null] });
+    for (let i = 0; i < dreh; i++) s = tu(s, "feldTippen", "ipad", { feld: start });
+    for (const b of "ROT") s = tu(s, "steinWaehlen", 0, { stein: s.spieler[0].steine.find(n => r.steinInfo(n).buchstabe === b) });
+    gleich([s.entwurf.map(e => e.feld), s.marke?.feld ?? null], [felder, danach]);
+    if (danach) gleich(tu(s, "zugLegen", 0).letzterZug.woerter.map(w => w.wort), ["TOR"]);
+  }
+  let s = tu(tu(lege(partie({ steine: ["TORENSE", null] }), "TOR", "H8", "w"), "zugLegen", 0), "passen", 1);
+  for (let i = 0; i < 3; i++) s = tu(s, "feldTippen", "ipad", { feld: "K8" });
+  gleich(tu(s, "steinWaehlen", 0, { stein: s.spieler[0].steine.find(n => !r.istJoker(n)) }).marke.feld, "G8", "überspringt das Wort:");
+});
+test("Ablauf", "Gelegte Steine lassen sich verschieben und tauschen, bis das Wort liegt", () => {
+  const s = lege(partie({ steine: ["TORENSE", null] }), "TOR", "H8", "w"), wo = t => t.entwurf.map(e => e.feld + e.buchstabe);
+  const t = tu(s, "steinSchieben", "ipad", { von: "J8", nach: "K8" });
+  gleich([wo(t), t.spieler[0].steine, p.bestandStimmt(t)], [["H8T", "I8O", "K8R"], s.spieler[0].steine, true]);
+  gleich(wo(tu(s, "steinSchieben", "ipad", { von: "H8", nach: "J8" })), ["J8T", "I8O", "H8R"], "getauscht:");
+  gleich(wo(tu(s, "steinSchieben", "ipad", { von: "H8", nach: "H8" })), wo(s));
+  for (const [von, nach] of [["A1", "A2"], ["H8", "Z9"], ["H8", undefined]]) abgelehnt(s, "steinSchieben", "ipad", { von, nach });
+  abgelehnt(s, "steinSchieben", 0, { von: "H8", nach: "A1" });
+  gleich(tu({ ...s, marke: { feld: "K8", richtung: "waagerecht" } }, "steinSchieben", "ipad", { von: "H8", nach: "K8" }).marke, { feld: "L8", richtung: "waagerecht" }, "der Pfeil macht Platz:");
+  const fest = tu(s, "zugLegen", 0);
+  abgelehnt(fest, "steinSchieben", "ipad", { von: "H8", nach: "A1" });
+  const neu = lege(fest, r.steinInfo(fest.spieler[1].steine.find(n => !r.istJoker(n))).buchstabe, "A1", "w");
+  abgelehnt(neu, "steinSchieben", "ipad", { von: "A1", nach: "H8" });
+});
 test("Ablauf", "Joker braucht einen erlaubten Buchstaben, ß geht nicht", () => {
   const s = partie({ steine: ["_AUSENT", null] });
   abgelehnt(s, "steinWaehlen", 0, { stein: 1 });
@@ -2674,6 +2705,12 @@ test("Entwurf", "Startfeld und Stein in der Hand gehen mit", () => {
   gleich(entwurf.auslegen(danach, 1, entwurf.entwurfVon(marke)).stand.marke, marke.marke);
   gleich(entwurf.auslegen(danach, 1, entwurf.entwurfVon(entwurf.ausprobieren(s, 1, { typ: "steinWaehlen", wer: 1, stein }).stand)).stand.inHand, stein);
   gleich(entwurf.auslegen(tu(lege(s, "TOR", "H8", "w"), "zugLegen", 0), 1, entwurf.entwurfVon(marke)).stand.marke, null, "Feld belegt:");
+});
+test("Entwurf", "auch in der Wartezeit lässt sich ein Stein verschieben", () => {
+  const s = tu(lege(partie({ steine: ["TORENSE", "NASALEI"] }), "TOR", "H8", "w"), "zugLegen", 0), t = plane(tu(s, "passen", 1), 1, "NA", "H9", "s");
+  const e = entwurf.ausprobieren(t, 1, { typ: "steinSchieben", wer: "ipad", von: "H9", nach: "G8" });
+  gleich([e.ok, liegend(e.stand), e.stand.amZug], [true, "G8N H10A", 0]);
+  for (const richtung of ["links", "hoch"]) gleich(entwurf.auslegen(s, 1, entwurf.entwurfVon({ ...s, marke: { feld: "A1", richtung } })).stand.marke, { feld: "A1", richtung });
 });
 test("Entwurf", "in zufälligen Partien geht nie ein Stein verloren", () => {
   for (let runde = 0; runde < 12; runde++) {

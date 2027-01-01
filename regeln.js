@@ -117,11 +117,18 @@ export function bonusAuf(feld) {
   return BRETT[y][x] === "." ? null : BRETT[y][x];
 }
 
-// Nächstes unbelegtes Feld nach `feld` in Schreibrichtung oder null am Rand.
+// Wohin der Pfeil zeigen kann, in der Reihenfolge, in der er sich dreht. Nach links und oben legt man ein Wort von hinten.
+export const RICHTUNGEN = { waagerecht: [1, 0], senkrecht: [0, 1], links: [-1, 0], hoch: [0, -1] };
+// Die nächste beim Drehen oder null nach der letzten
+export const weitergedreht = richtung => { const alle = Object.keys(RICHTUNGEN); return alle[alle.indexOf(richtung) + 1] ?? null; };
+
+// Nächstes unbelegtes Feld nach `feld` in Richtung des Pfeils oder null am Rand.
 export function naechstesFreiesFeld(istBelegt, feld, richtung) {
   let { x, y } = feldPos(feld);
+  const [dx, dy] = RICHTUNGEN[richtung];
   do {
-    if (richtung === "waagerecht") x++; else y++;
+    x += dx;
+    y += dy;
     if (!imBrett(x, y)) return null;
   } while (istBelegt(feldName(x, y)));
   return feldName(x, y);

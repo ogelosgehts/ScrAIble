@@ -7,7 +7,7 @@
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen } from "./partie.js";
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
-import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, PFEILTASTEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze, pokeKnopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -70,7 +70,10 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
   weg = derWeg;
   if (location.hash !== `#${weg}` && !raum) history.replaceState(null, "", `#${weg}`); // der Schlüssel aus der Einladung bleibt nicht in der Adresse stehen
   if (!$("link[href='hand.css']")) document.head.append(el("link", { rel: "stylesheet", href: "hand.css" }));
-  brett = kleinesBrett({ tippen: feldTippen });
+  brett = kleinesBrett({ tippen: feldTippen, versetzen: {
+    darf: feld => Boolean(stand) && darfSetzen() && stand.entwurf.some(e => e.feld === feld), frei: feld => !stand.brett[feld],
+    schieben: steinSchieben, herunter: feld => handeln({ typ: "feldTippen", wer: "ipad", feld })
+  } });
   bank = bankMit({ klasse: "hand", empfangen, ansicht, tun, menue: menueZeigen, brett: { feldAn: brett.feldAn, ueberFeld: brett.ueberFeld, zielZeigen, legen: steinLegen } });
   brett.flaeche.append(el("div", { id: "buehne" }));
   $("#spiel-lage").after($("#beutel")); // derselbe wie neben dem Brett auf dem iPad, hier steht er bei den eigenen Steinen
@@ -165,7 +168,7 @@ function beginnen(neuer) {
 
 // ---------- Aktionen ----------
 
-const LOKAL = ["steinWaehlen", "feldTippen", "zurueckholen", "sortieren"]; // davon erfährt das andere Handy nichts
+const LOKAL = ["steinWaehlen", "feldTippen", "steinSchieben", "zurueckholen", "sortieren"]; // davon erfährt das andere Handy nichts
 const fehler = text => bank.zeigen({ typ: "fehler", text: text ?? "Das geht gerade nicht" });
 
 // Vom Bänkchen kommen dieselben Nachrichten, die sonst ans iPad gingen.
@@ -250,7 +253,7 @@ function feldTippen(feld) {
 // Mit Tastatur: Feld anklicken, Wort schreiben. Die Eingabetaste legt, die Rücktaste nimmt den letzten Stein zurück.
 function tasteDruecken(e) {
   if (!stand || !darfSetzen() || bank.waehltAus() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open], #nachlese") || e.target.closest?.("input")) return;
-  const zeichen = e.key.length === 1 ? e.key.toUpperCase() : e.key, richtung = { ArrowRight: "waagerecht", ArrowDown: "senkrecht" }[zeichen];
+  const zeichen = e.key.length === 1 ? e.key.toUpperCase() : e.key, richtung = PFEILTASTEN[zeichen];
   const { marke, entwurf } = stand, setzen = neu => { stand = { ...stand, inHand: null, inHandBuchstabe: null, marke: neu }; };
   if (zeichen === "Enter") {
     if (e.target !== document.body && !$("#spiel-brett").contains(e.target)) return; // ein Knopf oder Stein
@@ -274,6 +277,12 @@ function tasteDruecken(e) {
     if (stein === undefined) return fehler(`${zeichen} liegt nicht auf deinem Bänkchen.`);
     handeln({ typ: "steinWaehlen", wer: wer(), stein, buchstabe: zeichen });
   }
+}
+
+function steinSchieben(von, nach) {
+  if (!handeln({ typ: "steinSchieben", wer: "ipad", von, nach })) return;
+  ton.klack(0.8, { ort: (feldPos(nach).x - 7) / 7 });
+  letzteAblage = { feld: nach, zeit: Date.now() };
 }
 
 // Ein Stein, der vom Bänkchen aufs Brett gezogen wird. Liefert das Feld, wenn er dort liegen darf.
@@ -336,7 +345,8 @@ function bewegen() {
   const jetzt = feld => gemalt.liegt.get(feld)?.stein ?? gemalt.entwurf.get(feld)?.stein;
   const fort = liste => [...liste ?? []].filter(([feld, { stein }]) => jetzt(feld) !== stein).sort((a, b) => leseReihe(a[0], b[0]));
   const vomBrett = fort(vorher?.liegt), inBeutel = stand.zugNr > 1 && vomBrett.some(([, { stein }]) => stand.beutel.includes(stein));
-  if (vomBrett.length || vorher && fort(vorher.entwurf).length) buehne.wegnehmen([...fort(vorher.entwurf), ...inBeutel ? [] : vomBrett].map(e => steinDaten(...e)), { inBeutel: false });
+  const nochDa = new Set([...gemalt.entwurf.values()].map(e => e.stein)), vomEntwurf = fort(vorher?.entwurf).filter(([, { stein }]) => !nochDa.has(stein)); // nur verschoben heißt nicht weg
+  if (vomBrett.length || vomEntwurf.length) buehne.wegnehmen([...vomEntwurf, ...inBeutel ? [] : vomBrett].map(e => steinDaten(...e)), { inBeutel: false });
   if (inBeutel) {
     buehne.ueberspringen();
     beutel.halten();

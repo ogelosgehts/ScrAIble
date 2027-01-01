@@ -42,6 +42,7 @@ export const istApp = navigator.standalone === true || matchMedia("(display-mode
 export const mitMaus = matchMedia("(hover: hover) and (pointer: fine)").matches; // Computer, meistens mit Tastatur
 export const TIPPE = mitMaus ? "Klicke" : "Tippe"; // am Computer heißt Tippen Schreiben
 export const PFEIL_DREHEN = `${TIPPE} noch mal aufs Feld, dann dreht sich der Pfeil.`;
+export const PFEILTASTEN = { ArrowRight: "waagerecht", ArrowDown: "senkrecht", ArrowLeft: "links", ArrowUp: "hoch" };
 export const istKlein = Math.min(screen.width, screen.height) < 600;
 export const GERAET = istKlein ? "Handy" : "Gerät";
 

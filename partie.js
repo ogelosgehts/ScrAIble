@@ -4,7 +4,7 @@
 import {
   STEINSATZ, BAENKCHEN, STRAFE_ANZWEIFELN, PERSONEN_BIS, ANZAHL_STEINE, JOKER_BUCHSTABEN,
   alleSteine, steinInfo, istJoker, feldPos, mischen, zufallszahl, losRang,
-  naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung, ziehen
+  naechstesFreiesFeld, weitergedreht, pruefeEntwurf, schlussabrechnung, ziehen
 } from "./regeln.js";
 import { bankText, gelegtText, eintragPasst, partieAus } from "./verlauf.js";
 
@@ -479,7 +479,7 @@ const AKTIONEN = {
     }
   },
   // Tipp auf ein Feld des Bretts. Mit Stein in der Hand wird gelegt (Variante A),
-  // ohne Stein wird das Startfeld gesetzt: waagerecht, senkrecht, aus (Variante B).
+  // ohne Stein wird das Startfeld gesetzt: nach rechts, unten, links, oben, aus (Variante B).
   feldTippen: {
     phasen: ["legen"], wer: "ipad",
     tun(s, { feld }) {
@@ -494,8 +494,22 @@ const AKTIONEN = {
       } else if (s.marke?.feld !== feld) {
         s.marke = { feld, richtung: s.marke?.richtung ?? "waagerecht" };
       } else {
-        s.marke = s.marke.richtung === "waagerecht" ? { feld, richtung: "senkrecht" } : null;
+        const richtung = weitergedreht(s.marke.richtung);
+        s.marke = richtung && { feld, richtung };
       }
+    }
+  },
+  // Ein Stein vom eigenen Entwurf wandert auf ein anderes Feld. Liegt dort noch einer davon, tauschen die beiden.
+  steinSchieben: {
+    phasen: ["legen"], wer: "ipad",
+    tun(s, { von, nach }) {
+      const stein = s.entwurf.find(e => e.feld === von), dort = s.entwurf.find(e => e.feld === nach);
+      if (!stein || !feldPos(nach) || s.brett[nach]) ablehnen();
+      if (dort) dort.feld = von;
+      stein.feld = nach;
+      if (s.marke?.feld !== nach) return;
+      const weiter = naechstesFreiesFeld(f => Boolean(s.brett[f]) || s.entwurf.some(e => e.feld === f), nach, s.marke.richtung);
+      s.marke = weiter && { ...s.marke, feld: weiter };
     }
   },
   zurueckholen: {

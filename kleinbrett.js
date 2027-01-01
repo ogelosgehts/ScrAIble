@@ -3,11 +3,16 @@
 
 import { BRETT, feldName, feldPos, bonusAuf, MITTE } from "./regeln.js";
 import { el, schief, steinBild } from "./hilfen.js";
+import { versetzbar } from "./versetzen.js";
 
 const KUERZEL = { T: "3W", D: "2W", t: "3B", d: "2B" };
 export const FELDNAME = { T: "Dreifacher Wortwert", D: "Doppelter Wortwert", t: "Dreifacher Buchstabenwert", d: "Doppelter Buchstabenwert" };
 
-export function kleinesBrett({ tippen }) {
+const WOHIN = { waagerecht: "nach rechts", senkrecht: "nach unten", links: "nach links", hoch: "nach oben" };
+export const UEBER_DEM_FINGER = 34; // so viele Pixel höher schwebt ein gezogener Stein, sonst verdeckt ihn der Finger
+
+// versetzen: { darf, frei, schieben, herunter }, siehe versetzen.js
+export function kleinesBrett({ tippen, versetzen }) {
   const zellen = new Map(), flaeche = el("div", { klasse: "k-flaeche" }), rahmen = el("div", { klasse: "k-brett", role: "group", "aria-label": "Brett" }, flaeche);
   for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
     const feld = feldName(x, y), art = bonusAuf(feld);
@@ -21,6 +26,8 @@ export function kleinesBrett({ tippen }) {
     const feld = e.target.closest("[data-feld]")?.dataset.feld;
     if (feld) tippen(feld);
   });
+
+  versetzbar(flaeche, { ...versetzen, hoeher: UEBER_DEM_FINGER });
 
   // ---------- Steine aufs Brett ziehen ----------
 
@@ -58,7 +65,7 @@ export function kleinesBrett({ tippen }) {
         z.steht = steht;
         z.zelle.replaceChildren(s ? steinBild(s.buchstabe, s.punkte, s.nr) : pfeil ? el("span", { klasse: `marke ${pfeil}` }) : el("span", { klasse: "kuerzel" }, z.leer));
         if (s) z.zelle.firstChild.style.rotate = `${schief(y * 15 + x, 0.9, 3)}deg`;
-        z.zelle.setAttribute("aria-label", s ? `${z.ort}: ${s.buchstabe}` : pfeil ? `${z.ort}, hier geht es ${pfeil} los` : z.art ? `${z.ort}: ${FELDNAME[z.art]}` : z.ort);
+        z.zelle.setAttribute("aria-label", s ? `${z.ort}: ${s.buchstabe}` : pfeil ? `${z.ort}, hier geht es ${WOHIN[pfeil]} los` : z.art ? `${z.ort}: ${FELDNAME[z.art]}` : z.ort);
       }
       z.zelle.classList.toggle("belegt", Boolean(s));
       z.zelle.classList.toggle("luecke", luecken.has(feld));

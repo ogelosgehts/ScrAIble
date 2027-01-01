@@ -1,27 +1,25 @@
 // Ein Turnierzug: selbst legen, weitersuchen, so oft man will, auflösen. Die Auswertung steht in aufgabe.js.
 // Das Brett sieht aus wie das auf dem iPad, zeigt aber nur an und meldet Tipps.
 
-import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, bonusAuf, feldName, feldPos, naechstesFreiesFeld, mischen, umlegen } from "./regeln.js";
+import { BAENKCHEN, JOKER_BUCHSTABEN, STEINE, bonusAuf, feldName, feldPos, naechstesFreiesFeld, weitergedreht, mischen, umlegen } from "./regeln.js";
 import { THEMEN, brettVon, pruefen, urteil, rueckmeldung, warumFrage, endstand, platzUnter, schluessel, gegend, woerterDurch } from "./aufgabe.js";
-import { $, el, ruhig, fragen, ticken, tastfeld, mitMaus, TIPPE, PFEIL_DREHEN, punkteText, aufzaehlen, dudenAdresse } from "./hilfen.js";
+import { $, el, ruhig, fragen, ticken, tastfeld, mitMaus, TIPPE, PFEIL_DREHEN, PFEILTASTEN, punkteText, aufzaehlen, dudenAdresse } from "./hilfen.js";
 import { knopf, stein, titel, wortImText, istEigen, eigenesWort } from "./uebteile.js";
-import { kleinesBrett, FELDNAME } from "./kleinbrett.js";
+import { kleinesBrett, FELDNAME, UEBER_DEM_FINGER } from "./kleinbrett.js";
 import * as woerterbuch from "./woerterbuch.js";
 import * as ton from "./ton.js";
 
 const TIPPS = 3;        // Punkte, Denkanstoß, Gegend. Danach heißt der Knopf „Lösung zeigen“.
 const ZIEHEN_AB = 10; // ab so vielen Pixeln wird ein Stein verschoben statt gelegt
-const UEBER_DEM_FINGER = 34; // so viele Pixel höher schwebt der Stein über dem Brett, sonst verdeckt ihn der Finger
 
 // Kleinbuchstabe oder "_" ist ein Joker, wie in daten/aufgaben.js.
-function brettBauen(zeilen, tippen) {
+function brettBauen(zeilen, tippen, versetzen) {
   const nr = feld => feldPos(feld).y * 15 + feldPos(feld).x;
   const alsStein = (b, feld, klasse) => ({ buchstabe: b.toUpperCase(), punkte: b === b.toUpperCase() ? STEINE[b][1] : 0, nr: nr(feld), klasse });
   const fest = new Map(zeilen.flatMap((zeile, y) => [...zeile].flatMap((b, x) => b === "." ? [] : [[feldName(x, y), alsStein(b, feldName(x, y), "")]])));
-  const brett = kleinesBrett({ tippen });
-  // neu: Feld → Buchstabe. marke: { feld, senkrecht } oder null
-  const zeichnen = (neu, marke) => brett.zeichnen(new Map([...fest, ...[...neu].map(([feld, b]) => [feld, alsStein(b, feld, "neu")])]),
-    marke && { feld: marke.feld, richtung: marke.senkrecht ? "senkrecht" : "waagerecht" });
+  const brett = kleinesBrett({ tippen, versetzen });
+  // neu: Feld → Buchstabe. marke: { feld, richtung } oder null
+  const zeichnen = (neu, marke) => brett.zeichnen(new Map([...fest, ...[...neu].map(([feld, b]) => [feld, alsStein(b, feld, "neu")])]), marke);
   zeichnen(new Map(), null);
   return { ...brett, zeichnen };
 }
@@ -52,7 +50,7 @@ const antippbar = (woerter, tun) => woerter.flatMap((w, i) => [...(i ? [i === wo
 // teilen(zug): den eigenen Zug verschicken, siehe bildTeilen(). punkte: erster Versuch und dieser, oder nur dieser. vorEinerWoche(): nur beim Zug des Tages
 export function zug(z, m, mehr) {
   const { geloest, aufgeloest, weiter, teilen, vorEinerWoche } = mehr;
-  const nochDa = z.beginnen(), belegt = brettVon(m.brett), brett = brettBauen(m.brett, feldTippen);
+  const nochDa = z.beginnen(), belegt = brettVon(m.brett), brett = brettBauen(m.brett, feldTippen, { darf: feld => !zu && gelegt.some(g => g.feld === feld), frei: feld => !belegt[feld], schieben: steinSchieben, herunter: steinHerunter });
   let gelegt = [];      // { platz, feld, b } in der Reihenfolge des Legens
   let marke = null;     // hier kommt der nächste angetippte Stein hin
   let gewaehlt = null;  // andersherum: Platz des Steins, der schon angetippt ist und noch sein Feld sucht
@@ -88,13 +86,40 @@ export function zug(z, m, mehr) {
     z.zuklappen();
     if (zu) return;
     if (antwort) weiterSuchen();
-    const schonDa = gelegt.findIndex(g => g.feld === feld), senkrecht = marke?.senkrecht ?? false;
+    const schonDa = gelegt.findIndex(g => g.feld === feld), richtung = marke?.richtung ?? "waagerecht";
     satz = null;
     ticken();
     if (schonDa >= 0) gelegt.splice(schonDa, 1);
     if (gewaehlt !== null) return ablegen(gewaehlt, feld);
-    if (schonDa >= 0) marke = { feld, senkrecht };
-    else marke = { feld, senkrecht: marke?.feld === feld ? !senkrecht : senkrecht };
+    marke = { feld, richtung: schonDa < 0 && marke?.feld === feld ? weitergedreht(richtung) ?? "waagerecht" : richtung };
+    zeichnen();
+  }
+
+  const istVoll = f => Boolean(belegt[f]) || gelegt.some(g => g.feld === f);
+  // Rückt die Marke aus dem Weg, wenn auf ihrem Feld jetzt ein Stein liegt.
+  function markeWeiter(feld) {
+    const naechstes = naechstesFreiesFeld(istVoll, feld, marke.richtung);
+    marke = naechstes ? { ...marke, feld: naechstes } : null;
+  }
+
+  // Vom Brett aus gezogen: auf ein anderes Feld, auf einen eigenen Stein, dann tauschen die beiden, oder daneben
+  function anfassen() {
+    z.zuklappen();
+    if (antwort) weiterSuchen();
+    satz = null;
+  }
+  function steinSchieben(von, nach) {
+    anfassen();
+    const stein = gelegt.find(g => g.feld === von), dort = gelegt.find(g => g.feld === nach);
+    if (dort) dort.feld = von;
+    stein.feld = nach;
+    if (marke?.feld === nach) markeWeiter(nach);
+    ton.klack(0.8, { ort: (feldPos(nach).x - 7) / 7 });
+    zeichnen();
+  }
+  function steinHerunter(feld) {
+    anfassen();
+    gelegt = gelegt.filter(g => g.feld !== feld);
     zeichnen();
   }
 
@@ -120,9 +145,8 @@ export function zug(z, m, mehr) {
     }
     if (belegt[feld] || gelegt.some(g => g.platz === platz || g.feld === feld)) return zeichnen();
     gelegt.push({ platz, feld, b });
-    const naechstes = marke?.feld === feld && naechstesFreiesFeld(f => belegt[f] || gelegt.some(g => g.feld === f), feld, marke.senkrecht ? "senkrecht" : "waagerecht");
     ton.klack(0.8, { ort: (feldPos(feld).x - 7) / 7 });
-    marke = naechstes ? { feld: naechstes, senkrecht: marke.senkrecht } : null;
+    if (marke?.feld === feld) markeWeiter(feld); else marke = null;
     satz = null;
     zeichnen();
   }
@@ -134,7 +158,7 @@ export function zug(z, m, mehr) {
   window.addEventListener("keydown", e => {
     if (!steht()) return tasten.abort();
     if (zu || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || e.target.closest?.("input")) return;
-    const zeichen = e.key.length === 1 ? e.key.toUpperCase() : e.key, pfeil = { ArrowRight: false, ArrowDown: true }[zeichen];
+    const zeichen = e.key.length === 1 ? e.key.toUpperCase() : e.key, pfeil = PFEILTASTEN[zeichen];
     if (zeichen === "Enter") {
       // Auf einem Knopf gilt die Eingabetaste dem Knopf. Nach einem Klick aufs Brett meint sie den ganzen Zug.
       if (e.target !== document.body && !brett.bild.contains(e.target)) return;
@@ -142,13 +166,13 @@ export function zug(z, m, mehr) {
       if (!antwort && !legen.disabled) festlegen(); // sonst steht schon da, was noch fehlt
       return;
     }
-    if (zeichen === "Backspace" ? !gelegt.length : pfeil !== undefined ? !marke : !JOKER_BUCHSTABEN.includes(zeichen)) return;
+    if (zeichen === "Backspace" ? !gelegt.length : pfeil ? !marke : !JOKER_BUCHSTABEN.includes(zeichen)) return;
     e.preventDefault();
     z.zuklappen();
     if (antwort) weiterSuchen();
     satz = null;
-    if (zeichen === "Backspace") marke = { feld: gelegt.pop().feld, senkrecht: marke?.senkrecht ?? false };
-    else if (pfeil !== undefined) marke = { ...marke, senkrecht: pfeil };
+    if (zeichen === "Backspace") marke = { feld: gelegt.pop().feld, richtung: marke?.richtung ?? "waagerecht" };
+    else if (pfeil) marke = { ...marke, richtung: pfeil };
     else if (!marke) satz = "Klicke zuerst auf das Feld, auf dem dein Wort anfängt.";
     else {
       const frei = b => [...m.bank].findIndex((x, i) => x === b && !gelegt.some(g => g.platz === i)), platz = frei(zeichen), joker = frei("_");

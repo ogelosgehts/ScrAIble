@@ -183,6 +183,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `brett.js` | iPad: hält die Partie und ändert als Einziges den Spielstand |
 | `eingabe.js`, `offline.js`, `offlinebank.js` | iPad ohne Internet: Tasten und Code auf dem iPad, Rechnung des Handys (reine Funktionen), Handy daneben |
 | `handpartie.js`, `kleinbrett.js`, `hand.css` | Partien nur mit Handys: Namen, Einladung und Ablauf der drei Wege, kleines Brett, Aussehen |
+| `versetzen.js` | Gelegte Steine auf dem Brett noch einmal verschieben, tauschen oder herunterziehen. Für alle Bretter |
 | `entwurf.js` | Steine probeweise legen, auch wenn jemand anderes dran ist, und sie auf einen neuen Stand übertragen. Reine Funktionen |
 | `packen.js`, `qrbild.js`, `scanner.js` | Beutel und Zug als kurzer Code (reine Funktionen), QR-Codes zeichnen und lesen |
 | `post.js`, `briefkasten.js`, `briefkasten/` | Übers Internet: Was mit einem Brief passiert (reine Funktionen), verschlüsselte Leitung, der Server dazu |
