@@ -238,7 +238,8 @@ export function sieger(leute) {
 
 // Für schmale Kopfzeilen: Fangen zwei Namen gleich an, sähen sie abgeschnitten gleich aus. Dann zählt das Ende.
 // ["Anna-Lena", "Anna-Maria", "Max"] → ["A…Lena", "A…Maria", "Max"]
-export const kurzeNamen = namen => namen.map((name, i) => {
+// Bei Teams steht „Team“ vor jedem, das kann weg.
+export const kurzeNamen = namen => namen.every(n => /^Team ./.test(n)) ? namen.map(n => n.slice(5)) : namen.map((name, i) => {
   const gleich = andere => { let n = 0; while (n < name.length && name[n] === andere[n]) n++; return n; };
   const weg = Math.max(...namen.map((andere, j) => i === j ? 0 : gleich(andere)));
   return weg < 4 || weg === name.length ? name : `${[...name][0]}…${name.slice(weg)}`;

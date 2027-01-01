@@ -277,6 +277,21 @@
   .hand #spiel-lage:has(> .k-code) > h1 { grid-area: 3 / 2; } .hand #spiel-lage:has(> .k-code) > p { grid-area: 4 / 2; justify-self: center; }
 }
 
+/* ---------- In Teams ---------- */
+
+.teamwahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+#bank-blatt .teamwahl button { display: grid; align-content: center; gap: 1px; min-height: 62px; padding: 7px 8px; border-left: 7px solid var(--teamfarbe); text-align: center; }
+.teamwahl b { font-size: 18px; } .teamwahl small { overflow: hidden; font-size: 14px; font-weight: 400; line-height: 1.2; opacity: .8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.teamwahl .gewaehlt, .teamwahl .gewaehlt:active:not(:disabled) { background: var(--feld); color: var(--stein-text); } .teamwahl .gewaehlt small { opacity: 1; }
+.team0 { --teamfarbe: var(--b2b); } .team1 { --teamfarbe: var(--b3w); } .team2 { --teamfarbe: var(--b2w); } .team3 { --teamfarbe: #E0A93B; } .team4 { --teamfarbe: #F2EBDD; } .team5 { --teamfarbe: var(--b3b); }
+#bank-blatt .teamwahl + .k-code { width: min(100%, max(22dvh, 170px)); }
+/* Die Vorschläge stehen in der Zeile der Vorschau. Sind es viele, schiebt man sie zur Seite, so bleibt das Brett stehen. */
+.hand #spiel-lage .k-rat { display: flex; align-items: center; gap: 8px; max-width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.k-rat > p:empty { display: none; } .hand #spiel-lage .k-rat > p { flex: none; max-width: none; margin: 0; }
+#spiel-lage .k-rat button { position: relative; flex: none; min-height: 0; padding: 2px 10px 3px; border: 0; border-radius: 4px; background: url(bilder/papier.webp), var(--papier); box-shadow: 0 1px 3px rgb(0 0 0 / .5); color: var(--stein-text); font-size: 16px; font-weight: 500; line-height: 1.3; }
+#spiel-lage .k-rat button::after { content: ""; position: absolute; inset: -10px -3px; } .k-rat b { font-weight: 800; }
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 760px), (orientation: landscape) and (min-width: 900px) and (min-height: 481px) { .hand #spiel-lage .k-rat { flex-wrap: wrap; justify-content: center; } #spiel-lage .k-rat button { font-size: 21px; } }
+
 /* ---------- Zuschauen ---------- */
 
 /* Die Bänkchen aller Leute, wo sonst das eigene steht. Verdeckt und offen sind sie gleich groß, so bleibt das Brett stehen. */

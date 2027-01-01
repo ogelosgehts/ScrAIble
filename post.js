@@ -10,10 +10,11 @@
 import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEnde, wieOftZurueck } from "./partie.js";
 import { partieAus, partieLesen } from "./verlauf.js";
 import { steinInfo, PERSONEN_BIS } from "./regeln.js";
+import { inTeams, teamsAufstellen, insTeam, besetzte, teamsPassen } from "./teams.js";
 
-export const FASSUNG = 3; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs
+export const FASSUNG = 4; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs, 4: in Teams
 // Kleinere Partien sehen aus wie früher. So kann auch mitspielen, wessen App noch eine alte Fassung hat.
-const fassungFuer = stand => { const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return leute > 4 ? 3 : leute > 2 ? 2 : 1; };
+const fassungFuer = stand => { const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return inTeams(stand) ? 4 : leute > 4 ? 3 : leute > 2 ? 2 : 1; };
 const MERKEN = 12;
 
 export const neuesFach = () => ({ nr: 0, stand: null, ids: [], offen: null });
@@ -22,10 +23,12 @@ export const neuesFach = () => ({ nr: 0, stand: null, ids: [], offen: null });
 export const aktuell = fach => fach.offen?.stand ?? fach.stand;
 
 // personen: So viele wollen mitspielen. Sind sie da, geht es von allein los.
-const eroeffnen = ({ name, strafe, personen = 2 }) => {
+// teams: So viele Teams gibt es zur Wahl. Dann geht es los, wenn jemand es sagt.
+const eroeffnen = ({ name, strafe, personen = 2, teams = 0 }) => {
   const stand = neuerStand({ raum: "netz", vermittlerToken: "netz", einstellungen: { strafeAnzweifeln: strafe !== false } });
   stand.spieler = [{ token: "platz-0", name: saubererName(name) || "?", steine: [], punkte: 0 }];
   stand.erwartet = Math.min(PERSONEN_BIS, Math.max(2, Math.trunc(personen) || 2));
+  if (teams) { stand.spieler = teamsAufstellen(teams, stand.spieler[0].name); stand.erwartet = stand.spieler.length; }
   return { stand, ok: true, fehler: null };
 };
 
@@ -46,11 +49,18 @@ export function anwenden(stand, aktion, zufall) {
   const nein = { stand, ok: false, fehler: null };
   if (aktion.typ === "eroeffnen") return stand ? nein : eroeffnen(aktion);
   if (!stand) return nein;
+  // Ins Team kann man jederzeit, gleich, wer gerade gezogen hat.
+  if (aktion.typ === "insTeam") { const { spieler, fehler } = insTeam(stand, aktion.team, aktion.name); return spieler ? { stand: { ...stand, spieler }, ok: true, fehler: null } : { ...nein, fehler }; }
   // Wer aufgibt, meint die Partie und nicht den Zug: Das gilt auch, wenn inzwischen jemand gelegt oder etwas zurückgenommen hat.
   const seither = stand.zugNr - aktion.zugNr;
   if (seither && !(aktion.typ === "aufgeben" && seither >= -1 && seither < stand.spieler.length)) return nein;
   if (aktion.zurueck !== undefined && aktion.zurueck !== wieOftZurueck(stand) && aktion.typ !== "aufgeben") return nein;
   const { typ, wer } = aktion;
+  if (inTeams(stand) && typ === "beitreten") return nein;
+  if (inTeams(stand) && typ === "starten") {
+    const spieler = besetzte(stand);
+    return !stand.spieler[wer] ? nein : spieler.length < 2 ? { ...nein, fehler: "Es fehlt noch ein zweites Team" } : ausfuehren({ ...stand, spieler, erwartet: spieler.length }, { typ, wer: "ipad" }, zufall);
+  }
   if (typ === "beitreten") {
     if (stand.phase !== "lobby") return { ...nein, fehler: "Die Partie hat schon angefangen" };
     const e = ausfuehren(stand, { typ, wer: "ipad", geraet: `platz-${stand.spieler.length}`, name: aktion.name });
@@ -144,6 +154,7 @@ export function briefLesen(brief) {
   if (new Set(stand.spieler.map(p => p.token)).size < stand.spieler.length) return { fehler: "kaputt" };
   if (!stand.spieler.length || stand.spieler.some(p => p.name !== saubererName(p.name))) return { fehler: "kaputt" };
   if (stand.erwartet !== null && !(Number.isInteger(stand.erwartet) && stand.erwartet >= 2 && stand.erwartet <= PERSONEN_BIS)) return { fehler: "kaputt" };
+  if (!teamsPassen(stand)) return { fehler: "kaputt" };
   if (stand.ausgezaehlt !== undefined && stand.ausgezaehlt !== null && !stand.spieler[stand.ausgezaehlt]) return { fehler: "kaputt" };
   // Startet eine ältere Fassung die Revanche, steht hier noch etwas aus der Partie davor.
   const veraltet = { ...stand.zurueck?.laenge > stand.verlauf.length ? { zurueck: null } : {}, ...stand.ausgezaehlt != null && stand.phase !== "ende" ? { ausgezaehlt: null } : {},

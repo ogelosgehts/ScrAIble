@@ -19,6 +19,7 @@ import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as entwurf from "./entwurf.js";
 import * as post from "./post.js";
+import * as teamregeln from "./teams.js";
 import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
@@ -2607,6 +2608,7 @@ test("Punkteblatt", "Ähnliche Namen bleiben auch gekürzt zu unterscheiden", ()
   gleich(r.kurzeNamen(["Anna-Lena", "Anna-Maria", "Max"]), ["A…Lena", "A…Maria", "Max"]);
   gleich(r.kurzeNamen(["Max", "Maxi", "Mia"]), ["Max", "Maxi", "Mia"]);
   gleich(r.kurzeNamen(["Johanna", "Johannes"]), ["J…a", "J…es"]);
+  gleich(r.kurzeNamen(["Team Krebs", "Team Fisch"]), ["Krebs", "Fisch"]);
   gleich(r.kurzeNamen(["Anna", "Anna 2"]), ["Anna", "A… 2"]);
 });
 
@@ -2816,6 +2818,72 @@ if (typeof document === "undefined") {
     if (falsch.length) throw new Error(`Bitte node werkzeug/fassung.js ausführen: ${falsch.join(", ")}`);
     for (const name of ["index.html", "lib/jsqr-1.4.0.js", "lib/qrcode-generator-2.0.4.js", "lib/peerjs-1.5.5.min.js", "daten/woerter.bin"]) gleich(name in liste, true, name);
   });
+}
+
+// ---------- In Teams ----------
+
+const teamPartie = (...leute) => {
+  let s = post.anwenden(null, { id: "e", typ: "eroeffnen", name: "Anna", teams: 3 }).stand;
+  for (const [team, name] of leute) s = post.anwenden(s, { id: name, typ: "insTeam", team, name, zugNr: 0 }).stand;
+  return s;
+};
+const teams = s => s.spieler.map(p => `${p.name}: ${p.team}`);
+test("Teams", "Aufstellen, wechseln, loslegen: Leere Teams fallen weg, der Brief kommt heil an", () => {
+  let s = teamPartie(["Team Krebs", "Ben"], ["Team Fisch", "Ben"], ["Team Krebs", "Cem"]);
+  gleich(teams(s), ["Team Fisch: Anna,Ben", "Team Krebs: Cem", "Team Muschel: "]);
+  gleich(post.briefSchreiben({ stand: s, ids: [] }).v, 4);
+  s = post.anwenden(s, { id: "s", typ: "starten", wer: 1, zugNr: 0 }).stand;
+  gleich([s.phase, s.spieler.length, s.spieler.map(p => p.steine.length)], ["legen", 2, [7, 7]]);
+  const gelesen = post.briefLesen(JSON.parse(JSON.stringify(post.briefSchreiben({ stand: s, ids: [] }))));
+  gleich(teams(gelesen.stand), teams(s));
+});
+test("Teams", "Allein fängt niemand an, und ohne Team kommt niemand dazu", () => {
+  const s = teamPartie(["Team Fisch", "Ben"]);
+  gleich(post.anwenden(s, { id: "s", typ: "starten", wer: 0, zugNr: 0 }).fehler, "Es fehlt noch ein zweites Team");
+  gleich(post.anwenden(s, { id: "b", typ: "beitreten", wer: 3, name: "Dora", zugNr: 0 }).ok, false);
+});
+test("Teams", "Mitten in der Partie kann jemand dazu, aber nicht die Seite wechseln", () => {
+  let s = teamPartie(["Team Krebs", "Ben"]);
+  s = post.anwenden(s, { id: "s", typ: "starten", wer: 0, zugNr: 0 }).stand;
+  const e = post.anwenden(s, { id: "c", typ: "insTeam", team: "Team Krebs", name: "Cem", zugNr: 0 });
+  gleich(teams(e.stand), ["Team Fisch: Anna", "Team Krebs: Ben,Cem"]);
+  gleich(post.anwenden(s, { id: "d", typ: "insTeam", team: "Team Fisch", name: "Ben", zugNr: 1 }).fehler, "Den Namen gibt es hier schon");
+  let voll = s;
+  for (let i = 1; i < teamregeln.TEAM_BIS; i++) voll = post.anwenden(voll, { id: `v${i}`, typ: "insTeam", team: "Team Krebs", name: `N${i}`, zugNr: 1 }).stand;
+  gleich(post.anwenden(voll, { id: "z", typ: "insTeam", team: "Team Krebs", name: "Zoe", zugNr: 1 }).ok, false);
+});
+test("Teams", "Zwei kommen gleichzeitig dazu, während jemand legt: Alle sind dabei", () => {
+  const s = server();
+  let stand = post.anwenden(teamPartie(["Team Krebs", "Ben"]), { id: "s", typ: "starten", wer: 0, zugNr: 0 }).stand;
+  s.ablegen({ nr: 1, stand, ids: [] });
+  const holen = () => post.zugestellt(post.neuesFach(), s.holen()).fach;
+  let c = werfen(holen(), { id: "c", typ: "insTeam", team: "Team Fisch", name: "Cem", zugNr: 1 }), d = werfen(holen(), { id: "d", typ: "insTeam", team: "Team Fisch", name: "Dora", zugNr: 1 }), a = werfen(holen(), { id: "p", typ: "passen", wer: stand.amZug, zugNr: 1 });
+  ja(s.ablegen(a.offen), "passen");
+  for (const fach of [c, d]) { gleich(s.ablegen(fach.offen), false); const e = post.zugestellt(fach, s.holen()); gleich(e.verworfen, false); ja(s.ablegen(e.fach.offen), "nachrücken"); }
+  gleich([teams(s.holen().stand)[0], s.holen().stand.zugNr], ["Team Fisch: Anna,Cem,Dora", 2]);
+});
+test("Teams", "Kaputte Teams fallen im Brief auf", () => {
+  const s = teamPartie(["Team Krebs", "Ben"]), mit = team => post.briefLesen({ v: 4, ids: [], stand: { ...s, spieler: s.spieler.map((p, i) => i === 1 ? { ...p, team } : p) } }).fehler;
+  for (const team of [["Anna"], [" Ben"], [7], "Ben", undefined, Array(9).fill("x")]) gleich(mit(team), "kaputt", JSON.stringify(team));
+  gleich(mit(["Ben"]), undefined);
+});
+test("Teams", "Ein Vorschlag gilt, solange die Steine noch da sind und das Feld frei ist", () => {
+  const { stand, steine } = mitWort(), partie = stand.auslosung.join("-"), e = { name: "Ben", partie, steine, um: 1 }, ich = stand.amZug;
+  ja(teamregeln.vorschlagPasst(e), "passt");
+  const [v] = teamregeln.vorschlaege(stand, ich, { geraet01: e });
+  gleich([v.name, v.woerter[0], v.liegt], ["Ben", steine.map(t => t.buchstabe).join(""), false]);
+  const mitEntwurf = { ...stand, entwurf: steine, spieler: stand.spieler.map((p, i) => i === ich ? { ...p, steine: p.steine.filter(nr => !steine.some(t => t.stein === nr)) } : p) };
+  gleich(teamregeln.vorschlaege(mitEntwurf, ich, { geraet01: e })[0].liegt, true);
+  gleich(teamregeln.vorschlaege(stand, 1 - ich, { geraet01: e }), []);
+  gleich(teamregeln.vorschlaege(stand, ich, { geraet01: { ...e, partie: "1-2" } }), []);
+  const gelegt = post.wortLegen(stand, ich, steine).stand;
+  gleich(teamregeln.vorschlaege(gelegt, ich, { geraet01: e }), []);
+  for (const falsch of [{ name: 1 }, { partie: null }, { steine: [{ stein: 500, feld: "H8", buchstabe: "A" }] }, { steine: [{ ...steine[0], feld: "Z9" }] }, { steine: [{ ...steine[0], buchstabe: "ß" }] }]) gleich(teamregeln.vorschlagPasst({ ...e, ...falsch }), false);
+});
+// Zwei Steine vom Bänkchen nebeneinander über das mittlere Feld. Ob es ein Wort ist, entscheidet hier niemand.
+function mitWort() {
+  const s = post.anwenden(teamPartie(["Team Krebs", "Ben"]), { id: "s", typ: "starten", wer: 0, zugNr: 0 }).stand;
+  return { stand: s, steine: s.spieler[s.amZug].steine.filter(nr => !r.istJoker(nr)).slice(0, 2).map((stein, i) => ({ stein, feld: ["H8", "H9"][i], buchstabe: r.steinInfo(stein).buchstabe })) };
 }
 
 // ---------- Ausführen ----------
