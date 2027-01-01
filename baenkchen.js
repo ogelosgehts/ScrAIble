@@ -170,7 +170,7 @@ function empfangen(n) {
     }
     // Für ueben.js: Solange ihr gegeneinander spielt, wäre das Üben ein Spickzettel.
     const spielt = !["lobby", "ende"].includes(n.phase) && !n.raus;
-    schreiben("bankpartie", { laeuft: !n.allein && spielt, zeit: Date.now(),
+    schreiben("bankpartie", { laeuft: !n.allein && spielt && !n.schautZu, zeit: Date.now(),
       ...antrieb ? {} : { offen: spielt ? "spiel" : n.phase === "lobby" ? "lobby" : null, leute: n.leute.map((p, i) => ({ name: p.name, ich: i === n.sitz, raus: p.raus })) } }); // für die Startseite
     const gewendet = bankWechseln(vorher);
     plaetzeAbgleichen(vorher, gewendet);

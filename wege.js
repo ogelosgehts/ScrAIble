@@ -13,8 +13,9 @@ export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
 
 // ---------- Partien übers Internet ----------
 
-// Jede: { raum, schluessel, ich, name, person, geraet, zuschauer, offen, fach, offenUm, zeit }. In Teams ist name das Team und person, wer hier spielt.
-// geraet: Kennung im Nebenraum, siehe nebenraum.js. zuschauer: Hier schaut nur jemand zu, offen: Bei diesen Namen liegen die Steine offen.
+// Jede: { raum, schluessel, ich, name, person, geraet, zuschauer, offen, leiht, tribuene, fach, offenUm, zeit }. In Teams ist name das Team und person, wer hier spielt.
+// geraet: Kennung im Raum des Teams, siehe nebenraum.js. zuschauer: Hier schaut nur jemand zu, offen: Bei diesen Namen liegen die Steine offen,
+// leiht: Mit den Steinen dieser Person rätselt man gerade mit, tribuene: { id, zettel }, die eigenen Tipps, siehe tipps.js.
 // offenUm: zuletzt hier geöffnet, zeit: zuletzt etwas passiert
 const FERTIG_ZEIGEN_MS = 3 * 86400000;  // so lange steht eine beendete noch auf der Startseite, vielleicht kommt eine Revanche
 const BEHALTEN_MS = 31 * 86400000;      // danach ist sie auch auf dem Server weg
