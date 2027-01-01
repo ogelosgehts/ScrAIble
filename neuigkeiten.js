@@ -8,6 +8,8 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-01",
+    ["besser", "Anzweifeln steht beim Zug", "Der Knopf sitzt jetzt direkt hinter dem letzten Wort statt neben dem Namen. So ist klar, was du anzweifelst."],
+    ["repariert", "Das Brett rutscht nicht mehr", "Bei langen Namen und auf kleinen Handys verschob es sich, sobald dein erster Stein lag. Jetzt bleibt es stehen."],
     ["besser", "Einladung schneller annehmen", "Unter der Kamera ist jetzt gleich ein Feld für den Link. Füg ihn ein, und die Partie öffnet sich von selbst."],
     ["besser", "Große Runden leichter finden", "„Für große Runden“ hat jetzt eine eigene Karte mit Bild unter „Zusammen spielen“."],
     ["repariert", "Vom Browser in die App wechseln", "Ist die App noch auf einem alten Stand, holt sie sich den neuen jetzt von allein. Danach geht es gleich mit eurer Partie weiter."],

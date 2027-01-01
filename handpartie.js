@@ -7,7 +7,7 @@
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
 import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen, geschenkFeld, geschenkGefunden, geschenkNaehe } from "./partie.js";
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
-import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, revancheFragen, revancheFrageZu, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
+import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, wessen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, revancheFragen, revancheFrageZu, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
 import { bankMit, knopf, luft, zugKnoepfe, rueckgaengig, rueckfristStarten, urteilSatz, zurueckSatz, siegText, aufgegebenSatz, wortBild, geraetSchalter, geraetSchalten, siegOtter, aufgegebenSaetze, pokeKnopf } from "./baenkchen.js";
 import { kleinesBrett } from "./kleinbrett.js";
@@ -336,12 +336,25 @@ function zeigen() {
     ...stand.runde ? { sitz: 0, amZug: 0, leute: [sicht.leute[sitz]] } : {} }); // das Bänkchen kennt nur dieses Gerät, es können ja zwanzig sein
   // Beide Bänkchen sind neu, aber nur das offene ist schon gezeigt.
   if (!verdeckt && (!schautZu() || geliehen() !== null)) frisch = false;
+  engStellen();
   bewegen();
   geschenkMelden();
   if (!auftritt) tribuene.aufloesen(); // sonst erst, wenn das Wort gezählt ist
   mitschreiben(stand);
   wartenErklaeren();
 }
+
+// Braucht der Text über dem Brett mehr Platz als da ist, wird er kleiner. Sonst rutscht das Brett, sobald der erste Stein liegt.
+function engStellen() {
+  const lage = $("#spiel-lage"), teile = lage.querySelectorAll(":scope > *, .k-zuletzt > button");
+  lage.classList.remove("eng");
+  if (!teile.length || !lage.closest(".im-zug")) return;
+  const rest = lage.getBoundingClientRect(), hochkant = innerWidth < 700 && innerHeight > innerWidth; // hochkant wächst die Zeile mit, quer und am iPad ist sie fest
+  const platz = hochkant ? parseFloat(getComputedStyle(lage).minHeight) : rest.height;
+  lage.classList.toggle("eng", Math.max(...[...teile].map(e => e.getBoundingClientRect().bottom)) - rest.top + lage.scrollTop > platz + 0.5);
+}
+addEventListener("resize", engStellen);
+document.fonts?.ready.then(engStellen);
 
 // Einmal je Gerät, und nur solange noch niemand selbst darauf gekommen ist
 let erklaerenSpaeter = null;
@@ -502,6 +515,12 @@ function steineImSatz(p, woerter) {
 }
 
 const titel = text => el("h1", {}, text), satz = (text, klasse = "") => el("p", { klasse }, text);
+// Steht gleich hinter dem Satz über den letzten Zug. Vorgelesen wird, wessen Zug gemeint ist.
+function zweifelKnopf() {
+  const k = knopf("anzweifeln", "Anzweifeln");
+  k.setAttribute("aria-label", `${wessen(name(stand.offen.wer))} Zug anzweifeln`);
+  return k;
+}
 const mitZweifel = (s, zweifel) => el("div", { klasse: "k-zuletzt" }, s, zweifel);
 // Was der eigene Entwurf bringt, oder was daran noch nicht stimmt. In der Wartezeit steht dabei, dass es der eigene ist.
 function vorschau() {
@@ -527,7 +546,7 @@ function ansichtWaehlen(auswahl) {
   };
   if (geliehen() !== null) return mitraetseln();
   if (schautZu()) return { lage: [titel(stand.zugNr === 1 ? `${dran} fängt an` : `${dran} ist dran`), satz(meldung ?? (stand.zugNr === 1 && !fremdesZurueck() ? loseSatz() : zuletztSatz())), tribuene.zeile() ?? satz("Du schaust zu.", "hinweis")], ...zuschauKnoepfe() };
-  const zweifel = darfZweifeln(stand, wer()), hilfe = zweifel ? knopf("anzweifeln", "Anzweifeln") : null;
+  const zweifel = darfZweifeln(stand, wer()), hilfe = zweifel ? zweifelKnopf() : null;
   if (binRaus()) return { lage: [titel(ihr("Du hast aufgegeben", "Ihr habt aufgegeben")), satz(meldung ?? `${dran} ist dran. ${letzterSatz()}`), tribuene.zeile()].filter(Boolean), ...zuschauKnoepfe() };
   if (stand.amZug !== wer()) return {
     // Zu dritt darf auch anzweifeln, wer noch nicht dran ist.

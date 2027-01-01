@@ -6,7 +6,7 @@ import { einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import { brettseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild, ruhig,
-  steineText, aufzaehlen, imWasser, zumStart, auszaehlenSicher, revancheFragen, revancheFrageZu, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
+  steineText, aufzaehlen, wessen, imWasser, zumStart, auszaehlenSicher, revancheFragen, revancheFrageZu, beiTippWeiter, danebenSchliesst, linkTeilen as teilen
 } from "./hilfen.js";
 import * as buehne from "./buehne.js";
 import * as beutel from "./beutel.js";
@@ -613,14 +613,14 @@ function ablageZeichnen() {
       stand.offline ? knopf("zurueckziehen", "Doch nicht anzweifeln", "leise") : null);
   } else if (stand.offline && stand.phase === "legen") {
     mitte = el("div", { klasse: "zugknoepfe" },
-      stand.offen ? knopf("anzweifeln", "Anzweifeln", "breit") : null,
+      stand.offen ? knopf("anzweifeln", `${wessen(stand.spieler[stand.offen.wer].name)} Zug anzweifeln`, "breit") : null,
       stand.beutel.length >= 7 ? knopf("tauschen", "Tauschen") : null, knopf("passen", "Passen"));
   } else if (stand.phase === "ende" && !auftritt) {
     // Wer allein gespielt hat, will danach eher in die Lobby als noch einmal gegen sich selbst antreten.
     const allein = spieltAllein(stand);
     mitte = allein ? knopf("lobby", "Zur Lobby", "haupt") : knopf("revanche", "Revanche", "haupt");
     zweit = allein ? knopf("revanche", "Noch mal", "zweit") : knopf("lobby", "Zur Lobby", "zweit");
-    if (stand.offline && stand.offen) mitte = el("div", { klasse: "zugknoepfe" }, knopf("anzweifeln", "Anzweifeln", "breit"), knopf("revanche", "Revanche", "haupt breit"));
+    if (stand.offline && stand.offen) mitte = el("div", { klasse: "zugknoepfe" }, knopf("anzweifeln", `${wessen(stand.spieler[stand.offen.wer].name)} Zug anzweifeln`, "breit"), knopf("revanche", "Revanche", "haupt breit"));
   }
   einsetzen($("#ablage-rest"), mitte, zweit);
 }
