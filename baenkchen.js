@@ -12,7 +12,7 @@ import { einladung, zufallsId } from "./verbindung.js";
 import { handyseite } from "./tisch.js";
 import {
   $, el, lesen, schreiben, melden, fragen, einsetzen, beiTun, steinBild,
-  steineText, punkteText, aufzaehlen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser,
+  steineText, punkteText, aufzaehlen, wessen, dudenAdresse, ruhig, schief, ticken, tastfeld, otterBild, imWasser,
   zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, beiTippWeiter, mitMaus
 } from "./hilfen.js";
 import { schuettbeutel, hochnehmen, abstellen } from "./beutel.js";
@@ -555,7 +555,7 @@ function spielZeichnen(lange) {
     lage.push(wortBild(erstes));
     if (weitere.length) lage.push(el("div", { klasse: "weitere" }, ...weitere.map(w => wortBild(w, "klein"))));
     if (s.phase === "ende") return;
-    const zweifeln = knopf("anzweifeln", "Anzweifeln");
+    const zweifeln = knopf("anzweifeln", s.allein ? "Anzweifeln" : `${wessen(wieHeisst(z.wer))} Zug anzweifeln`);
     lage.push(zurueck ? el("div", { klasse: "nebeneinander" }, zweifeln, zurueck) : zweifeln); // allein: Unten stehen schon die Knöpfe der anderen Seite
   }
 

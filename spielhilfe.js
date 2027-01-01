@@ -44,7 +44,7 @@ const klappe = (name, offen, liste) => el("details", { open: offen }, el("summar
 
 const partie = weg => [
   ["Reihum", "Du legst ein Wort, tauschst Steine oder passt."],
-  ["Anzweifeln", "Ob ein Wort gilt, entscheidet ihr. Wer es nicht glaubt, zweifelt es an, dann schlagt ihr nach. Das geht, bis die nächste Person legt."],
+  ["Anzweifeln", "Ob ein Wort gilt, entscheidet ihr. Wer es nicht glaubt, tippt beim letzten Zug auf „Anzweifeln“, dann schlagt ihr nach. Das geht, bis die nächste Person legt."],
   VERLEGT[weg] ?? ["Zug rückgängig", `Nimmt dein Wort 20 Sekunden lang zurück, solange noch niemand anderes etwas getan hat.${weg ? "" : " Mit Codes und am iPad ohne Internet geht das nicht."}`],
   !weg || weg === "netz" || weg === "code" ? ["Vorausplanen", `${weg ? "Leg beim Warten" : "Hast du dein eigenes Brett vor dir, leg beim Warten"} schon Steine hin. Das siehst nur du.`] : null,
   ["reihum", "code", "netz"].includes(weg) ? ["Punktezettel", "Tippe oben auf die Namen, dann siehst du alle Züge."] : null,
