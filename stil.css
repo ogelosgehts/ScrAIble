@@ -866,10 +866,17 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 /* Der Punkt sagt: Hier steht etwas, das du noch nicht gelesen hast. */
 #start-neu.ungelesen::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: var(--warnung); vertical-align: 1px; }
 
-#start-wie { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: max(16px, var(--unten)); }
-#start-wie h1 { margin: auto 16px 20px; text-align: center; }
+#start-wie, #start-gross { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: max(16px, var(--unten)); }
+#start-wie h1, #start-gross h1 { margin: auto 16px 20px; text-align: center; }
 #start-wie .karten { width: min(100%, 480px); margin: 0 auto; padding: 0 16px; }
 #wie-brett { margin: 14px auto auto; }
+/* Für große Runden: Auf der Seite davor nur eine Zeile, es ist nicht der gewöhnliche Weg. */
+#wie-gross { display: grid; gap: 1px; width: min(100% - 32px, 448px); min-height: 60px; margin: 16px auto 0; padding: 9px 16px; } #wie-gross b { font-size: 18px; } #wie-gross span { font-size: 15px; font-weight: 400; color: var(--leise); } #wie-gross[hidden] { display: none; }
+#start-gross > p { max-width: 420px; margin: -6px auto 18px; padding: 0 16px; text-align: center; text-wrap: balance; color: var(--leise); }
+#start-gross .karten { width: min(100%, 480px); margin: 0 auto auto; padding: 0 16px; } #start-gross .karte { aspect-ratio: auto; grid-template-rows: 150px auto 1fr; } #start-gross .karte > b { padding-bottom: 3px; } #start-gross .karte > small { padding: 0 10px 14px; font-size: 15px; font-weight: 500; line-height: 1.3; text-wrap: balance; }
+.karte.gleichzeitig { --grund: var(--b3b); color: #fff; } .karte.teams { --grund: var(--b2b); }
+@media (min-width: 700px) { #start-gross .karten { width: min(100%, 700px); margin-bottom: auto; } #start-gross .karte { grid-template-rows: 210px auto 1fr; } #start-gross .karte > small { font-size: 17px; } }
+@media (orientation: landscape) and (max-height: 480px) { #start-gross .karten { grid-template-columns: 1fr 1fr !important; } #start-gross .karte { grid-template-rows: 96px auto 1fr; } #start-gross h1 { font-size: 22px; margin-bottom: 8px; } }
 
 @media (max-height: 760px) and (orientation: portrait) { .karte { aspect-ratio: 1 / .8; } #start-haupt { gap: 16px; } }
 /* Breite Bildschirme: links der Name, rechts die Karten */
@@ -880,7 +887,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
   #start-haupt { max-width: 640px; } #start-inhalt { gap: 20px; }
   #start .schriftzug:not(.gerade) { --mass: 60px; }
   #start .schriftzug.gerade { --mass: 48px; }
-  #start-wie h1 { font-size: 34px; margin-bottom: 28px; }
+  #start-wie h1, #start-gross h1 { font-size: 34px; margin-bottom: 28px; }
   #start-wie .karten { width: min(100%, 1000px); grid-template-columns: repeat(auto-fit, minmax(0, 300px)); justify-content: center; }
   #start-wie .karte { width: 100%; }
 }

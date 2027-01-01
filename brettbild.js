@@ -42,6 +42,9 @@ const handy = art => geraet(32, 58, 5, s("rect", { x: 2, y: 3, width: 28, height
     : []);
 const tablet = () => geraet(84, 64, 6, s("rect", { x: 3, y: 3, width: 78, height: 58, rx: 3.5, fill: "#40352A" }), s("g", { transform: "translate(5 5) scale(.36)" }, ...brettTeile(ZWEITES)),
   s("rect", { x: 62.5, y: 6, width: 16, height: 30, rx: 1, fill: "var(--papier)" }), s("path", { d: "M65 11h4M72 11h4M65 16h4M72 16h4M65 21h4M72 21h4M70.5 9v24", stroke: "#8b8577", "stroke-width": 1.2, fill: "none" }));
+// Sanduhr, 36 mal 52. Oben liegt noch Sand, unten wächst der Haufen.
+const sanduhr = () => [s("path", { d: "M5 5h26c0 11-9 15-9 21s9 10 9 21h-26c0-11 9-15 9-21s-9-10-9-21z", fill: "#FFF9EA" }), s("path", { d: "M9.5 13h17c-2 5-6.500 7-7.500 12h-2c-1-5-5.500-7-7.500-12zM8 47c1-7 6-8 9.500-12h1c3.500 4 8.500 5 9.500 12z", fill: "#D9A441" }),
+  s("path", { d: "M18 24v14", stroke: "#D9A441", "stroke-width": 1.6 }), s("rect", { x: 1, y: 0, width: 34, height: 5.5, rx: 2, fill: "#6B4F33" }), s("rect", { x: 1, y: 46.5, width: 34, height: 5.5, rx: 2, fill: "#6B4F33" })];
 const strich = (d, mehr = {}) => s("path", { d, fill: "none", stroke: "currentColor", "stroke-width": 3.4, "stroke-linecap": "round", "stroke-linejoin": "round", ...mehr });
 
 export const SZENEN = {
@@ -54,7 +57,11 @@ export const SZENEN = {
     strich("M42 44C66 12 134 12 158 44", { "stroke-dasharray": "0.1 9", "stroke-width": 4.4 }), strich("M158 44l-3-13M158 44l-13-2"), strich("M42 44l3-13M42 44l13-2")),
   // Zwei Handys, eins zeigt dem anderen einen Code.
   code: () => szene(g("translate(34 30) scale(1.25)", ...handy("code")), g("translate(128 30) scale(1.25) rotate(4 16 29)", ...handy("brett")),
-    strich("M84 58h30M84 58l8-7M84 58l8 7", {}), strich("M84 78h30M114 78l-8-7M114 78l-8 7"))
+    strich("M84 58h30M84 58l8-7M84 58l8 7", {}), strich("M84 78h30M114 78l-8-7M114 78l-8 7")),
+  // Alle legen auf dasselbe Brett, dazwischen läuft die Sanduhr.
+  gleichzeitig: () => szene(g("translate(12 14) rotate(-8 16 29)", ...handy("brett")), g("translate(48 62) rotate(-4 16 29)", ...handy("brett")), g("translate(156 14) rotate(8 16 29)", ...handy("brett")), g("translate(120 62) rotate(4 16 29)", ...handy("brett")), g("translate(82 8)", ...sanduhr())),
+  // Zwei Handys, ein Bänkchen, und das zweimal.
+  teams: () => szene(...[10, 110].flatMap(x => [g(`translate(${x + 4} 14) rotate(-5 16 29)`, ...handy("brett")), g(`translate(${x + 44} 14) rotate(5 16 29)`, ...handy("brett")), g(`translate(${x + 4} 92)`, s("rect", { y: 2, width: 72, height: 19, rx: 4, fill: "rgb(30 18 6 / .3)" }), s("rect", { width: 72, height: 19, rx: 4, fill: "#6B4F33" }), steinchen(5.5, 4, 6, 9.4))]))
 };
 
 // Handy und iPad, und was dazwischen nicht klappt. wo: "handy", "mitte" oder "ipad"

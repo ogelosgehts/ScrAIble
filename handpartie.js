@@ -71,7 +71,8 @@ const darfSetzen = () => binDran() || probiert();
 
 // aufgeben: Jemand wollte die Partie auf der Startseite entfernen und den anderen Bescheid geben.
 // raum: welche der Partien übers Internet
-export async function handpartieStarten(derWeg, { inhalt = null, neu = false, aufgeben = false, raum = null } = {}) {
+// art: Spielart einer neuen Partie übers Internet: null, "gleichzeitig" oder "teams"
+export async function handpartieStarten(derWeg, { inhalt = null, neu = false, aufgeben = false, raum = null, art = null } = {}) {
   weg = derWeg;
   if (location.hash !== `#${weg}` && !raum) history.replaceState(null, "", `#${weg}`); // der Schlüssel aus der Einladung bleibt nicht in der Adresse stehen
   if (!$("link[href='hand.css']")) document.head.append(el("link", { rel: "stylesheet", href: "hand.css" }));
@@ -87,7 +88,7 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
     if (!document.hidden && verpasst) return weg === "netz" ? netzZeigen() : zeigen();
     if (document.hidden && weg === "reihum" && stand && stand.phase === "legen" && !zu) { zu = true; gerade = false; zeigen(); }
   });
-  if (weg === "netz") { netzStarten(inhalt, neu, raum); if (aufgeben && spielt()) aufgebenFragen(); return; }
+  if (weg === "netz") { netzStarten(inhalt, neu, raum, art); if (aufgeben && spielt()) aufgebenFragen(); return; }
 
   const alt = neu ? null : partieLesen(weg);
   if (alt && !pruefeStand(alt.stand)) { ({ stand, ablage = null } = alt); gesehen = wortKennung(stand); }
@@ -696,16 +697,16 @@ async function zugEinlesen(paket) {
 // ---------- Übers Internet ----------
 
 // Es können beliebig viele nebeneinander laufen. Eine Einladung, die hier schon liegt, führt wieder in ihre Partie.
-function netzStarten(einladung, neu, raum) {
+function netzStarten(einladung, neu, raum, art) {
   if (einladung) return netzOeffnen(netzLesen(einladung.raum) ?? { ...einladung, ich: null, fach: post.neuesFach() });
   const alt = neu ? null : raum ? netzLesen(raum) : netzPartien()[0];
   if (alt) return netzOeffnen(alt);
   if (raum || !briefkasten.erreichbar()) return zumStart();
-  netzFragen();
+  netzFragen(art);
 }
 
 // Wer einlädt, sagt gleich, wie viele es werden. Dann geht es von allein los, sobald alle da sind.
-function netzFragen() {
+function netzFragen(art) {
   const feld = namensFeld("Dein Name", lesen("name"), { required: true });
   const zahlen = Array.from({ length: PERSONEN_BIS - 1 }, (_, i) => i + 2);
   const anzahl = el("fieldset", { klasse: "anzahl" }, el("legend", {}, "Wie viele spielen mit?"),

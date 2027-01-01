@@ -34,8 +34,9 @@ export function netzEinladungLesen(text) {
 export const siegel = (raum, nr) => new TextEncoder().encode(`${raum}:${nr}`);
 
 // geduldig(): Schaut dieses Handy nur zu?
+// packen, auspacken: Was im Brief steht. Ohne Angabe ist es eine Partie, siehe post.js. In einem Nebenraum ist es etwas anderes, siehe nebenraum.js.
 // aufPost({ nr, stand, ids }) | aufPost({ nr, fehler }): letzter Stand auf dem Server, nr 0 heißt leer. aufAngenommen(nr), aufStatus(offen)
-export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus, geduldig = () => false }) {
+export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus, geduldig = () => false, packen = briefSchreiben, auspacken = briefLesen }) {
   const schluesselBereit = crypto.subtle.importKey("raw", alsBytes(schluessel), ROH, false, ["encrypt", "decrypt"]);
   let ws = null, offen = false, beendet = false, versuche = 0, wiederholung = null, stille = null, schlange = Promise.resolve();
 
@@ -75,7 +76,7 @@ export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus, g
       try {
         const bytes = alsBytes(n.daten);
         const klar = await crypto.subtle.decrypt({ ...ROH, iv: bytes.slice(0, 12), additionalData: siegel(raum, n.nr) }, await schluesselBereit, bytes.slice(12));
-        Object.assign(post, briefLesen(JSON.parse(new TextDecoder().decode(klar))));
+        Object.assign(post, auspacken(JSON.parse(new TextDecoder().decode(klar))));
       } catch { post.fehler = "kaputt"; }
     }
     if (!offen) { offen = true; versuche = 0; aufStatus(true); }
@@ -96,9 +97,9 @@ export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus, g
 
   return {
     sofort,
-    async senden({ nr, stand, ids }) {
-      const iv = crypto.getRandomValues(new Uint8Array(12)), w = ws;
-      const geheim = await crypto.subtle.encrypt({ ...ROH, iv, additionalData: siegel(raum, nr) }, await schluesselBereit, new TextEncoder().encode(JSON.stringify(briefSchreiben({ stand, ids }))));
+    async senden(brief) {
+      const { nr } = brief, iv = crypto.getRandomValues(new Uint8Array(12)), w = ws;
+      const geheim = await crypto.subtle.encrypt({ ...ROH, iv, additionalData: siegel(raum, nr) }, await schluesselBereit, new TextEncoder().encode(JSON.stringify(packen(brief))));
       const daten = alsText(new Uint8Array([...iv, ...new Uint8Array(geheim)]));
       if (w === ws && w?.readyState === WebSocket.OPEN) w.send(JSON.stringify({ typ: "ablegen", nr, daten }));
     },

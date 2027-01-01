@@ -866,6 +866,18 @@ function zuZweit() {
   return { s, a, b };
 }
 
+test("Übers Internet", "Nebenraum: Je Gerät gilt der jüngste Eintrag, gleich in welcher Reihenfolge, Fremdes fällt heraus", () => {
+  const a = { geraeta1: { um: 5, x: 1 }, geraetb1: { um: 2, x: 2 } }, b = { geraetb1: { um: 3, x: 3 }, geraetc1: { um: 1, x: 4 } };
+  gleich(post.zusammenlegen(a, b), post.zusammenlegen(b, a));
+  gleich(post.zusammenlegen(a, b).geraetb1.x, 3);
+  const viele = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`geraet${100 + i}`, { um: i }]));
+  gleich(Object.keys(post.zusammenlegen(viele, {})).length, 60);
+  gleich("geraet189" in post.zusammenlegen(viele, {}), true);
+  const brief = post.zettelSchreiben({ ...a, "GERÄT": { um: 1 }, geraetx1: { um: "1" }, geraety1: null, geraetz1: { um: 9, x: 99 } });
+  gleich(Object.keys(post.zettelLesen(brief, e => e.x < 50)), ["geraeta1", "geraetb1"]);
+  for (const kaputt of [null, {}, { v: 2, leute: a }, { v: 1, leute: null }]) gleich(post.zettelLesen(kaputt), {});
+});
+
 test("Übers Internet", "Treten zwei gleichzeitig bei, bekommt nur einer den Platz", () => {
   const { s, b } = zuZweit();
   let c = { nr: 1, stand: { ...p.neuerStand({ raum: "netz", vermittlerToken: "netz" }), spieler: [{ token: "platz-0", name: "Anna", steine: [], punkte: 0 }] }, ids: ["e"], offen: null };

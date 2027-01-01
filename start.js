@@ -21,7 +21,7 @@ import { netzAbgleichen } from "./abgleich.js";
 import * as ton from "./ton.js";
 
 // Diese Seiten gehören zusammen und wechseln ohne Neuladen, siehe app.js.
-const SEITEN = ["#start", "#zusammen", "#einladung", "#einladung-ipad", "#scannen"];
+const SEITEN = ["#start", "#zusammen", "#grosse-runde", "#einladung", "#einladung-ipad", "#scannen"];
 export const istStart = adresse => SEITEN.some(s => adresse.endsWith(s));
 
 let scanner = null; // schließt die offene Kamera
@@ -38,21 +38,22 @@ export function startseite() {
   abgleich = netzAbgleichen(nachgucken);
 }
 
-const zurueck = () => { if (history.state?.vonStart) history.back(); else { history.replaceState(null, "", "#start"); seiteZeigen(); } };
+const zurueck = () => { if (history.state?.vonStart) history.back(); else { history.replaceState(null, "", location.hash === "#grosse-runde" ? "#zusammen" : "#start"); seiteZeigen(); } };
 const oeffnen = hash => { history.pushState({ vonStart: true }, "", hash); seiteZeigen(); };
 
 function seiteZeigen() {
-  const { hash } = location, wie = hash === "#zusammen", kamera = !wie && hash !== "#start";
+  const { hash } = location, wie = hash === "#zusammen", gross = hash === "#grosse-runde", kamera = !wie && !gross && hash !== "#start";
   nichtsOffen();
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   scanner?.abort();
   scanner = null;
   $("#start").hidden = kamera;
-  $("#start-haupt").hidden = wie;
+  $("#start-haupt").hidden = wie || gross;
   $("#start-wie").hidden = !wie;
+  $("#start-gross").hidden = !gross;
   $("#start").scrollTop = 0;
   if (kamera) return einladungAnnehmen(hash === "#einladung-ipad");
-  if (!wie) uebersichtZeichnen();
+  if (!wie && !gross) uebersichtZeichnen();
 }
 
 const los = ziel => { if (ziel.weg !== "brett") history.pushState(null, "", `#${ziel.weg === "raum" ? "ipad" : ziel.weg}${ziel.raum ? `-${ziel.raum}` : ""}`); return hingehen(ziel); };
@@ -149,10 +150,16 @@ function wieZeichnen() {
     el("button", { type: "button", klasse: `karte ${weg}`, onclick: tun }, el("span", { klasse: "bild" }, SZENEN[weg]()), el("b", {}, name))));
   $("#wie-brett").hidden = !istKlein;
   $("#wie-brett").onclick = () => neu("brett");
+  // Ab etwa fünf Leuten wird das Warten lang. Dafür gibt es eigene Spielarten, alle übers Internet.
+  $("#wie-gross").hidden = !erreichbar();
+  $("#wie-gross").onclick = () => oeffnen("#grosse-runde");
+  $("#gross-karten").replaceChildren(...[["gleichzeitig", "Alle gleichzeitig", "Dieselben Steine für alle, zwei Minuten Zeit. Das beste Wort kommt aufs Brett."], ["teams", "In Teams", "Jedes Team teilt sich ein Bänkchen und berät, was es legt."]].map(([art, name, satz]) =>
+    el("button", { type: "button", klasse: `karte ${art}`, onclick: () => neu("netz", art) }, el("span", { klasse: "bild" }, SZENEN[art]()), el("b", {}, name), el("small", {}, satz))));
 }
 
 // Übers Internet laufen beliebig viele Partien nebeneinander. Auf jedem anderen Weg liegt höchstens eine. Bevor eine neue sie ersetzt, wird gefragt.
-async function neu(weg) {
+// art: "gleichzeitig", "teams" oder null für eine gewöhnliche Partie
+async function neu(weg, art = null) {
   const alt = weg !== "netz" && laufende().find(o => o.weg === weg);
   if (alt) {
     const wahl = await fragen("Hier läuft noch eine Partie", `${alt.leute.filter(l => !l.raus).map(l => l.name).join(", ")}: ${alt.text}.`, [["weiter", "Weiterspielen", "haupt"], ["neu", "Neue Partie", "", "Die alte geht verloren."]]);
@@ -160,7 +167,7 @@ async function neu(weg) {
     if (wahl === "weiter") return los({ weg });
     if (weg === "brett") entfernen({ weg });
   }
-  los({ weg, neu: true });
+  los({ weg, art, neu: true });
 }
 
 // ---------- Einladungen ----------
@@ -221,12 +228,12 @@ export function verstehen(text) {
 
 // Öffnet einen Weg ohne Umweg über die Adresse. inhalt: was der Scanner mitgebracht hat. neu: frische Partie.
 // aufgeben: Auf der Startseite wollte jemand die Partie los sein, siehe wege.js
-export async function hingehen({ weg, inhalt = null, neu = false, aufgeben = false, raum = null }) {
+export async function hingehen({ weg, inhalt = null, neu = false, aufgeben = false, raum = null, art = null }) {
   abgleich?.beenden(); // ab hier hält die Partie ihre Leitung selbst
   abgleich = null;
   $("#start").hidden = $("#scanner").hidden = true;
   if (weg === "brett") { location.hash = "#brett"; return; }
   if (weg === "raum") { const ziel = inhalt ?? lesen("raum"); if (ziel) bankStarten(ziel); else location.hash = "#start"; return; }
   if (weg === "offline") return (await import("./offlinebank.js")).offlineBankStarten(inhalt);
-  return (await import("./handpartie.js")).handpartieStarten(weg, { inhalt, neu, aufgeben, raum });
+  return (await import("./handpartie.js")).handpartieStarten(weg, { inhalt, neu, aufgeben, raum, art });
 }

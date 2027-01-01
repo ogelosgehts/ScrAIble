@@ -151,3 +151,22 @@ export function briefLesen(brief) {
     ...stand.vorige && !partieLesen(stand.vorige) ? { vorige: null } : {} };
   return { stand: { ...stand, marke: null, inHand: null, inHandBuchstabe: null, ...veraltet }, ids };
 }
+
+// ---------- Was nebenan liegt ----------
+
+// Im Nebenraum hat jedes Gerät einen Eintrag: { Gerät: { um, … } }, siehe nebenraum.js.
+const ZETTEL_FASSUNG = 1, ZETTEL_BIS = 60; // so viele Einträge, die jüngsten bleiben
+
+// Je Gerät gilt der jüngste Eintrag. um: wann er geschrieben wurde. Die Reihenfolge der Briefe ist damit gleich.
+export function zusammenlegen(a, b) {
+  const alle = { ...a };
+  for (const [id, e] of Object.entries(b)) if (!alle[id] || e.um > alle[id].um) alle[id] = e;
+  return Object.fromEntries(Object.entries(alle).sort((x, y) => y[1].um - x[1].um || (x[0] < y[0] ? -1 : 1)).slice(0, ZETTEL_BIS));
+}
+
+export const zettelSchreiben = leute => ({ v: ZETTEL_FASSUNG, leute });
+// Wer den Link hat, kann alles schicken. Was nicht passt, fällt einzeln heraus.
+export function zettelLesen(brief, passt = () => true) {
+  if (brief?.v !== ZETTEL_FASSUNG || typeof brief.leute !== "object" || brief.leute === null) return {};
+  return Object.fromEntries(Object.entries(brief.leute).filter(([id, e]) => /^[a-z0-9]{8,32}$/.test(id) && typeof e === "object" && e !== null && Number.isSafeInteger(e.um) && passt(e)).slice(0, 2 * ZETTEL_BIS));
+}
