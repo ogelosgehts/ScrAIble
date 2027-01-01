@@ -417,7 +417,7 @@ function beitreten(leitung, n) {
 }
 
 // In der Lobby zählen Handys, nicht Namen. Wer neu dazukommt, bekommt den Platz eines Handys, das nicht mehr da ist:
-// den mit demselben Namen, etwa nach dem Wechsel von Safari in die App, oder irgendeinen, wenn alle vier belegt sind.
+// den mit demselben Namen, etwa nach dem Wechsel von Safari in die App, oder irgendeinen, wenn alle belegt sind.
 function platzRaeumen({ geraet, name }) {
   if (stand.phase !== "lobby" || stand.spieler.some(p => p.token === geraet)) return;
   const wieIch = p => p.name.toLowerCase() === saubererName(name).toLowerCase();
@@ -646,13 +646,17 @@ function lobbyHinweis(da) {
 // Ab drei Personen dreht sich das Brett im Uhrzeigersinn von Seite zu Seite. Dafür müssen alle richtig sitzen.
 const sitztRundherum = () => QUER.matches && stand.einstellungen.drehen;
 const SEITEN = ["sitzt unten", "sitzt links", "sitzt oben", "sitzt rechts"];
+// Das iPad hat nur vier Seiten: Zu fünft und zu sechst sitzen an den langen zwei nebeneinander. 0: unten, 1: links, 2: oben, 3: rechts
+const RUNDHERUM = { 5: [0, 0, 1, 2, 3], 6: [0, 0, 1, 2, 2, 3] };
+const ECKEN = { 5: ["unten rechts", "unten links", "links", "oben", "rechts"], 6: ["unten rechts", "unten links", "links", "oben links", "oben rechts", "rechts"] };
+const wo = i => { const ecke = ECKEN[stand.spieler.length]?.[i]; return ecke ? `sitzt ${ecke}` : SEITEN[i]; };
 
 function platzZeichnen(i) {
   const p = stand.spieler[i], lobby = stand.phase === "lobby", viele = stand.spieler.length > 2;
   // Wer allein spielt, hält beide Bänkchen.
   if (lobby && alleinWartet) return el("li", { klasse: "leer" }, i === platzfolge()[0] ? "Du" : "Auch du");
   if (!p) return el("li", { klasse: "leer" }, "Noch frei");
-  const da = verbunden(i), dazu = p.raus ? "hat aufgegeben" : !da ? "Handy entsperren" : lobby && viele ? (sitztRundherum() ? SEITEN[i] : `Platz ${i + 1}`) : null;
+  const da = verbunden(i), dazu = p.raus ? "hat aufgegeben" : !da ? "Handy entsperren" : lobby && viele ? (sitztRundherum() ? wo(i) : `Platz ${i + 1}`) : null;
   return el("li", { klasse: `${da ? "da" : ""} ${tauscht === p.token ? "gewaehlt" : ""}`.trim() },
     lobby && viele ? el("button", { klasse: "name", type: "button", "data-tun": `platz${i}`, "aria-pressed": String(tauscht === p.token), "aria-label": `${p.name}: Platz tauschen` }, p.name) : el("b", {}, p.name),
     dazu ? el("span", {}, dazu) : null,
@@ -680,7 +684,7 @@ function lobbyKnoepfe(da) {
 
 function lobbyZeichnen() {
   const lobby = stand.phase === "lobby", da = platzfolge().filter(verbunden);
-  // In der Lobby ist immer noch ein Platz frei, bis alle vier vergeben sind.
+  // In der Lobby ist immer noch ein Platz frei, bis alle vergeben sind.
   const plaetze = platzfolge(lobby && !alleinWartet ? Math.min(PERSONEN_BIS, Math.max(2, stand.spieler.length + 1)) : lobby ? 2 : undefined);
   if (!lobby || !stand.spieler.some(p => p.token === tauscht) || stand.spieler.length < 3) tauscht = null;
   $("#lobby").hidden = !(lobby || qrOffen);
@@ -707,7 +711,7 @@ async function qrZeichnen(inhalt) {
 }
 
 // Zu zweit sitzt ihr euch gegenüber. Ab drei Personen geht es im Uhrzeigersinn um das iPad: unten, links, oben, rechts.
-const viertelVon = person => stand.spieler.length === 2 ? 2 * platzVon(person) : person;
+const viertelVon = person => stand.spieler.length === 2 ? 2 * platzVon(person) : RUNDHERUM[stand.spieler.length]?.[person] ?? person;
 let gedreht = 0; // in Grad, zählt weiter statt zurückzuspringen, damit sich das Brett immer auf dem kurzen Weg dreht
 function brettDrehen(viertel) {
   const weit = ((viertel * 90 - gedreht) % 360 + 540) % 360 - 180;

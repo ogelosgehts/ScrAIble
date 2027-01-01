@@ -77,7 +77,7 @@ function lage(...liegend) {
 }
 
 // Partie mit festgelegten Bänkchen. beutel: gewünschte Anzahl, der Rest landet auf dem Brett.
-const NAMENSLISTE = ["Anna", "Ben", "Cem", "Dora"], GERAETE = ["a", "b", "c", "d"];
+const NAMENSLISTE = ["Anna", "Ben", "Cem", "Dora", "Emil", "Fee"], GERAETE = ["a", "b", "c", "d", "e", "f"];
 function partie({ personen = 2, steine = [], beutel = null, amZug = 0, brett } = {}) {
   let s = p.neuerStand({ raum: "test", vermittlerToken: "test" });
   for (let i = 0; i < personen; i++) s = p.ausfuehren(s, { typ: "beitreten", wer: "ipad", geraet: GERAETE[i], name: NAMENSLISTE[i] }).stand;
@@ -466,16 +466,16 @@ test("Allein", "Bleibt nach Sichern und Laden allein", () => {
   gleich(p.spieltAllein(stand), true);
 });
 
-test("Ablauf", "Fünfte Person, doppelter und leerer Name werden abgelehnt", () => {
+test("Ablauf", "Siebte Person, doppelter und leerer Name werden abgelehnt", () => {
   let s = p.neuerStand({ raum: "r", vermittlerToken: "t" });
   s = tu(s, "beitreten", "ipad", { geraet: "a", name: "  Anna  " });
   gleich(s.spieler[0].name, "Anna");
   abgelehnt(s, "beitreten", "ipad", { geraet: "b", name: "anna" });
   abgelehnt(s, "beitreten", "ipad", { geraet: "b", name: "   " });
   abgelehnt(s, "starten", "ipad");
-  for (const [geraet, name] of [["b", "Ben"], ["c", "Cem"], ["d", "Dora"]]) s = tu(s, "beitreten", "ipad", { geraet, name });
-  gleich(abgelehnt(s, "beitreten", "ipad", { geraet: "e", name: "Emil" }), "Hier spielen schon vier");
-  gleich(tu(s, "beitreten", "ipad", { geraet: "d", name: "Dorle" }).spieler.map(x => x.name), ["Anna", "Ben", "Cem", "Dorle"], "wer schon da ist, darf sich umbenennen:");
+  for (const [geraet, name] of [["b", "Ben"], ["c", "Cem"], ["d", "Dora"], ["e", "Emil"], ["f", "Fee"]]) s = tu(s, "beitreten", "ipad", { geraet, name });
+  gleich(abgelehnt(s, "beitreten", "ipad", { geraet: "g", name: "Gero" }), "Hier spielen schon sechs");
+  gleich(tu(s, "beitreten", "ipad", { geraet: "f", name: "Finn" }).spieler.map(x => x.name), ["Anna", "Ben", "Cem", "Dora", "Emil", "Finn"], "wer schon da ist, darf sich umbenennen:");
 });
 
 // ---------- Geheimhaltung ----------
@@ -1003,7 +1003,7 @@ const spieleZug = (s, zug) => zug.typ === "wort" ? post.wortLegen(s, s.amZug, zu
 function bisZumWort(s) { while (!s.offen) s = spieleZug(s, irgendwas(s)); return s; }
 
 test("Mehr als zwei", "Es geht reihum, und nur wer dran ist, darf legen", () => {
-  for (const personen of [3, 4]) {
+  for (const personen of [3, 4, 5, 6]) {
     let s = partie({ personen, amZug: 1 });
     const folge = [];
     for (let i = 0; i < 2 * personen - 1; i++) {
@@ -1016,13 +1016,13 @@ test("Mehr als zwei", "Es geht reihum, und nur wer dran ist, darf legen", () => 
   }
 });
 test("Mehr als zwei", "Jede Person bekommt sieben Steine, der Rest bleibt im Beutel", () => {
-  for (const personen of [3, 4]) {
+  for (const personen of [3, 4, 5, 6]) {
     const s = partie({ personen });
     gleich([s.spieler.map(x => x.steine.length), s.beutel.length, p.bestandStimmt(s)], [Array(personen).fill(7), 102 - 7 * personen, true]);
   }
 });
 test("Mehr als zwei", "Auslosung: Das beste Los fängt an, nur bei Gleichstand an der Spitze wird neu gezogen", () => {
-  for (const personen of [3, 4]) {
+  for (const personen of [3, 4, 5, 6]) {
     const dran = new Set();
     let hinten = 0;
     for (let i = 0; i < 300; i++) {
@@ -1037,7 +1037,7 @@ test("Mehr als zwei", "Auslosung: Das beste Los fängt an, nur bei Gleichstand a
   }
 });
 test("Mehr als zwei", "Schluss ist, wenn alle zweimal hintereinander gepasst haben", () => {
-  for (const [personen, bis] of [[2, 4], [3, 6], [4, 8]]) {
+  for (const [personen, bis] of [[2, 4], [3, 6], [4, 8], [6, 12]]) {
     let s = partie({ personen });
     for (let i = 1; i < bis; i++) {
       s = tu(s, "passen", s.amZug);
@@ -1168,7 +1168,7 @@ test("Mehr als zwei", "In der Lobby lassen sich Plätze tauschen", () => {
   abgelehnt(tu(s, "starten", "ipad"), "plaetzeTauschen", "ipad", { person: 0, mit: 1 });
 });
 test("Mehr als zwei", "Kein Handy erfährt fremde Steine, die ganze Partie lang", () => {
-  for (const personen of [3, 4]) {
+  for (const personen of [3, 4, 5, 6]) {
     let s = partie({ personen }), n = 0;
     while (s.phase !== "ende") {
       for (let ich = 0; ich < personen; ich++) {
@@ -1188,7 +1188,7 @@ test("Mehr als zwei", "Nur mit iPad und Codes bleibt es bei zwei: Der Beutel hat
   abgelehnt(leer, "offlineStarten", "ipad", { namen: ["Anna", "Ben", "Cem"], kennung: p.neueKennung() });
   abgelehnt(leer, "mitNamenStarten", "ipad", { namen: ["Anna"] });
   abgelehnt(leer, "mitNamenStarten", "ipad", { namen: ["Anna", "Ben", "anna"] });
-  abgelehnt(leer, "mitNamenStarten", "ipad", { namen: [...NAMENSLISTE, "Emil"] });
+  abgelehnt(leer, "mitNamenStarten", "ipad", { namen: [...NAMENSLISTE, "Gero"] });
   ja(p.pruefeStand({ ...partie({ personen: 3 }), offline: { kennung: p.neueKennung(), nr: 1, faellig: false } }), "ein Stand mit dreien und Codes ist kaputt");
 });
 test("Mehr als zwei", "Sichern und Laden mitten in der Partie, auch wenn jemand ausgestiegen ist", () => {
@@ -1245,7 +1245,7 @@ test("Mehr als zwei", "Nach dem Tausch der Plätze geht es in der neuen Reihenfo
 test("Mehr als zwei", "Ganze Partien mit Zweifeln und Aussteigen: Verlauf, Zettel und Nachlese stimmen", () => {
   const n = zaehlen(), w = r.zufallszahl;
   let raus = 0;
-  for (const personen of [3, 4]) for (let i = 0; i < 20; i++) {
+  for (const personen of [3, 4, 5, 6]) for (let i = 0; i < 20; i++) {
     const { s, zuege } = ganzePartie(partie({ personen, amZug: w(personen) }), x => {
       if (p.dabei(x).length < 3 || w(25)) return x;
       const da = p.dabei(x);
@@ -1282,7 +1282,7 @@ function zuMehrt(personen, kommen = personen) {
 }
 
 test("Übers Internet", "Los geht es, sobald alle da sind, oder früher, wenn die einladende Person will", () => {
-  for (const personen of [3, 4]) {
+  for (const personen of [3, 4, 5, 6]) {
     const { faecher } = zuMehrt(personen);
     for (const f of faecher) gleich([f.stand.phase, f.stand.spieler.map(x => x.name)], ["legen", NAMENSLISTE.slice(0, personen)]);
   }
@@ -1325,9 +1325,9 @@ test("Übers Internet", "Ein Zweifel trifft nur das Wort, das gemeint war, auch 
   gleich(post.aktuell(werfen(e.fach, aktion(e.fach, "anzweifeln", 2, { gegen: 1 }))).zweifler, 2, "das neue Wort darf Cem natürlich anzweifeln:");
   gleich(post.anwenden(s, { typ: "anzweifeln", wer: 2, zugNr: s.zugNr }).ok, true, "ohne die Angabe wie früher:");
 });
-test("Übers Internet", "Zu zweit bleiben die Briefe, wie sie waren. Ab drei brauchen alle die neue Fassung", () => {
-  const { faecher: [a] } = zuMehrt(2), { faecher: [b] } = zuMehrt(3), { faecher: [c] } = zuMehrt(3, 1);
-  gleich([a, b, c].map(f => post.briefSchreiben(f).v), [1, 2, 2]);
+test("Übers Internet", "Zu zweit bleiben die Briefe, wie sie waren. Ab drei und ab fünf brauchen alle eine neuere Fassung", () => {
+  const { faecher: [a] } = zuMehrt(2), { faecher: [b] } = zuMehrt(3), { faecher: [c] } = zuMehrt(3, 1), { faecher: [d] } = zuMehrt(4), { faecher: [e] } = zuMehrt(5), { faecher: [f] } = zuMehrt(6, 1);
+  gleich([a, b, c, d, e, f].map(f => post.briefSchreiben(f).v), [1, 2, 2, 2, 3, 3]);
   for (const f of [a, b, c]) gleich(post.briefLesen(JSON.parse(JSON.stringify(post.briefSchreiben(f)))), { stand: f.stand, ids: f.ids });
   // Eine Einladung aus der alten Fassung kennt die Zahl der Plätze nicht: Es bleiben zwei.
   const { erwartet, ...alt } = zuMehrt(2, 1).faecher[0].stand;
@@ -1963,11 +1963,11 @@ test("Nachlese", "Stellen: für beide höchstens drei, nie Tausch, Passen oder A
   gleich(stationen([]), []);
   gleich(stationen([eintrag(0, 0, "gelegt", 5, 5), eintrag(1, 1, "gelegt", 14, 14)]), [{ nr: 1, wer: 1, art: "treffer" }]);
 });
-test("Nachlese", "Stellen: zu dritt und zu viert höchstens zwei je Person, zuerst etwas Gelungenes", () => {
+test("Nachlese", "Stellen: zu dritt und zu viert höchstens zwei je Person, darüber eine, zuerst etwas Gelungenes", () => {
   const eintrag = (nr, wer, punkte, rot) => ({ nr, wer, art: "gelegt", punkte, hoechste: Math.max(punkte, rot), gewinnAmRest: 0, andere: rot > punkte ? [{ art: "rot", wort: "X", punkte: rot }] : [] });
-  for (const personen of [3, 4]) {
+  for (const personen of [3, 4, 5, 6]) {
     const fertig = Array.from({ length: 40 }, (_, i) => eintrag(i, i % personen, i < 2 * personen ? 30 : 10, 20 + i)), wahl = stationen(fertig, personen);
-    gleich(Array.from({ length: personen }, (_, wer) => wahl.filter(s => s.wer === wer).map(s => s.art).sort()), Array(personen).fill(["rot", "treffer"]));
+    gleich(Array.from({ length: personen }, (_, wer) => wahl.filter(s => s.wer === wer).map(s => s.art).sort()), Array(personen).fill(personen > 4 ? ["treffer"] : ["rot", "treffer"]));
     gleich(wahl.map(s => s.nr), wahl.map(s => s.nr).sort((a, b) => a - b), "in der Reihenfolge der Partie:");
   }
   gleich(stationen([eintrag(0, 2, 14, 14)], 4), [{ nr: 0, wer: 2, art: "treffer" }], "wer nichts gelegt hat, fehlt einfach:");

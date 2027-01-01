@@ -155,7 +155,7 @@ function empfangen(n) {
       stand = n;
       ansicht = "spiel";
       toeneStellen();
-      schreiben("bankpartie", { laeuft: n.phase !== "ende", zeit: Date.now() }); // die Startseite kennt diese Partien von selbst
+      schreiben("bankpartie", { laeuft: n.phase !== "ende" && !n.schautZu, zeit: Date.now() }); // die Startseite kennt diese Partien von selbst
       return zeichnen();
     }
     const vorher = stand?.verdeckt ? zuletztOffen : stand;
@@ -369,9 +369,9 @@ async function poken() {
 document.addEventListener("poke-weg", () => zeichnen());
 
 // Auf wessen Zug dieses Gerät wartet, für den Otter. Beim Herumreichen, solange die Steine verdeckt liegen.
-// Neben dem iPad ohne Verbindung weiß das Handy nicht, wer dran ist.
+// Neben dem iPad ohne Verbindung weiß das Handy nicht, wer dran ist. Wer nur zuschaut, hat dort die Bänkchen der anderen, da säße er im Weg.
 function aufWen() {
-  if (!stand || !verbunden || stand.phase !== "legen" || stand.allein || stand.duBistDran && !stand.verdeckt || antrieb?.klasse === "offline") return null;
+  if (!stand || !verbunden || stand.phase !== "legen" || stand.allein || stand.schautZu || stand.duBistDran && !stand.verdeckt || antrieb?.klasse === "offline") return null;
   return { zug: `${location.hash} ${zugVon(stand)} ${stand.amZug}`, name: stand.leute[stand.amZug].name };
 }
 
@@ -1106,7 +1106,7 @@ function anschliessen() {
     if (!document.hidden && !verbunden) { getrenntSeit = Date.now(); hinweisPlanen(); zeichnen(); }
   });
 
-  for (const zone of ["#bank-mitte", "#spiel-lage", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
+  for (const zone of ["#bank-mitte", "#spiel-lage", "#spiel-baenke", "#spiel-neben", "#spiel-haupt", "#bank-blatt"]) beiTun($(zone), async tun => {
     if (antrieb?.tun(tun)) return;
     if (tun === "neuScannen") { location.hash = "#einladung"; return; }
     if (tun === "start") return zumStart();

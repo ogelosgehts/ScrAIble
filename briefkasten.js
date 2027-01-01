@@ -13,6 +13,7 @@ export const adresse = () => lesen("briefkasten") || ADRESSE; // der gespeichert
 export const erreichbar = () => Boolean(adresse());
 
 const PULS_MS = 25000, STILLE_MS = 8000, HOECHSTENS_MS = 20000;
+const VOLL = 1013, GEDULD_MS = 30000; // siehe worker.js: Es sind zu viele da. Wer nur zuschaut, drängelt dann nicht, sonst werfen sich alle reihum hinaus.
 
 // ---------- Einladung ----------
 
@@ -32,8 +33,9 @@ export function netzEinladungLesen(text) {
 // Raum und Nummer sind mit gesichert: Der Server kann keinen alten Stand unter neuer Nummer ausgeben.
 export const siegel = (raum, nr) => new TextEncoder().encode(`${raum}:${nr}`);
 
+// geduldig(): Schaut dieses Handy nur zu?
 // aufPost({ nr, stand, ids }) | aufPost({ nr, fehler }): letzter Stand auf dem Server, nr 0 heißt leer. aufAngenommen(nr), aufStatus(offen)
-export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus }) {
+export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus, geduldig = () => false }) {
   const schluesselBereit = crypto.subtle.importKey("raw", alsBytes(schluessel), ROH, false, ["encrypt", "decrypt"]);
   let ws = null, offen = false, beendet = false, versuche = 0, wiederholung = null, stille = null, schlange = Promise.resolve();
 
@@ -44,7 +46,7 @@ export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus })
     const w = ws = new WebSocket(`${adresse().replace(/^http/, "ws")}/partie/${raum}`);
     stille = setTimeout(() => w === ws && abbruch(), STILLE_MS);
     w.onopen = () => { if (w === ws) clearTimeout(stille); };
-    w.onclose = w.onerror = () => { if (w === ws) abbruch(); };
+    w.onclose = w.onerror = ({ code }) => { if (w === ws) abbruch(code === VOLL && geduldig()); };
     // Der Reihe nach entschlüsseln, sonst könnte ein alter Stand einen neuen überholen.
     w.onmessage = ({ data }) => {
       clearTimeout(stille);
@@ -58,9 +60,9 @@ export function leitung({ raum, schluessel, aufPost, aufAngenommen, aufStatus })
     alt?.close();
     if (offen) { offen = false; aufStatus(false); }
   }
-  function abbruch() {
+  function abbruch(warten = false) {
     trennen();
-    if (!beendet) wiederholung = setTimeout(verbinden, Math.min(HOECHSTENS_MS, 500 * 2 ** versuche++));
+    if (!beendet) wiederholung = setTimeout(verbinden, warten ? GEDULD_MS : Math.min(HOECHSTENS_MS, 500 * 2 ** versuche++));
   }
   const sofort = () => { versuche = 0; verbinden(); };
 

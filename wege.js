@@ -13,7 +13,8 @@ export const partieSichern = (weg, wert) => schreiben(PLATZ[weg], wert);
 
 // ---------- Partien übers Internet ----------
 
-// Jede: { raum, schluessel, ich, name, fach, offenUm, zeit }. offenUm: zuletzt hier geöffnet, zeit: zuletzt etwas passiert
+// Jede: { raum, schluessel, ich, name, zuschauer, offen, fach, offenUm, zeit }. zuschauer: Hier schaut nur jemand zu, offen: Bei diesen Namen liegen die Steine offen.
+// offenUm: zuletzt hier geöffnet, zeit: zuletzt etwas passiert
 const FERTIG_ZEIGEN_MS = 3 * 86400000;  // so lange steht eine beendete noch auf der Startseite, vielleicht kommt eine Revanche
 const BEHALTEN_MS = 31 * 86400000;      // danach ist sie auch auf dem Server weg
 
@@ -84,12 +85,12 @@ function karte(weg, stand, ich = null) {
 function netzKarte(p) {
   const stand = aktuell(p.fach), leute = stand?.spieler ?? [], ich = p.name ? leute.findIndex(l => l.name === p.name) : p.ich ?? -1;
   const fertig = k => ({ ...k, raum: p.raum });
-  if (!stand || stand.phase === "lobby") return fertig({ weg: "netz", leute: leute.map((l, i) => ({ name: l.name, ich: i === ich })), brett: null, text: stand && ich >= 0 ? "Warten auf Mitspieler" : "Du bist eingeladen" });
+  if (!stand || stand.phase === "lobby") return fertig({ weg: "netz", leute: leute.map((l, i) => ({ name: l.name, ich: i === ich })), brett: null, text: stand && ich >= 0 ? "Warten auf Mitspieler" : p.zuschauer ? "Geht bald los" : "Du bist eingeladen", zuschauer: Boolean(p.zuschauer) });
   if (p.fach.offen) return fertig({ ...karte("netz", stand, ich < 0 ? null : ich), text: "Noch nicht gesendet" });
-  if (ich < 0) return null;
-  if (spielt(stand)) return leute[ich].raus ? null : fertig(karte("netz", stand, ich));
+  if (ich < 0 && !p.zuschauer) return null;
+  if (spielt(stand)) return ich < 0 ? fertig({ ...karte("netz", stand), text: "Du schaust zu", zuschauer: true }) : leute[ich].raus ? null : fertig(karte("netz", stand, ich));
   if (Date.now() - (p.zeit ?? 0) > FERTIG_ZEIGEN_MS) return null;
-  const k = karte("netz", stand, ich);
+  const k = karte("netz", stand, ich < 0 ? null : ich);
   return fertig({ ...k, leute: k.leute.map(l => ({ ...l, dran: false })), text: "Zu Ende", zuEnde: true });
 }
 
@@ -123,7 +124,7 @@ const mitWem = ({ leute }) => aufzaehlen(leute.filter(l => !l.ich && !l.raus).ma
 
 // Fragt nach und nimmt die Partie von der Startseite. Liefert "weg", "aufgeben" (übers Internet: Die anderen sollen es erfahren) oder null.
 export async function entfernenFragen(k) {
-  if (k.zuEnde) { entfernen(k); return "weg"; }
+  if (k.zuEnde || k.zuschauer) { entfernen(k); return "weg"; }
   const mit = mitWem(k), offen = k.weg === "netz" && k.brett && k.leute.some(l => l.ich);
   const wahl = await fragen(mit ? `Partie mit ${mit} entfernen?` : "Partie entfernen?", offen ? "" : k.weg === "raum" || k.weg === "offline" ? `Auf dem iPad bleibt sie. Mit dem Code von dort kommst du wieder hinein.` : "Der Spielstand geht verloren.", offen
     ? [["aufgeben", "Aufgeben", "haupt", `${mit} ${k.leute.filter(l => !l.raus).length > 2 ? "spielen weiter." : "gewinnt."}`], ["weg", "Nur hier entfernen", "", `${mit} ${k.leute.filter(l => !l.raus).length > 2 ? "warten" : "wartet"} dann vergeblich.`]]

@@ -39,7 +39,7 @@ export const MITTE = "H8";
 export const BAENKCHEN = 7;
 export const BONUS_ALLE_STEINE = 50;
 export const STRAFE_ANZWEIFELN = 5;
-export const PERSONEN_BIS = 4;
+export const PERSONEN_BIS = 6;
 
 const ALPHABET = "AÄBCDEFGHIJKLMNOÖPQRSTUÜVWXYZ";
 export const JOKER_BUCHSTABEN = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"];

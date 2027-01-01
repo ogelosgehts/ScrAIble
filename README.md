@@ -2,17 +2,17 @@
 
 **[wortotter.de](https://wortotter.de)**
 
-Wortlegespiel: allein Rätsel lösen oder zu zweit, zu dritt und zu viert spielen. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
+Wortlegespiel: allein Rätsel lösen oder mit bis zu sechs Personen spielen. Am schönsten am selben Tisch: Das iPad ist das Brett, jedes Handy das eigene Bänkchen. Es geht aber auch ohne iPad und ohne Internet. Läuft als Webseite, ohne App Store.
 
 ## Welcher Weg wann?
 
 | Ihr seid … | Mit Internet | Ohne Internet |
 | --- | --- | --- |
-| **zusammen, mit iPad** | [iPad und zwei bis vier Handys](#ipad-und-zwei-bis-vier-handys), auch im Gast-WLAN | Zu zweit: [iPad ohne Internet](#ipad-ohne-internet) |
+| **zusammen, mit iPad** | [iPad und zwei bis sechs Handys](#ipad-und-zwei-bis-sechs-handys), auch im Gast-WLAN | Zu zweit: [iPad ohne Internet](#ipad-ohne-internet) |
 | **zusammen, nur Handys** | [Ein Handy herumreichen](#ein-handy-herumreichen) oder [übers Internet](#übers-internet) | [Ein Handy herumreichen](#ein-handy-herumreichen), zu zweit auch [zwei Handys mit Codes](#zwei-handys-ohne-internet) |
 | **getrennt** | [Übers Internet](#übers-internet) | geht nicht |
 
-Die beiden Wege mit QR-Codes statt Verbindung gehen nur zu zweit: Eine Person zieht vorn aus dem Beutel, die andere hinten, und mehr Enden hat er nicht. Zu dritt und zu viert reicht ihr ohne Internet ein Gerät herum.
+Die beiden Wege mit QR-Codes statt Verbindung gehen nur zu zweit: Eine Person zieht vorn aus dem Beutel, die andere hinten, und mehr Enden hat er nicht. Mit mehr Personen reicht ihr ohne Internet ein Gerät herum.
 
 Die Startseite hat vier Karten: „Rätsel des Tages“, „Zusammen spielen“, „Einladung annehmen“ und „Üben“. Hinter „Zusammen spielen“ steht als Bild, wie ihr spielen könnt. „Einladung annehmen“ öffnet die Kamera und nimmt jeden Code, dazu Links und Fotos. Die Regeln sind überall gleich. Unten erklärt „So geht’s“ das Spiel, und „Was ist neu?“ zeigt, was sich getan hat. Ein Punkt daran heißt: Es gibt etwas, das du noch nicht gelesen hast.
 
@@ -42,16 +42,16 @@ Das ist auf jedem Weg gleich:
 - **Der Poke-Otter:** Überlegt jemand länger als zwei Minuten, haben alle, die warten, neben „Mischen“ den Knopf „Poke-Otter“. Dann kommt bei der Person am Zug ein ungeduldiger Otter groß auf den Bildschirm und quengelt, bis er weggeklickt wird. Jede Person hat ihn einmal je Partie. Er kommt nur, wo ihn eine Leitung hinbringt: am iPad mit verbundenen Handys und übers Internet. Die zwei Minuten zählt das Gerät, das wartet, ab dem Moment, in dem es den Zug zum ersten Mal zeigt.
 - **Gilt nicht:** Wessen Wort nicht galt, liest das im nächsten eigenen Zug noch einmal, auch wenn inzwischen jemand gepasst oder gelegt hat.
 
-## Zu dritt und zu viert
+## Zu dritt bis zu sechst
 
 Alles geht reihum, so wie die Namen stehen. Sonst gelten dieselben Regeln wie zu zweit, mit diesen Folgen:
 
 - **Anzweifeln** dürfen alle, die das Wort nicht gelegt haben, bis die nächste Person ihren ersten Stein legt. Hat jede ein eigenes Gerät mit Brett, zählt erst das fertige Wort. Gilt es doch, zahlt nur, wer gezweifelt hat.
-- **Abstimmen** übers Internet: Es gilt, was mehr als die Hälfte sagt, zu dritt also zwei, zu viert drei.
+- **Abstimmen** übers Internet: Es gilt, was mehr als die Hälfte sagt, zu dritt also zwei, zu viert und zu fünft drei, zu sechst vier.
 - **Schluss** ist, wenn alle zweimal hintereinander gepasst haben oder jemand mit dem letzten Stein fertig wird. Diese Person bekommt dann die Restpunkte von allen anderen.
 - **Jemand muss weg?** Oben links auf „Start“ und dann auf „Aufgeben“ tippen. Die Steine kommen in den Beutel, die Punkte bleiben auf dem Zettel, und die anderen spielen weiter. Bis zum nächsten Zug lesen sie, wer aufgegeben hat. Gewinnen kann nur, wer bis zum Ende dabei ist. Bei der Revanche fehlt diese Person dann. Am iPad kann sie nach der Partie über „Zur Lobby“ wieder einsteigen.
 
-## iPad und zwei bis vier Handys
+## iPad und zwei bis sechs Handys
 
 1. Die Seite auf dem iPad öffnen und „Zusammen spielen“, dann „Brett in der Mitte“ antippen. Es zeigt einen QR-Code.
 2. Jede Person scannt den Code mit dem eigenen Handy und gibt einen Namen ein. Am besten sind alle im selben WLAN. Lässt das WLAN die Geräte nicht zueinander, wie viele Gast-WLANs, geht es nach ein paar Sekunden [von allein übers Internet](#wenn-das-wlan-nicht-mitmacht) weiter. Kommt ein Handy gar nicht durch, zeigt es ein Bild, an welcher Stelle es klemmt, und was hilft.
@@ -99,7 +99,7 @@ Nur zu zweit. Das iPad ist das Brett, die Handys halten die Steine. Verbunden si
 
 ## Ein Handy herumreichen
 
-Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Alle an diesem Gerät“. Für die dritte und vierte Person tippt ihr am Anfang auf „+ Noch jemand“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil.
+Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Alle an diesem Gerät“. Ab der dritten Person tippt ihr am Anfang auf „+ Noch jemand“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil.
 
 Auf dem iPad füllt das Brett den Bildschirm, hochkant und quer. Legt jemand anderes ein Wort, landen die Steine einer nach dem anderen und werden gezählt. Ein Tipp irgendwohin überspringt das. Hell unterlegt ist immer das letzte Wort. Der Beutel zeigt, wie viele Steine noch drin sind, und lässt sich auch hier schütteln. Das ist übers Internet und mit zwei Handys genauso.
 
@@ -112,7 +112,8 @@ Auf dem iPad füllt das Brett den Bildschirm, hochkant und quer. Legt jemand and
 Geht auch über Tage und an verschiedenen Orten. Eine Person startet die Partie, sagt, wie viele mitspielen, und tippt auf „Einladung schicken“. Die anderen tippen in der Nachricht auf den Link und geben ihren Namen ein, eine App brauchen sie nicht. Wer Wortotter schon auf dem Home-Bildschirm hat, kopiert den Link und tippt dort auf „Einladung annehmen“. Sobald alle da sind, geht es los. Wer eingeladen hat, kann auch früher anfangen, dann bleiben die übrigen Plätze leer.
 
 - **Mehrere Partien nebeneinander:** So viele ihr wollt, auch neben einer Partie am iPad oder auf einem herumgereichten Gerät. Alle stehen auf der Startseite. Solange sie offen ist, holt sie die neuesten Züge und zeigt, wo du dran bist. Eine beendete Partie bleibt dort noch drei Tage, falls jemand eine Revanche startet.
-- **Wer den Link hat, kann mitspielen und alles mitlesen.** Schickt ihn nur einander.
+- **Zuschauen:** Wer den Link erst öffnet, wenn alle Plätze vergeben sind, sieht live zu: Brett, Punkte und jeden Zug. Die Bänkchen der anderen liegen verdeckt, „Steine ansehen“ dreht sie um. Mitten im Zug ist nichts zu sehen, erst das fertige Wort geht auf die Reise. Wer schon mitspielt und nur das Gerät wechselt, tippt auf „Ich spiele schon mit“.
+- **Wer den Link hat, kann mitspielen oder zuschauen und alles mitlesen,** auch die Steine. Schickt ihn nur Leuten, denen ihr das zutraut.
 - Ab drei Personen brauchen alle die neueste Fassung. Wer noch eine alte hat, bekommt es gesagt.
 - Unter dem Namen steht „Wird gesendet …“, bis der eigene Zug draußen ist, danach der Zug selbst. Ohne Internet bleibt er gespeichert und geht raus, sobald die App wieder offen ist und Netz hat.
 - Beim Anzweifeln stimmen alle ab. Zu zweit gilt das Urteil, sobald ihr euch einig seid, sonst entscheidet die Mehrheit. Ob falsches Zweifeln 5 Punkte kostet, legt fest, wer einlädt. Vor dem Anzweifeln steht es noch einmal da. Wer schon Steine liegen hat, findet sie danach wieder vor.
@@ -198,6 +199,7 @@ Das Wörterbuch hilft nur beim Üben. In der Partie entscheidet ihr weiter selbs
 | `baenkchen.js` | Handy: Bänkchen |
 | `garderobe.js` | Welcher Otter wann was trägt: am Tag, ab 18 Uhr, und wer zu welcher Person gehört |
 | `pokeotter.js` | Der ungeduldige Otter bei der Person am Zug, samt seinen Sprüchen. Neue einfach dazuschreiben |
+| `zuschauer.js` | Beim Zuschauen übers Internet: die Bänkchen aller Leute, verdeckt oder offen |
 | `plausch.js` | Der Otter mit der Sprechblase, solange jemand anderes überlegt. Seine Fakten stehen in `daten/fakten.js`, neue einfach dazuschreiben |
 | `schieben.js`, `tischphysik.js` | Die losen Steine vom Schriftzug: Finger und Anzeige, dazu die Rechnung für Steine ohne festes Feld (reine Funktionen) |
 | `start.js`, `brettbild.js` | Startseite für alle Geräte, dazu kleine Bretter und Bilder |
@@ -261,7 +263,7 @@ Für Partien übers Internet und für iPad und Handys im Gast-WLAN, einmalig. De
    Am Ende steht die Adresse da, etwa `https://wortotter-briefkasten.name.workers.dev`. Im Browser geöffnet, antwortet sie „Der Briefkasten von Wortotter läuft“.
 4. Die Adresse in `briefkasten.js` bei `ADRESSE` eintragen, mit `wss://` statt `https://`. Dann `node werkzeug/fassung.js` und pushen. Die Adresse ist kein Geheimnis.
 
-Grenzen, damit niemand den Briefkasten missbraucht: höchstens 64 KB je Stand, 40 Nachrichten je Minute und Leitung, 10 Leitungen je Partie. Ein Briefkasten von vor den Partien zu viert erlaubt nur 6. Das reicht auch, `npx wrangler deploy` hebt es an. Der Umweg für das iPad bleibt von selbst darunter: Vor dem 40. Brief übernimmt eine frische Leitung. Er braucht am Worker keine Änderung. Nach 30 Tagen ohne Zug löscht sich eine Partie selbst.
+Grenzen, damit niemand den Briefkasten missbraucht: höchstens 64 KB je Stand, 40 Nachrichten je Minute und Leitung, 50 Leitungen je Partie. Ein Briefkasten von vor dem Zuschauen erlaubt nur 10, mit `npx wrangler deploy` werden es mehr. Der Umweg für das iPad bleibt von selbst darunter: Vor dem 40. Brief übernimmt eine frische Leitung. Er braucht am Worker keine Änderung. Nach 30 Tagen ohne Zug löscht sich eine Partie selbst.
 
 Lokal ausprobieren: `npx wrangler dev --var HERKUNFT:http://localhost:8000` und in der Browserkonsole `localStorage["wls.briefkasten"] = '"ws://localhost:8787"'`.
 

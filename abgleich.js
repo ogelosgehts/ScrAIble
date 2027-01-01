@@ -20,7 +20,7 @@ export function netzAbgleichen(aufNeues) {
     const merken = (partie, fach) => {
       const vorher = post.aktuell(partie.fach), jetzt = post.aktuell(fach);
       netzSichern({ ...partie, fach, ...jetzt === vorher ? {} : { zeit: Date.now() } });
-      if (jetzt !== vorher) aufheben(vorher, jetzt);
+      if (jetzt !== vorher && !partie.zuschauer) aufheben(vorher, jetzt); // zum Nachlesen nur eigene
       aufNeues();
     };
     function abschicken() {

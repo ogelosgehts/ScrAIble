@@ -25,7 +25,7 @@ const wortVon = z => hauptwort(z).toUpperCase();
 const rundeVon = nr => (nr >> 1) + 1; // nur zu zweit
 const zugText = (z, namen) => `${namen[z.wer]} ${z.art === "gelegt" ? `${wortVon(z)} ${z.punkte}` : { getauscht: "tauscht", gepasst: "passt", abgelehnt: `${wortVon(z)} 0` }[z.art]}`;
 
-// Der Buntstift einer Person, fest nach ihrem Platz. Die vier Farben sind auch bei Farbschwäche auseinanderzuhalten.
+// Der Buntstift einer Person, fest nach ihrem Platz. Die sechs Farben sind auch bei Farbschwäche auseinanderzuhalten.
 const farbe = wer => `--farbe:var(--person-${wer})`;
 
 export function kurve({ buch, gehe, schliessen, zurueck }) {
