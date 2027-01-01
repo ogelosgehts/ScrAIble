@@ -790,6 +790,9 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 #scanner-sucher::after { content: ""; position: absolute; inset: 14%; pointer-events: none; background: conic-gradient(from 90deg at 5px 5px, transparent 90deg, #fff 0) 0 0, conic-gradient(from 180deg at calc(100% - 5px) 5px, transparent 90deg, #fff 0) 100% 0, conic-gradient(from 0deg at 5px calc(100% - 5px), transparent 90deg, #fff 0) 0 100%, conic-gradient(from 270deg at calc(100% - 5px) calc(100% - 5px), transparent 90deg, #fff 0) 100% 100%; background-size: 34px 34px; background-repeat: no-repeat; opacity: .85; }
 #scanner-sucher:has([hidden]) { display: none; }
 #scanner-text { min-height: 1.4em; }
+.linkfeld { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; }
+.linkfeld .namensfeld { font-size: 18px; } .linkfeld .hinweis { grid-column: 1 / -1; text-align: center; } .linkfeld .hinweis:empty { display: none; }
+.frage .linkfeld { margin-top: 18px; }
 #scanner-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 #scanner-knoepfe button { flex: 1 1 40%; }
 #scanner-knoepfe #scanner-wieder { flex-basis: 100%; }
@@ -834,7 +837,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 .einladung > b::before { --x: calc(50% + var(--w) * .15); } /* ein Wellental vor der Flaschenpost */
 .karte.zusammen .otter { height: 112%; align-self: start; } .karte.einladung .otter { height: 135%; align-self: start; object-position: 50% 0; }
 /* Das Rätsel: Vor lauter Grübeln steht ihm der Kopf offen. */
-.karte.raetsel { --grund: var(--b3w); color: #fff; }
+.karte.raetsel, .karte.viele { --grund: var(--b3w); color: #fff; }
 .karte.raetsel .otter { padding-top: 6px; }
 .szene { display: block; width: 100%; height: auto; max-height: 100%; }
 .karte .szene { align-self: center; padding: 6px 6px 0; }
@@ -871,9 +874,9 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 #start-wie, #start-gross { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: max(16px, var(--unten)); }
 #start-wie h1, #start-gross h1 { margin: auto 16px 20px; text-align: center; }
 #start-wie .karten { width: min(100%, 480px); margin: 0 auto; padding: 0 16px; }
-#wie-brett { margin: 14px auto auto; }
-/* Für große Runden: Auf der Seite davor nur eine Zeile, es ist nicht der gewöhnliche Weg. */
-#wie-gross { display: grid; gap: 1px; width: min(100% - 32px, 448px); min-height: 60px; margin: 16px auto 0; padding: 9px 16px; } #wie-gross b { font-size: 18px; } #wie-gross span { font-size: 15px; font-weight: 400; color: var(--leise); } #wie-gross[hidden] { display: none; }
+/* Bleibt eine Karte allein in der letzten Reihe, liegt sie in der Mitte, so groß wie die anderen. */
+@media (orientation: portrait) { #wie-karten > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - var(--luft, 6px)); } }
+#wie-brett { margin: 14px auto auto; } #start-wie #wie-karten:has(+ [hidden]) { margin-bottom: auto; }
 #start-gross > p { max-width: 420px; margin: -6px auto 18px; padding: 0 16px; text-align: center; text-wrap: balance; color: var(--leise); }
 #start-gross .karten { width: min(100%, 480px); margin: 0 auto auto; padding: 0 16px; } #start-gross .karte { aspect-ratio: auto; grid-template-rows: 150px auto 1fr; } #start-gross .karte > b { padding-bottom: 3px; } #start-gross .karte > small { padding: 0 10px 14px; font-size: 15px; font-weight: 500; line-height: 1.3; text-wrap: balance; }
 .karte.gleichzeitig { --grund: var(--b3b); color: #fff; } .karte.teams { --grund: var(--b2b); }
@@ -890,10 +893,10 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
   #start .schriftzug:not(.gerade) { --mass: 60px; }
   #start .schriftzug.gerade { --mass: 48px; }
   #start-wie h1, #start-gross h1 { font-size: 34px; margin-bottom: 28px; }
-  #start-wie .karten { width: min(100%, 1000px); grid-template-columns: repeat(auto-fit, minmax(0, 300px)); justify-content: center; }
-  #start-wie .karte { width: 100%; }
+  #start-wie .karten { --luft: 9px; width: min(100%, 650px); }
 }
 @media (min-width: 900px) and (orientation: landscape) {
+  #start-wie .karten { width: min(100%, 1200px); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 290px); justify-content: center; }
   #start-haupt:has(> .schriftzug:not(.gerade)) { grid-template-columns: auto minmax(0, 520px); align-items: center; justify-content: center; gap: clamp(40px, 8vw, 110px); max-width: none; }
   #start-haupt:has(> .gerade) { max-width: 960px; } #start-haupt:has(> .gerade) .karten { grid-template-columns: repeat(4, minmax(0, 1fr)); } #start-haupt:has(> .gerade) .karte > b { font-size: 19px; }
 }
@@ -901,7 +904,7 @@ details p, details label { font-size: 15px; color: var(--leise); margin-bottom: 
 @media (orientation: landscape) and (max-height: 480px) {
   .karten { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } #start-haupt { max-width: 760px; gap: 14px; } #start .schriftzug.gerade { --mass: 34px; }
   .karte > b { font-size: 15px; padding: 5px 6px 9px; }
-  #start-wie h1 { margin-bottom: 12px; font-size: 22px; } #start-wie .karten { width: min(100%, 760px); }
+  #start-wie h1 { margin-bottom: 12px; font-size: 22px; } #start-wie .karten { width: min(100%, 760px); } #wie-karten:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 }
 
 .spielhilfe { width: min(94vw, 560px); }

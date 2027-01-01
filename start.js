@@ -142,17 +142,16 @@ function partieKarte(k) {
 // ---------- Wie spielt ihr? ----------
 
 function wieZeichnen() {
+  // Ab etwa fünf Leuten wird das Warten lang. Dafür gibt es eigene Spielarten, alle übers Internet.
+  const grosse = ["viele", "Für große Runden", () => oeffnen("#grosse-runde")];
   const wege = istKlein
-    ? [["brett", "iPad in der Mitte", () => oeffnen("#einladung-ipad")], ["reihum", "Ein Handy für alle"], ["netz", "Übers Internet"], ["code", "Zwei Handys ohne Netz"]]
-    : [["brett", "Brett in der Mitte", () => neu("brett")], ["reihum", "Alle an diesem Gerät"], ["netz", "Übers Internet"]];
+    ? [["brett", "iPad in der Mitte", () => oeffnen("#einladung-ipad")], ["reihum", "Ein Handy für alle"], ["netz", "Übers Internet"], grosse, ["code", "Zwei Handys ohne Netz"]]
+    : [["brett", "Brett in der Mitte", () => neu("brett")], ["reihum", "Alle an diesem Gerät"], ["netz", "Übers Internet"], grosse];
   // Ohne eingerichteten Briefkasten führt der Weg ins Leere, siehe README.
-  $("#wie-karten").replaceChildren(...wege.filter(([weg]) => weg !== "netz" || erreichbar()).map(([weg, name, tun = () => neu(weg)]) =>
+  $("#wie-karten").replaceChildren(...wege.filter(([weg]) => !["netz", "viele"].includes(weg) || erreichbar()).map(([weg, name, tun = () => neu(weg)]) =>
     el("button", { type: "button", klasse: `karte ${weg}`, onclick: tun }, el("span", { klasse: "bild" }, SZENEN[weg]()), el("b", {}, name))));
   $("#wie-brett").hidden = !istKlein;
   $("#wie-brett").onclick = () => neu("brett");
-  // Ab etwa fünf Leuten wird das Warten lang. Dafür gibt es eigene Spielarten, alle übers Internet.
-  $("#wie-gross").hidden = !erreichbar();
-  $("#wie-gross").onclick = () => oeffnen("#grosse-runde");
   $("#gross-karten").replaceChildren(...[["gleichzeitig", "Alle gleichzeitig", "Dieselben Steine für alle, zwei Minuten Zeit. Das beste Wort kommt aufs Brett."], ["teams", "In Teams", "Jedes Team teilt sich ein Bänkchen und berät, was es legt."]].map(([art, name, satz]) =>
     el("button", { type: "button", klasse: `karte ${art}`, onclick: () => neu("netz", art) }, el("span", { klasse: "bild" }, SZENEN[art]()), el("b", {}, name), el("small", {}, satz))));
 }
@@ -175,41 +174,52 @@ async function neu(weg, art = null) {
 async function einladungAnnehmen(vomIpad) {
   const neulich = lesen("raum");
   scanner = new AbortController();
-  const { signal } = scanner, ziel = await scannen("Code scannen", verstehen, {
-    wo: vomIpad ? "Öffne Wortotter auf dem iPad und tippe dort auf „Zusammen spielen“." : "Vom iPad oder vom anderen Handy",
-    zurueck: "Start", link: linkFragen, wieder: neulich ? { weg: "raum", inhalt: neulich } : null, abbruch: signal
+  const { signal } = scanner, ziel = await scannen(vomIpad ? "Code scannen" : "Einladung annehmen", verstehen, {
+    wo: vomIpad ? "Öffne Wortotter auf dem iPad und tippe dort auf „Zusammen spielen“." : "Scanne den Code oder füge den Link ein.",
+    zurueck: "Start", link: linkFeld, wieder: neulich ? { weg: "raum", inhalt: neulich } : null, abbruch: signal
   });
   if (signal.aborted) return;
   if (ziel) los(ziel); else zurueck();
 }
 
-async function linkOeffnen() {
-  const ziel = await linkFragen();
-  if (ziel) los(ziel);
+// Das Feld für den Link. Ist er eingefügt, geht es ohne weiteres Tippen los, von Hand geschrieben erst mit „Öffnen“.
+// Bei leerem Feld holt der Knopf daneben den Link aus der Zwischenablage. iOS fragt dabei immer selbst noch nach, das lässt sich nicht abstellen.
+function linkFeld(fertig) {
+  const feld = el("input", { klasse: "namensfeld", type: "text", inputmode: "url", enterkeyhint: "go", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", placeholder: "Link einfügen", "aria-label": "Link aus der Einladung" });
+  const knopf = el("button", {}), hinweis = el("p", { klasse: "hinweis", role: "status" });
+  let vorher = 0;
+  const zeichnen = (satz = "") => { knopf.textContent = feld.value.trim() ? "Öffnen" : "Einfügen"; hinweis.textContent = satz; vorher = feld.value.length; };
+  const nehmen = text => {
+    const { wert, fehler } = verstehen(text.trim());
+    zeichnen(wert ? "" : fehler);
+    if (wert) fertig(wert);
+    return Boolean(wert);
+  };
+  // Hier stehen die Zeilen der Einladung noch getrennt, im Feld rücken sie zusammen.
+  feld.addEventListener("paste", e => { if (nehmen(e.clipboardData?.getData("text/plain") ?? "")) e.preventDefault(); });
+  // Auch die Tastatur vom Handy bietet den kopierten Link an. Dann kommt er auf einen Schlag, aber nicht als „paste“.
+  feld.addEventListener("input", () => { if (feld.value.length - vorher > 15) nehmen(feld.value); else zeichnen(); });
+  zeichnen();
+  return el("form", { klasse: "linkfeld", novalidate: true, async onsubmit(e) {
+    e.preventDefault();
+    if (feld.value.trim()) { nehmen(feld.value); return; }
+    let text = "";
+    try { text = await navigator.clipboard.readText(); } catch { /* dann von Hand */ }
+    if (feld.value.trim()) return; // inzwischen selbst eingefügt
+    if (text.trim()) { if (nehmen(text)) return; } else zeichnen(mitMaus ? "Füge den Link hier im Feld ein." : "Halte das Feld gedrückt, dann kannst du den Link einsetzen.");
+    feld.focus();
+  } }, feld, knopf, hinweis);
 }
 
-// Nimmt den Link aus der Zwischenablage. Gibt der Browser sie nicht her oder liegt dort etwas anderes, fügt man ihn von Hand ein.
-async function linkFragen() {
-  let text = "";
-  try { text = await navigator.clipboard.readText(); } catch { /* dann von Hand */ }
-  if (!verstehen(text).wert) text = await vonHand();
-  if (!text) return null;
-  const { wert, fehler } = verstehen(text);
-  if (!wert) melden(fehler);
-  return wert ?? null;
-}
-
-function vonHand() {
-  return new Promise(fertig => {
-    const feld = el("input", { klasse: "namensfeld", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", required: true, placeholder: "https://…", "aria-label": "Link aus der Einladung" });
-    const form = el("form", { klasse: "knoepfe" }, feld, el("button", { klasse: "haupt" }, "Öffnen"));
-    const d = el("dialog", { klasse: "frage" }, el("div", { klasse: "menue-kopf" }, el("h2", {}, "Link einfügen"), schliessKnopf(() => d.close())), form);
-    form.addEventListener("submit", e => { e.preventDefault(); d.close("ja"); });
-    d.addEventListener("close", () => { d.remove(); fertig(d.returnValue === "ja" ? feld.value : null); });
-    danebenSchliesst(d);
-    document.body.append(d);
-    d.showModal();
-  });
+// Am Computer, ohne Kamera: nur das Feld
+function linkOeffnen() {
+  const d = el("dialog", { klasse: "frage" }, el("div", { klasse: "menue-kopf" }, el("h2", {}, "Einladung annehmen"), schliessKnopf(() => d.close())),
+    linkFeld(ziel => { if (!d.open) return; d.close(); los(ziel); }));
+  d.addEventListener("close", () => d.remove());
+  danebenSchliesst(d);
+  document.body.append(d);
+  d.showModal();
+  d.querySelector("input").focus();
 }
 
 // Was steckt in einem Code oder Link? Liefert { wert: { weg, … } } oder { fehler }.

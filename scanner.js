@@ -8,7 +8,7 @@ const STARTET = "Kamera startet …";
 // Legt sich über die Seite. lesen(text) prüft einen gefundenen Code und liefert { wert } oder { fehler: Satz für die Anzeige }.
 // Ergebnis: der wert oder null, wenn jemand abbricht.
 // wo: Satz unter dem Titel. zurueck: wohin der Knopf oben links führt. abbruch: AbortSignal, schließt die Kamera von außen.
-// link: fragt nach einem Link und liefert den Wert dazu. wieder: ein fertiges Ergebnis ohne Scannen
+// link(fertig): baut ein Feld für einen Link, das fertig mit dem Wert dazu aufruft. wieder: ein fertiges Ergebnis ohne Scannen
 export function scannen(titel, lesen, { wo = "", zurueck = "Zurück", link = null, wieder = null, abbruch = null } = {}) {
   return new Promise(fertig => {
     const seite = $("#scanner"), video = $("#scanner-bild"), text = $("#scanner-text"), foto = $("#scanner-foto"), datei = $("#scanner-datei");
@@ -40,7 +40,7 @@ export function scannen(titel, lesen, { wo = "", zurueck = "Zurück", link = nul
     $("#scanner-wo").textContent = wo;
     $("#scanner-wo").hidden = !wo;
     $("#scanner-link").hidden = !link;
-    $("#scanner-link").onclick = async () => { const wert = await link(); if (wert) ende(wert); };
+    $("#scanner-link").replaceChildren(...link ? [link(ende)] : []);
     $("#scanner-wieder").hidden = !wieder;
     $("#scanner-wieder").onclick = () => ende(wieder);
     video.onclick = () => { if (video.srcObject) abspielen(); };

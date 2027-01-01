@@ -128,7 +128,7 @@ Dieser Weg erscheint erst, wenn der [Briefkasten eingerichtet](#briefkasten-einr
 
 ## Für große Runden
 
-Unter „Zusammen spielen“ steht ganz unten „Für große Runden“. Beides läuft übers Internet, jede Person spielt am eigenen Handy, am selben Tisch oder weit auseinander.
+Unter „Zusammen spielen“ liegt die Karte „Für große Runden“. Beides läuft übers Internet, jede Person spielt am eigenen Handy, am selben Tisch oder weit auseinander.
 
 **Alle gleichzeitig:** In jeder Runde haben alle dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett. Bis zu zwanzig Leute können mitspielen, dazukommen kann man jederzeit. Es gilt, was in der Wortliste der App steht.
 

@@ -55,6 +55,8 @@ export const SZENEN = {
   // Zwei Handys, weit auseinander.
   netz: () => szene(g("translate(16 56) rotate(-6 16 29)", ...handy("brett")), g("translate(152 56) rotate(6 16 29)", ...handy("brett")),
     strich("M42 44C66 12 134 12 158 44", { "stroke-dasharray": "0.1 9", "stroke-width": 4.4 }), strich("M158 44l-3-13M158 44l-13-2"), strich("M42 44l3-13M42 44l13-2")),
+  // Viele Handys dicht beieinander, wie Leute auf einem Gruppenbild.
+  viele: () => szene(...[[28, 18, -9], [64, 11, -3], [104, 11, 3], [140, 18, 9], [6, 60, -12], [45, 62, -5], [84, 64, 0], [123, 62, 5], [162, 60, 12]].map(([x, y, grad]) => g(`translate(${x} ${y}) rotate(${grad} 16 29)`, ...handy("brett")))),
   // Zwei Handys, eins zeigt dem anderen einen Code.
   code: () => szene(g("translate(34 30) scale(1.25)", ...handy("code")), g("translate(128 30) scale(1.25) rotate(4 16 29)", ...handy("brett")),
     strich("M84 58h30M84 58l8-7M84 58l8 7", {}), strich("M84 78h30M114 78l-8-7M114 78l-8 7")),
