@@ -2605,6 +2605,17 @@ test("Punkteblatt", "Ein abgelehntes Wort bleibt lesbar, aber durchgestrichen", 
   const s = tu(lege(partie({ steine: ["HAUSENT", "TISCHEN"] }), "HA", "H8", "w"), "zugLegen", 0), a = s.spieler[0].punkte;
   gleich(blatt(tu(tu(s, "anzweifeln", 1), "urteil", "ipad", { gueltig: false }), 0), [`~HA ${a}`, "=0"]);
 });
+test("Punkteblatt", "Ist der Beutel leer, zählt, wer noch wie viele Steine hat", () => {
+  const voll = partie({ steine: ["TORENSE", "NASALEI"] });
+  gleich([0, 1].map(i => p.steineImEndspiel(voll, i)), [null, null], "Beutel noch voll:");
+  const leeren = s => ({ ...s, beutel: [] }), leer = leeren(voll), gelegt = lege(voll, "TOR", "H8", "w");
+  gleich([gelegt.spieler[0].steine.length, ...[0, 1].map(i => p.steineImEndspiel(leeren(gelegt), i))], [4, 7, 7], "der Entwurf zählt mit:");
+  gleich([0, 1].map(i => p.steineImEndspiel(leeren(plane(voll, 1, "NA", "H9", "s")), i, 1)), [7, 7], "auch beim Vorausplanen:");
+  gleich([0, 1].map(i => p.steineImEndspiel(leeren({ ...gelegt, entwurf: [] }), i)), [4, 7], "danach sind es weniger:");
+  gleich(p.steineImEndspiel({ ...leer, phase: "ende" }, 0), null);
+  gleich(p.steineImEndspiel({ ...leer, spieler: leer.spieler.map((x, i) => i ? x : { ...x, steine: [], raus: true }) }, 0), null);
+});
+
 test("Punkteblatt", "Verrät weder Bänkchen noch getauschte Steine", () => {
   let s = partie({ steine: ["HAUSENT", "QXYCHEN"] });
   s = tu(s, "tauschen", 0, { steine: s.spieler[0].steine.slice(0, 2) });

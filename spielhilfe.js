@@ -48,6 +48,7 @@ const partie = weg => [
   VERLEGT[weg] ?? ["Zug rückgängig", `Nimmt dein Wort 20 Sekunden lang zurück, solange noch niemand anderes etwas getan hat.${weg ? "" : " Mit Codes und am iPad ohne Internet geht das nicht."}`],
   !weg || weg === "netz" || weg === "code" ? ["Vorausplanen", `${weg ? "Leg beim Warten" : "Hast du dein eigenes Brett vor dir, leg beim Warten"} schon Steine hin. Das siehst nur du.`] : null,
   ["reihum", "code", "netz"].includes(weg) ? ["Punktezettel", "Tippe oben auf die Namen, dann siehst du alle Züge."] : null,
+  ["Endspiel", ["reihum", "code", "netz"].includes(weg) ? "Ist der Beutel leer, zeigen kleine Steinchen unter den Punkten, wie viele Steine alle noch haben. Die Zahl steht auf dem Punktezettel." : weg ? "Ist der Beutel leer, steht auf dem Zettel am iPad, wie viele Steine alle noch haben." : "Ist der Beutel leer, steht bei den Punkten, wie viele Steine alle noch haben."],
   weg === "offline" ? null : ["Der Otter", "Dauert ein Zug länger als eine Minute, erzählt er allen, die warten, etwas. Anstupsen: noch ein Fakt. ✕: Ruhe bis zum nächsten Zug."],
   !weg || weg === "ipad" || weg === "netz" ? ["Poke-Otter", `Dauert ein Zug länger als zwei Minuten, kannst du einen ungeduldigen Otter schicken. Er quengelt, bis er weggeklickt wird. Jede Person hat ihn einmal je Partie.${weg ? "" : " Das geht am iPad und übers Internet."}`] : null,
   weg === "offline" ? ["Pause", "Tippe oben links auf „Start“. Die Partie wartet auf der Startseite."]

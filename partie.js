@@ -718,6 +718,13 @@ export function rechnungVon(stand, person, mitAbrechnung = true, mitText = false
 
 // Enthält ausschließlich die eigenen Steine, von den anderen nur die Anzahl.
 // leute: alle am Tisch in ihrer Reihenfolge, die eigene Person auf dem Platz `sitz`. verbunden: je Platz, ob das Handy da ist
+// Ist der Beutel leer, zählt, wer noch wie viele Steine hat. null: noch zu früh oder nicht mehr dabei
+// legt: wem die Steine gehören, die als Entwurf auf dem Brett liegen. Sie zählen mit, bis das Wort wirklich gelegt ist.
+export function steineImEndspiel(stand, wer, legt = stand.amZug) {
+  if (!["legen", "nachschlagen"].includes(stand.phase) || stand.beutel.length || stand.spieler[wer].raus) return null;
+  return stand.spieler[wer].steine.length + (wer === legt ? stand.entwurf.length : 0);
+}
+
 export function fuerSmartphone(stand, ich, verbunden = stand.spieler.map(() => true)) {
   const du = stand.spieler[ich];
   const dran = stand.phase !== "lobby" && stand.phase !== "ende" && stand.amZug === ich;

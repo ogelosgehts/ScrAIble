@@ -101,7 +101,7 @@ Nur zu zweit. Das iPad ist das Brett, die Handys halten die Steine. Verbunden si
 
 Brett und Bänkchen sind auf demselben Handy. Am iPad und am Computer heißt das „Alle an diesem Gerät“. Ab der dritten Person tippt ihr am Anfang auf „+ Noch jemand“. Nach jedem Zug liegen die Steine verdeckt, bis die nächste Person „Ich bin …“ antippt. Steine aufs Brett ziehen, oder Feld antippen, dann die Steine. Noch ein Tipp aufs Feld dreht den Pfeil.
 
-Auf dem iPad füllt das Brett den Bildschirm, hochkant und quer. Legt jemand anderes ein Wort, landen die Steine einer nach dem anderen und werden gezählt. Ein Tipp irgendwohin überspringt das. Hell unterlegt ist immer das letzte Wort. Der Beutel zeigt, wie viele Steine noch drin sind, und lässt sich auch hier schütteln. Das ist übers Internet und mit zwei Handys genauso.
+Auf dem iPad füllt das Brett den Bildschirm, hochkant und quer. Legt jemand anderes ein Wort, landen die Steine einer nach dem anderen und werden gezählt. Ein Tipp irgendwohin überspringt das. Hell unterlegt ist immer das letzte Wort. Der Beutel zeigt, wie viele Steine noch drin sind, und lässt sich auch hier schütteln. Ist er leer, liegt oben unter den Punkten für jeden Stein, den jemand noch hat, ein kleines Steinchen. Die Zahl dazu steht auf dem Punktezettel. Das ist übers Internet und mit zwei Handys genauso.
 
 **Punktezettel:** Oben steht auf einem Streifen Papier, wer wie viele Punkte hat. Antippen holt den ganzen Zettel hervor, mit allen Zügen, Wörtern und Zwischenständen. Ein Tipp daneben legt ihn wieder weg.
 

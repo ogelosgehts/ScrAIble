@@ -5,7 +5,7 @@
 // Bänkchen, Ziehen und Tauschen kommen aus baenkchen.js. Regeln und Ablauf bleiben in partie.js.
 
 import { JOKER_BUCHSTABEN, BAENKCHEN, PERSONEN_BIS, steinInfo, feldPos, pruefeEntwurf, istJoker, kurzeNamen, STRAFE_ANZWEIFELN } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen, geschenkFeld, geschenkGefunden, geschenkNaehe } from "./partie.js";
+import { neuerStand, ausfuehren, fuerSmartphone, steineImEndspiel, neueKennung, pruefeStand, saubererName, naechste, dabei, darfZweifeln, zweiflerVon, darfZuruecknehmen, zurueckgenommen, vorigesUrteil, wieOftZurueck, wortKennung, ausgezaehlt, geradeAusgestiegen, geschenkFeld, geschenkGefunden, geschenkNaehe } from "./partie.js";
 import { ausprobieren, ohneEntwurf, entwurfVon, auslegen } from "./entwurf.js";
 import { $, el, istKlein, mitMaus, TIPPE, PFEIL_DREHEN, GERAET, lesen, schreiben, melden, fragen, punkteText, steineText, aufzaehlen, dudenAdresse, otterBild, imWasser, ticken, zumStart, beendenKnoepfe, aufgebenSicher, aufgebenFolge, revancheFragen, revancheFrageZu, beiTippWeiter, ruhig, linkTeilen, istIOS, istApp, auszaehlenSicher } from "./hilfen.js";
 import { zufallsId } from "./verbindung.js";
@@ -339,7 +339,7 @@ function zeigen() {
   bewegen();
   geschenkMelden();
   if (!auftritt) tribuene.aufloesen(); // sonst erst, wenn das Wort gezählt ist
-  mitschreiben(stand);
+  mitschreiben(stand, wer());
   wartenErklaeren();
 }
 
@@ -433,10 +433,13 @@ const GROSS = matchMedia("(orientation: portrait) and (min-width: 700px) and (mi
 
 const zahl = n => String(n).replace("-", "−");
 const punkteJetzt = (p, i) => zahl(p.punkte - (auftritt?.wer === i ? auftritt.punkte : 0));
+// Ist der Beutel leer, liegt unter den Punkten für jeden übrigen Stein ein winziger. Sie nehmen keinen Platz weg, siehe hand.css.
+const steinchen = n => n ? el("i", { klasse: "steinchen", "aria-hidden": "true" }, ...Array.from({ length: n }, () => el("i", {}))) : null;
+const nochSteine = i => { const n = steineImEndspiel(stand, i, wer()); return n ? `, noch ${steineText(n)}` : ""; };
 const leuteImKopf = () => { const kurz = kurzeNamen(stand.spieler.map(p => p.name)); return stand.spieler.map((p, i) => el("span", { klasse: p.raus ? "raus" : stand.phase !== "ende" && stand.amZug === i ? "dran" : "" },
-  el("b", {}, ...nameBauen(p.team ? ohneTeam(p.name) : p.name, kurz[i])), ` ${punkteJetzt(p, i)}`)); };
+  el("b", {}, ...nameBauen(p.team ? ohneTeam(p.name) : p.name, kurz[i])), ` ${punkteJetzt(p, i)}`, steinchen(steineImEndspiel(stand, i, wer())))); };
 // Steht in der Leiste oben: ein Streifen vom Punktezettel. Antippen holt den ganzen hervor.
-const kopf = () => [el("button", { type: "button", "data-tun": "punktezettel", klasse: `k-leute zu${stand.spieler.length}`, "aria-label": `Punktezettel: ${stand.spieler.map((p, i) => `${p.name} ${punkteJetzt(p, i)}`).join(", ")}. Alle Züge ansehen` }, ...leuteImKopf())];
+const kopf = () => [el("button", { type: "button", "data-tun": "punktezettel", klasse: `k-leute zu${stand.spieler.length}`, "aria-label": `Punktezettel: ${stand.spieler.map((p, i) => `${p.name} ${punkteJetzt(p, i)}${nochSteine(i)}`).join(stand.beutel.length ? ", " : "; ")}. Alle Züge ansehen` }, ...leuteImKopf())];
 
 const woerterText = z => `${aufzaehlen(z.woerter.map(w => w.wort))}, ${punkteText(z.punkte).replace(" ", "\u00a0")}`;
 const mitOtter = z => z.bonus ? `, davon ${z.bonus} vom Otter` : "";
@@ -1337,7 +1340,7 @@ function tun(was) {
     codeZeigen() { code.zeigen = code.letzter; sichern(); zeigen(); },
     einladen: einladungTeilen,
     letzteNachlesen,
-    punktezettel: () => zettelZeigen(stand),
+    punktezettel: () => zettelZeigen(stand, wer()),
     spicken: () => spicken(dabei(stand).map(name), !alleOffen()),
     mitraetseln: mitraetselnAb,
     leihWechseln,

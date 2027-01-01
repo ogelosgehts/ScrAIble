@@ -8,6 +8,7 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-01",
+    ["neu", "Wer hat noch wie viele Steine?", "Ist der Beutel leer, siehst du am Handy unter den Punkten für jeden übrigen Stein ein kleines Steinchen. Tippe auf die Namen, dann steht dort die Zahl."],
     ["besser", "Einladung schneller annehmen", "Unter der Kamera ist jetzt gleich ein Feld für den Link. Füg ihn ein, und die Partie öffnet sich von selbst."],
     ["besser", "Große Runden leichter finden", "„Für große Runden“ hat jetzt eine eigene Karte mit Bild unter „Zusammen spielen“."],
     ["repariert", "Vom Browser in die App wechseln", "Ist die App noch auf einem alten Stand, holt sie sich den neuen jetzt von allein. Danach geht es gleich mit eurer Partie weiter."],

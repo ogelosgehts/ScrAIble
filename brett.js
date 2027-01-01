@@ -1,7 +1,7 @@
 // Das iPad: hält die Partie, zeigt das Brett und ist die einzige Stelle, die den Spielstand ändert.
 
 import { ANZAHL_STEINE, PERSONEN_BIS, bonusAuf, feldName, feldPos, steinInfo, pruefeEntwurf, istJoker, sieger } from "./regeln.js";
-import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, dabei, darfZweifeln, zweiflerVon, saubererName, rechnungVon, anheben, pruefeStand, neueKennung, alsDatei, ausDatei } from "./partie.js";
+import { neuerStand, ausfuehren, fuerSmartphone, sitzVon, spieltAllein, dabei, darfZweifeln, zweiflerVon, saubererName, rechnungVon, steineImEndspiel, anheben, pruefeStand, neueKennung, alsDatei, ausDatei } from "./partie.js";
 import { einladung, vermittlerOptionen, zufallsId } from "./verbindung.js";
 import { brettseite } from "./tisch.js";
 import {
@@ -590,9 +590,9 @@ function spalteZeichnen(ich, pruefung) {
       s.style.setProperty("--nr", i);
       return s;
     })));
-  } else if (stand.phase !== "ende" && !stand.beutel.length) {
-    const n = du.steine.length + (dran ? stand.entwurf.length : 0);
-    if (n && !du.raus) zeilen.push(el("p", {}, `noch ${steineText(n)}`));
+  } else {
+    const n = steineImEndspiel(stand, ich);
+    if (n) zeilen.push(el("p", {}, `noch ${steineText(n)}`));
   }
 
   einsetzen(zettel.beschriften(platz, { name: du.name, dran: dran || vorn, punkte: du.punkte, raus: Boolean(du.raus) }), ...zeilen);
