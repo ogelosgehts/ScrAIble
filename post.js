@@ -10,11 +10,13 @@
 import { neuerStand, ausfuehren, saubererName, pruefeStand, anheben, passenBisEnde, wieOftZurueck } from "./partie.js";
 import { partieAus, partieLesen } from "./verlauf.js";
 import { steinInfo, PERSONEN_BIS } from "./regeln.js";
+import * as runde from "./runde.js"; // die Spielart „Alle gleichzeitig“ hat einen eigenen Stand
 
-export const FASSUNG = 3; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs
+export const FASSUNG = 4; // Aufbau der Briefe. 1: nur zwei Personen, 2: bis zu vier, 3: bis zu sechs, 4: Spielarten für große Runden
 // Kleinere Partien sehen aus wie früher. So kann auch mitspielen, wessen App noch eine alte Fassung hat.
-const fassungFuer = stand => { const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return leute > 4 ? 3 : leute > 2 ? 2 : 1; };
-const MERKEN = 12;
+const fassungFuer = stand => { if (runde.istRunde(stand)) return 4; const leute = Math.max(stand.spieler.length, stand.erwartet ?? 2); return leute > 4 ? 3 : leute > 2 ? 2 : 1; };
+const MERKEN = 12, MERKEN_GROSS = 40; // Spielen zwanzig gleichzeitig, kommen auch so viele Briefe auf einmal
+const merken = stand => runde.istRunde(stand) ? MERKEN_GROSS : MERKEN;
 
 export const neuesFach = () => ({ nr: 0, stand: null, ids: [], offen: null });
 
@@ -44,8 +46,9 @@ export function wortLegen(stand, wer, steine, zufall) {
 // zurueck: Nimmt jemand ein Wort zurück und legt ein anderes, ist es wieder dieselbe Zugnummer. Deshalb zählt auch, wie oft das war.
 export function anwenden(stand, aktion, zufall) {
   const nein = { stand, ok: false, fehler: null };
-  if (aktion.typ === "eroeffnen") return stand ? nein : eroeffnen(aktion);
+  if (aktion.typ === "eroeffnen") return stand ? nein : aktion.art === runde.ART ? runde.eroeffnen(aktion) : eroeffnen(aktion);
   if (!stand) return nein;
+  if (runde.istRunde(stand)) return runde.anwenden(stand, aktion, zufall);
   // Wer aufgibt, meint die Partie und nicht den Zug: Das gilt auch, wenn inzwischen jemand gelegt oder etwas zurückgenommen hat.
   const seither = stand.zugNr - aktion.zugNr;
   if (seither && !(aktion.typ === "aufgeben" && seither >= -1 && seither < stand.spieler.length)) return nein;
@@ -79,7 +82,7 @@ export function anwenden(stand, aktion, zufall) {
   return nein;
 }
 
-const naechster = (fach, aktion, stand) => ({ aktion, nr: fach.nr + 1, stand, ids: [...fach.ids, aktion.id].slice(-MERKEN), hier: true });
+const naechster = (fach, aktion, stand) => ({ aktion, nr: fach.nr + 1, stand, ids: [...fach.ids, aktion.id].slice(-merken(stand)), hier: true });
 
 // Eine eigene Aktion. Solange die vorige nicht bestätigt ist, geht keine neue.
 export function einwerfen(fach, aktion, zufall) {
@@ -132,8 +135,9 @@ export const briefSchreiben = ({ stand, ids }) => ({ v: fassungFuer(stand), ids,
 export function briefLesen(brief) {
   if (!Number.isInteger(brief?.v)) return { fehler: "kaputt" };
   if (brief.v > FASSUNG) return { fehler: "neuer" };
-  const stand = anheben(brief.stand), ids = brief.ids;
-  if (!Array.isArray(ids) || ids.length > MERKEN || !ids.every(i => typeof i === "string")) return { fehler: "kaputt" };
+  const eigene = runde.istRunde(brief.stand), stand = eigene ? runde.lesen(brief.stand) : anheben(brief.stand), ids = brief.ids;
+  if (!Array.isArray(ids) || ids.length > merken(brief.stand) || !ids.every(i => typeof i === "string")) return { fehler: "kaputt" };
+  if (eigene) return stand ? { stand, ids } : { fehler: "kaputt" };
   if (pruefeStand(stand) || !zugPasst(stand.letzterZug, stand.spieler.length) || stand.entwurf.length || stand.offline) return { fehler: "kaputt" };
   if (stand.offen && !(stand.letzterZug?.art === "gelegt" && stand.offen.woerter.every(istWort) && davorPasst(stand.offen.davor, stand.spieler.length))) return { fehler: "kaputt" };
   if (!zurueckPasst(stand.zurueck, stand.spieler.length)) return { fehler: "kaputt" };

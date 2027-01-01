@@ -350,3 +350,57 @@
   .hand #spiel-papier .eselsohr b { font-size: 34px; }
   .hand .wartezeile { font-size: 25px; }
 }
+
+/* ---------- Alle gleichzeitig ---------- */
+
+/* Die Sanduhr steht links neben der Meldung, gegenüber vom Beutel. Siehe rundenbild.js */
+#rundenuhr { grid-area: 1 / 1 / 2 / -1; place-self: start; z-index: 1; display: grid; justify-items: center; gap: 1px; width: 52px; margin: 2px 0 0 10px; pointer-events: none; }
+#rundenuhr[hidden], .rundenliste[hidden], .ohne-brett #rundenuhr { display: none; }
+#rundenuhr svg { width: 44px; height: auto; overflow: visible; filter: drop-shadow(0 2px 3px rgb(20 10 2 / .45)); }
+#rundenuhr b { font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
+#rundenuhr .strahl { opacity: 0; }
+#rundenuhr.rieselt .strahl { opacity: 1; animation: rieseln .35s linear infinite; }
+@keyframes rieseln { to { stroke-dashoffset: -5; } }
+#rundenuhr.endspurt b { padding: 2px 7px 1px; border-radius: 9px; background: var(--feld); color: #A3261B; font-size: 21px; }
+#rundenuhr.endspurt.rieselt svg { animation: draengen 1s ease-in-out infinite; }
+@keyframes draengen { 0%, 60%, 100% { rotate: 0deg; } 15%, 45% { rotate: -4deg; } 30% { rotate: 4deg; } }
+@media (prefers-reduced-motion: reduce) { #rundenuhr, #rundenuhr * { animation: none !important; } }
+#bank-spiel:has(#rundenuhr:not([hidden])) #spiel-lage { padding-left: 72px !important; }
+.k-runde > span { white-space: nowrap; }
+.hand #spiel-lage .fremd { color: #A3261B; animation: none; }
+
+/* Wer was gefunden hat: ein Blatt dort, wo sonst Tisch und Bänkchen sind */
+.rundenliste { grid-area: 3 / 1 / 4 / -1; justify-self: center; width: min(100% - 16px, 560px); height: max(124px, 100cqh - 100vw - 184px); margin-top: 8px; rotate: -.3deg; }
+.rundenliste ol, .rangblatt ol { --blass: #7B7670; height: 100%; padding: 4px 14px; overflow: auto; overscroll-behavior: contain; list-style: none; outline: none; color: var(--graphit); font: 700 20px/1.1 var(--hand); }
+.rundenliste ol { border-radius: 2px; background: url(bilder/papier.webp), linear-gradient(rgb(84 120 150 / .18) 1px, transparent 1px) 0 6px / 13px 13px, linear-gradient(90deg, rgb(84 120 150 / .18) 1px, transparent 1px) 7px 0 / 13px 13px, var(--papier); box-shadow: 0 1px 0 #C5BBA1, 0 4px 12px rgb(20 10 2 / .45); }
+.rundenliste li, .rangblatt li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 44px 44px; align-items: baseline; gap: 0 8px; min-height: 30px; padding: 4px 4px 3px; border-bottom: 1px solid rgb(61 59 58 / .16); }
+.rundenliste li:last-child, .rangblatt li:last-child { border: 0; }
+.raenge li { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 44px; }
+:is(.rundenliste, .rangblatt) li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(.rundenliste, .rangblatt) :is(.plus, .summe) { text-align: right; }
+:is(.rundenliste, .rangblatt) .raenge .was, .rundenliste ol:not(.raenge) .summe { color: var(--blass); }
+:is(.rundenliste, .rangblatt) li.ich { position: sticky; top: -4px; bottom: -4px; background: #F0DDAE; box-shadow: 0 0 0 1px #DDC48A; border-radius: 3px; } /* bleibt beim Blättern stehen, so findet sich auch zu zwanzigst jede Person gleich */
+:is(.rundenliste, .rangblatt) li.vorn .wer { text-decoration: underline double; text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
+:is(.rundenliste, .rangblatt) li.raus { color: var(--blass); } li.raus .wer { text-decoration: line-through !important; }
+.rangblatt ol { flex: 1; min-height: 0; height: auto; margin: 0 4px 8px; }
+.dabei { flex: none; } .dabei.viele { gap: 5px; max-height: 22dvh; overflow: auto; overscroll-behavior: contain; } .dabei.viele li { padding: 3px 10px; font-size: 14px; }
+#bank-blatt .dabei ~ .k-code { width: min(100%, max(20dvh, 170px)); }
+@media (max-width: 699px) and (orientation: portrait) { #bank-spiel:has(#rundenuhr:not([hidden])) #spiel-lage p { font-size: 16px; } #bank-spiel:has(#rundenuhr:not([hidden])) #spiel-lage .hinweis { font-size: 15px; } }
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 760px) {
+  .rundenliste { width: min(100% - 32px, 720px); height: calc(2.2 * min((100cqw - 220px) / 7, 66px) + 40px); }
+}
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 760px), (orientation: landscape) and (min-width: 900px) and (min-height: 481px) {
+  #rundenuhr { width: 92px; margin: 4px 0 0 12px; } #rundenuhr svg { width: 60px; } #rundenuhr b { font-size: 26px; } #rundenuhr.endspurt b { font-size: 28px; }
+  #bank-spiel:has(#rundenuhr:not([hidden])) #spiel-lage { padding-inline: 112px !important; text-wrap: balance; }
+  .rundenliste ol, .rangblatt ol { font-size: 23px; } .rundenliste li, .rangblatt li { min-height: 36px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 54px 54px; } .raenge li { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 54px; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 481px) {
+  #rundenuhr { grid-area: 1 / 2 / 2 / 3; }
+  #bank-spiel:has(#rundenuhr:not([hidden])) #spiel-lage { padding-inline: 108px 12px !important; }
+  .rundenliste { grid-area: 2 / 2 / 4 / 3; align-self: end; height: min(52cqh, 480px); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #rundenuhr { grid-area: 1 / 2 / 2 / 4; margin-left: 4px; }
+  .rundenliste { grid-area: 2 / 2 / 3 / 4; height: 44cqh; margin-top: 2px; }
+  #bank-spiel:has(#rundenuhr:not([hidden])) #spiel-lage { padding-left: 64px !important; }
+}

@@ -19,6 +19,7 @@ import * as packen from "./packen.js";
 import * as offline from "./offline.js";
 import * as entwurf from "./entwurf.js";
 import * as post from "./post.js";
+import * as runde from "./runde.js";
 import { einladungLesen } from "./verbindung.js";
 import * as v from "./verlauf.js";
 import { blickwinkel, vorwissen, stationen, rueckstaende, rennenSatz } from "./rechnen.js";
@@ -2817,6 +2818,166 @@ if (typeof document === "undefined") {
     for (const name of ["index.html", "lib/jsqr-1.4.0.js", "lib/qrcode-generator-2.0.4.js", "lib/peerjs-1.5.5.min.js", "daten/woerter.bin"]) gleich(name in liste, true, name);
   });
 }
+
+// ---------- Alle gleichzeitig ----------
+
+const GROSSE_RUNDE = Array.from({ length: 20 }, (_, i) => `Otter ${i + 1}`);
+const mitRunde = (n, mehr = {}) => {
+  let s = runde.eroeffnen({ name: GROSSE_RUNDE[0], ...mehr }).stand;
+  for (let i = 1; i < n; i++) s = rundenTun(s, { typ: "beitreten", name: GROSSE_RUNDE[i] });
+  return s;
+};
+const rundenTun = (s, a) => { const e = runde.anwenden(s, { zugNr: s.zugNr, jetzt: 1e12, wer: 0, ...a }); if (!e.ok) throw new Error(`${a.typ}: ${e.fehler}`); return e.stand; };
+const rundenNein = (s, a) => gleich(runde.anwenden(s, { zugNr: s.zugNr, jetzt: 1e12, wer: 0, ...a }).ok, false, a.typ);
+// Irgendein erlaubter Zug aus den gemeinsamen Steinen, ohne auf Wörter zu achten
+function rundenzug(s) {
+  for (let versuch = 0; versuch < 60; versuch++) {
+    const quer = Math.random() < 0.5, x = r.zufallszahl(15), y = r.zufallszahl(15), steine = [], lang = 1 + r.zufallszahl(Math.min(5, s.bank.length)), bank = r.mischen(s.bank);
+    for (let i = 0; steine.length < lang && i < 15; i++) {
+      const fx = Object.keys(s.brett).length ? x + (quer ? i : 0) : 7 + (quer ? i : 0), fy = Object.keys(s.brett).length ? y + (quer ? 0 : i) : 7 + (quer ? 0 : i);
+      if (fx > 14 || fy > 14) break;
+      const feld = r.feldName(fx, fy), stein = bank[steine.length];
+      if (!s.brett[feld]) steine.push({ stein, feld, buchstabe: r.istJoker(stein) ? "E" : r.steinInfo(stein).buchstabe });
+    }
+    if (r.pruefeEntwurf(s.brett, steine).gueltig) return steine;
+  }
+  return [];
+}
+const rundenbrief = s => post.briefLesen(JSON.parse(JSON.stringify(post.briefSchreiben({ stand: s, ids: [] }))));
+
+test("Alle gleichzeitig", "Zufallspartien: 102 Steine, jeder Brief kommt an, alle bekommen ihre Punkte", () => {
+  for (const [n, runden] of [[2, 5], [5, 10], [20, 5], [8, null], [20, null]]) {
+    let s = mitRunde(n, { runden });
+    ja(rundenbrief(s).stand, "Lobby");
+    s = rundenTun(s, { typ: "starten" });
+    for (let i = 0; s.phase !== "ende"; i++) {
+      if (i > 300) throw new Error("hört nicht auf");
+      const davor = s.spieler.map(l => l.punkte), nr = s.runde, abgaben = [];
+      for (const wer of r.mischen([...Array(n).keys()])) {
+        if (s.phase !== "legen") break;
+        if (Math.random() < 0.15) continue;
+        const steine = rundenzug(s);
+        s = rundenTun(s, { typ: "abgeben", wer, steine });
+        abgaben[wer] = (s.ergebnis?.abgaben ?? s.abgaben)[wer].punkte;
+      }
+      if (s.phase === "legen") { ja(rundenbrief(s).stand, `mitten in Runde ${nr}`); s = rundenTun(s, { typ: "auswerten" }); }
+      gleich(s.spieler.map((l, k) => l.punkte - davor[k]), s.spieler.map((_, k) => abgaben[k] ?? 0));
+      const bestes = Math.max(-1, ...s.ergebnis.abgaben.filter(a => a?.steine.length).map(a => a.punkte));
+      gleich(s.zuletzt?.punkte ?? -1, bestes);
+      ja(runde.bestandStimmt(s), "Bestand");
+      ja(p.bestandStimmt(runde.alsPartie(s, n - 1)), "Bestand als Partie");
+      const brief = JSON.stringify(post.briefSchreiben({ stand: s, ids: [] }));
+      ja(brief.length < 30000, `Brief mit ${brief.length} Zeichen`);
+      gleich(rundenbrief(s).stand, JSON.parse(JSON.stringify(s)));
+      gleich(runde.rundenliste(s).length, n);
+      if (s.phase === "zeigen") s = rundenTun(s, { typ: "weiter", wer: r.zufallszahl(n) });
+    }
+    ja(runden ? s.runde <= runden : !s.beutel.length, "Ende");
+    gleich(runde.rangliste(s)[0].punkte, Math.max(...s.spieler.map(l => l.punkte)));
+    const neu = rundenTun(s, { typ: "neuePartie", wer: 1 });
+    gleich([neu.runde, neu.spieler.every(l => l.punkte === 0), neu.zugNr > s.zugNr, runde.bestandStimmt(neu)], [1, true, true, true]);
+  }
+});
+test("Alle gleichzeitig", "Zwanzig geben im selben Moment ab: Keine Abgabe geht verloren, und niemand schickt zu viel", () => {
+  const s = server(), start = rundenTun(mitRunde(20), { typ: "starten" });
+  ja(s.ablegen({ nr: 1, stand: start, ids: [] }), "start");
+  let leute = GROSSE_RUNDE.map((_, wer) => { const f = { nr: 1, stand: start, ids: [], offen: null }; return { f: werfen(f, aktion(f, "abgeben", wer, { steine: wer % 4 ? rundenzug(start) : [] })), briefe: 0 }; });
+  for (let i = 0; leute.some(l => l.f.offen); i++) {
+    if (i > 100) throw new Error("kommt nicht durch");
+    for (const l of r.mischen(leute.filter(l => l.f.offen)).slice(0, 4)) { // höchstens vier stoßen zusammen
+      l.briefe++;
+      if (s.ablegen(l.f.offen)) l.f = post.bestaetigt(l.f, l.f.offen.nr);
+      else { const e = post.zugestellt(l.f, s.holen()); gleich(e.verworfen, false); l.f = e.fach; }
+    }
+  }
+  const { stand } = s.holen();
+  gleich([stand.phase, stand.ergebnis.abgaben.filter(Boolean).length], ["zeigen", 20]);
+  ja(Math.max(...leute.map(l => l.briefe)) < 30, "zu viele Briefe");
+});
+test("Alle gleichzeitig", "Werten zwei gleichzeitig aus oder starten die nächste Runde, geschieht es einmal. Eine verspätete Abgabe zählt noch vor dem Auswerten", () => {
+  let st = rundenTun(mitRunde(3), { typ: "starten" });
+  const s = server();
+  s.ablegen({ nr: 1, stand: st, ids: [] });
+  const fach = () => ({ nr: s.holen().nr, stand: s.holen().stand, ids: [], offen: null });
+  let a = fach(), b = fach();
+  a = werfen(a, aktion(a, "abgeben", 0, { steine: rundenzug(st) })); b = werfen(b, aktion(b, "auswerten", 1));
+  ja(s.ablegen(a.offen)); b = post.zugestellt(b, s.holen()).fach; ja(s.ablegen(b.offen));
+  ja(s.holen().stand.ergebnis.abgaben[0], "verspätet");
+  for (const typ of ["weiter", "auswerten"]) {
+    a = fach(); b = fach();
+    a = werfen(a, aktion(a, typ, 0, { jetzt: 5 })); b = werfen(b, aktion(b, typ, 1, { jetzt: 6 }));
+    ja(s.ablegen(a.offen));
+    const e = post.zugestellt(b, s.holen());
+    gleich([e.verworfen, e.fach.offen], [true, null], typ);
+  }
+});
+test("Alle gleichzeitig", "Bei Gleichstand liegt das frühere Wort, und wer ändert, reiht sich hinten ein", () => {
+  let s = rundenTun(mitRunde(3), { typ: "starten" }), steine = [];
+  while (!steine.length) steine = rundenzug(s);
+  s = rundenTun(s, { typ: "abgeben", wer: 0, steine });
+  s = rundenTun(s, { typ: "abgeben", wer: 1, steine });
+  s = rundenTun(s, { typ: "abgeben", wer: 0, steine });
+  s = rundenTun(s, { typ: "abgeben", wer: 2, steine: [] });
+  gleich([s.phase, s.zuletzt.wer, s.spieler[0].punkte === s.spieler[1].punkte, s.spieler[2].punkte], ["zeigen", 1, true, 0]);
+  gleich(runde.rundenliste(s).map(l => l.wer), [1, 0, 2]);
+});
+test("Alle gleichzeitig", "Dazukommen und aussteigen mitten in der Runde", () => {
+  let s = rundenTun(mitRunde(2), { typ: "starten" });
+  s = rundenTun(s, { typ: "beitreten", name: "Spät", zugNr: 0 });
+  gleich([s.spieler[2].punkte, runde.fehlende(s).length, Boolean(rundenbrief(s).stand)], [0, 3, true]);
+  rundenNein(s, { typ: "beitreten", name: "spät" });
+  s = rundenTun(s, { typ: "abgeben", wer: 0, steine: [] });
+  s = rundenTun(s, { typ: "abgeben", wer: 2, steine: [] });
+  s = rundenTun(s, { typ: "aussteigen", wer: 1 }); // auf sie hat die Runde noch gewartet
+  gleich([s.phase, s.zuletzt, s.bank.length], ["zeigen", null, 0]);
+  ja(rundenbrief(s).stand, "lesbar");
+  rundenNein(s, { typ: "weiter", wer: 1 });
+  s = rundenTun(s, { typ: "weiter", wer: 2 });
+  s = rundenTun(s, { typ: "beitreten", name: GROSSE_RUNDE[1] });
+  gleich([s.spieler.length, runde.aktive(s).length], [3, 3]);
+  const voll = mitRunde(20);
+  rundenNein(voll, { typ: "beitreten", name: "Zu viel" });
+  rundenNein(mitRunde(1), { typ: "starten" });
+  rundenNein(mitRunde(3), { typ: "starten", wer: 1 });
+});
+test("Alle gleichzeitig", "Das Bänkchen hat immer zwei Vokale und zwei Konsonanten, solange der Beutel das hergibt", () => {
+  for (let i = 0; i < 300; i++) ja(runde.brauchbar(rundenTun(mitRunde(2), { typ: "starten" }).bank), "am Anfang");
+  let s = rundenTun(mitRunde(2, { runden: null }), { typ: "starten" });
+  for (let i = 0; i < 40 && s.phase === "legen"; i++) {
+    ja(runde.brauchbar(s.bank) || !runde.brauchbar([...s.bank, ...s.beutel]), "mittendrin");
+    s = rundenTun(rundenTun(s, { typ: "abgeben", wer: 0, steine: rundenzug(s) }), { typ: "auswerten" });
+    if (s.phase === "zeigen") s = rundenTun(s, { typ: "weiter" });
+  }
+});
+test("Alle gleichzeitig", "Was nicht stimmt, wird nicht angenommen", () => {
+  let s = rundenTun(mitRunde(4), { typ: "starten" }), steine = [];
+  while (steine.length < 2) steine = rundenzug(s);
+  const fremd = s.beutel[0], e = steine[0];
+  for (const roh of [null, "x", [null], [{ ...e, stein: fremd }], [e, e], steine.map(x => ({ ...x, feld: "Z9" })), steine.map(x => ({ ...x, buchstabe: "€" })), steine.map(x => ({ ...x, feld: "A1" })), [{ ...e, feld: "A1" }]]) rundenNein(s, { typ: "abgeben", steine: roh });
+  rundenNein(s, { typ: "abgeben", steine, zugNr: s.zugNr - 1 });
+  rundenNein(s, { typ: "abgeben", steine, wer: 9 });
+  for (const typ of ["weiter", "neuePartie", "starten", "wort", "passen", undefined]) rundenNein(s, { typ });
+  s = rundenTun(s, { typ: "abgeben", steine });
+  const gezeigt = rundenTun(s, { typ: "auswerten" });
+  for (const gut of [s, gezeigt]) {
+    ja(rundenbrief(gut).stand);
+    const falsch = [
+      t => { t.beutel.pop(); }, t => { t.beutel[0] = t.beutel[1]; }, t => { t.spieler = []; }, t => { t.spieler[1].name = "<b>"; t.spieler[1].name += "x".repeat(20); }, t => { t.spieler[1].name = t.spieler[0].name; },
+      t => { t.spieler[0].punkte = -1; }, t => { t.phase = "x"; }, t => { t.runden = 7; }, t => { t.dauer = 1; }, t => { t.begonnen = "0"; }, t => { t.bank = null; }, t => { t.version = 9; }, t => { t.brett.Q1 = { stein: 1, buchstabe: "A" }; },
+      t => { (t.ergebnis ?? t).abgaben[0].punkte++; }, t => { (t.ergebnis ?? t).abgaben[0].woerter[0].wort = "FALSCH"; }, t => { (t.ergebnis ?? t).abgaben.pop(); }, t => { (t.ergebnis ?? t).abgaben[0] = 3; }
+    ];
+    for (const kaputt of falsch) { const t = structuredClone(gut); kaputt(t); gleich(rundenbrief(t).fehler, "kaputt", String(kaputt)); }
+  }
+  const t = structuredClone(gezeigt); t.zuletzt.punkte++; gleich(rundenbrief(t).fehler, "kaputt");
+  gleich(post.briefLesen({ v: 99, ids: [], stand: s }).fehler, post.briefLesen({ v: 99, ids: [], stand: null }).fehler);
+});
+test("Alle gleichzeitig", "Der beste Zug wird vom Brett vor der Runde gerechnet", () => {
+  let s = rundenTun(mitRunde(2), { typ: "starten" }), steine = [];
+  while (!steine.length) steine = rundenzug(s);
+  const bank = s.bank;
+  s = rundenTun(rundenTun(s, { typ: "abgeben", steine }), { typ: "auswerten" });
+  gleich(runde.stellungDavor(s), { zeilen: Array(15).fill(".".repeat(15)), bank: bank.map(nr => r.steinInfo(nr).buchstabe) });
+});
 
 // ---------- Ausführen ----------
 

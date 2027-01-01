@@ -4,6 +4,7 @@
 import { lesen, schreiben, fragen, aufzaehlen } from "./hilfen.js";
 import { neuerStand } from "./partie.js";
 import { aktuell } from "./post.js";
+import { istRunde } from "./runde.js";
 import { aufzuheben, endstandVon, partieLesen as zuegeLesen } from "./verlauf.js";
 
 const PLATZ = { reihum: "hand.reihum", code: "hand.code", offline: "offline" };
@@ -66,7 +67,7 @@ export const partieMerken = partie => { if (zuegeLesen(partie)) schreiben("letzt
 export const partieVergessen = () => schreiben("letztePartie", null);
 // Liefert die Partie, wenn mit dieser Änderung eine fertig wurde, sonst null.
 export function aufheben(vorher, jetzt) {
-  const partie = jetzt ? aufzuheben(vorher, jetzt) : null;
+  const partie = jetzt && !istRunde(jetzt) ? aufzuheben(vorher, jetzt) : null; // „Alle gleichzeitig“ hat keine Nachlese
   if (partie) partieMerken(partie);
   return partie;
 }
@@ -86,12 +87,24 @@ function netzKarte(p) {
   const stand = aktuell(p.fach), leute = stand?.spieler ?? [], ich = p.name ? leute.findIndex(l => l.name === p.name) : p.ich ?? -1;
   const fertig = k => ({ ...k, raum: p.raum });
   if (!stand || stand.phase === "lobby") return fertig({ weg: "netz", leute: leute.map((l, i) => ({ name: l.name, ich: i === ich })), brett: null, text: stand && ich >= 0 ? "Warten auf Mitspieler" : p.zuschauer ? "Geht bald los" : "Du bist eingeladen", zuschauer: Boolean(p.zuschauer) });
+  if (istRunde(stand)) return ich < 0 ? null : rundenKarte(p, stand, ich, fertig);
   if (p.fach.offen) return fertig({ ...karte("netz", stand, ich < 0 ? null : ich), text: "Noch nicht gesendet" });
   if (ich < 0 && !p.zuschauer) return null;
   if (spielt(stand)) return ich < 0 ? fertig({ ...karte("netz", stand), text: "Du schaust zu", zuschauer: true }) : leute[ich].raus ? null : fertig(karte("netz", stand, ich));
   if (Date.now() - (p.zeit ?? 0) > FERTIG_ZEIGEN_MS) return null;
   const k = karte("netz", stand, ich < 0 ? null : ich);
   return fertig({ ...k, leute: k.leute.map(l => ({ ...l, dran: false })), text: "Zu Ende", zuEnde: true });
+}
+
+// Hier ist niemand dran. Bei vielen stehen nur die vordersten auf der Karte und dieses Gerät.
+const AUF_DER_KARTE = 6;
+function rundenKarte(p, stand, ich, fertig) {
+  const alle = stand.spieler.flatMap((l, i) => l.raus ? [] : [{ name: l.name, punkte: l.punkte, ich: i === ich }]).sort((a, b) => b.punkte - a.punkte), vorn = alle.slice(0, AUF_DER_KARTE);
+  const leute = alle.length <= AUF_DER_KARTE || vorn.some(l => l.ich) ? vorn : [...vorn.slice(0, -1), alle.find(l => l.ich)];
+  if (stand.spieler[ich].raus) return null;
+  const k = { weg: "netz", leute, brett: stand.brett, gleichzeitig: true };
+  if (stand.phase !== "ende") return fertig({ ...k, text: p.fach.offen ? "Noch nicht gesendet" : `Runde ${stand.runde}${alle.length > leute.length ? `, ${alle.length} Leute` : ""}` });
+  return Date.now() - (p.zeit ?? 0) > FERTIG_ZEIGEN_MS ? null : fertig({ ...k, text: "Zu Ende", zuEnde: true });
 }
 
 // Liefert { weg, text, leute, brett } für jede Partie, die noch läuft, die zuletzt gespielte zuerst.
@@ -125,6 +138,7 @@ const mitWem = ({ leute }) => aufzaehlen(leute.filter(l => !l.ich && !l.raus).ma
 // Fragt nach und nimmt die Partie von der Startseite. Liefert "weg", "aufgeben" (übers Internet: Die anderen sollen es erfahren) oder null.
 export async function entfernenFragen(k) {
   if (k.zuEnde || k.zuschauer) { entfernen(k); return "weg"; }
+  if (k.gleichzeitig) return await fragen("Partie entfernen?", "Die anderen spielen ohne dich weiter.", [["weg", "Entfernen", "haupt"], ["nein", "Behalten"]]) === "weg" ? (entfernen(k), "weg") : null;
   const mit = mitWem(k), offen = k.weg === "netz" && k.brett && k.leute.some(l => l.ich);
   const wahl = await fragen(mit ? `Partie mit ${mit} entfernen?` : "Partie entfernen?", offen ? "" : k.weg === "raum" || k.weg === "offline" ? `Auf dem iPad bleibt sie. Mit dem Code von dort kommst du wieder hinein.` : "Der Spielstand geht verloren.", offen
     ? [["aufgeben", "Aufgeben", "haupt", `${mit} ${k.leute.filter(l => !l.raus).length > 2 ? "spielen weiter." : "gewinnt."}`], ["weg", "Nur hier entfernen", "", `${mit} ${k.leute.filter(l => !l.raus).length > 2 ? "warten" : "wartet"} dann vergeblich.`]]

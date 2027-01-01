@@ -26,6 +26,8 @@ import * as beutel from "./beutel.js";
 import { zettelZeigen, mitschreiben, nameBauen } from "./punkteblatt.js";
 import { hilfeZeigen } from "./spielhilfe.js";
 import { baenkeZeigen } from "./zuschauer.js";
+import { ART as GLEICHZEITIG, RUNDEN, istRunde, alsPartie } from "./runde.js";
+import { rundenspiel, rundenElemente } from "./rundenbild.js";
 
 let weg, bank, brett;
 let stand = null;         // was dieses Handy gerade zeigt, samt eigenem Entwurf
@@ -47,7 +49,7 @@ let weitergereicht = false; // reihum: Das Gerät ging eben an die nächste Pers
 // Nur für code
 let code = null;          // { kennung, nr, zeigen: Text des letzten eigenen Codes oder null, urteil }
 let brettStattCode = false, codeBild = { text: null, bild: null };
-// Nur für netz
+// Nur für netz. Bei „Alle gleichzeitig“ steckt in stand.runde der Stand aus runde.js, siehe alsPartie() dort und rundenbild.js.
 let netz = null;          // { raum, schluessel, ich, name, zuschauer, offen, fach, offenUm, zeit }, siehe wege.js. Den eigenen Platz findet der Name: Steigt jemand aus, rücken in der Revanche alle auf.
 let gestrichen = 0;       // so viele Wörter gingen zurück, bevor sie abgeschickt waren. Davon weiß der Stand nichts, nur das Bänkchen
 let leitung = null, imNetz = false, gesendet = null, wartend = null;
@@ -82,6 +84,7 @@ export async function handpartieStarten(derWeg, { inhalt = null, neu = false, au
   $("#spiel-lage").after($("#beutel")); // derselbe wie neben dem Brett auf dem iPad, hier steht er bei den eigenen Steinen
   beiTippWeiter(buehne.ueberspringen);
   $("#spiel-brett").replaceChildren(brett.bild);
+  $("#spiel-baenke").after(...rundenElemente());
   window.addEventListener("keydown", tasteDruecken);
   GROSS.addEventListener("change", zeigen); // gedreht: Dann ist womöglich Platz für das Brett
   document.addEventListener("visibilitychange", () => {
@@ -221,6 +224,7 @@ function nachZug(vorher, aktion) {
 
 // Mit Codes ist ein gelegtes Wort endgültig, das andere Handy könnte ihn schon gescannt haben. Deshalb fragt es vorher.
 async function legen() {
+  if (stand.runde) return runden.legen();
   if (weg === "code") {
     const { gueltig, woerter, punkte } = pruefeEntwurf(stand.brett, stand.entwurf);
     if (!binDran() || !gueltig) return zeigen();
@@ -304,12 +308,13 @@ function steinLegen(stein, feld, buchstabe) {
 function zeigen() {
   nachleseAufraeumen();
   if (!stand) return;
-  const sitz = wer(), probe = probiert(), verdeckt = zu || (codeOffen() && !probe) || (weg !== "netz" && stand.phase === "nachschlagen");
+  const sitz = wer(), probe = probiert(), verdeckt = zu || Boolean(stand.runde && stand.phase === "ende") || (codeOffen() && !probe) || (weg !== "netz" && stand.phase === "nachschlagen");
   const sicht = fuerSmartphone(stand, sitz);
   brettZeichnen();
   if (schautZu()) bank.zeigen({ ...sicht, schautZu: true, verdeckt: true, duBistDran: false, pokbar: false, gepokt: [], steine: [], imEntwurf: [] });
   else bank.zeigen({ ...sicht, zurueckNr: sicht.zurueckNr + gestrichen, verdeckt, frisch: frisch && !verdeckt, ablage, pokbar: weg === "netz" && sicht.pokbar, // sonst erreicht er niemanden
-    ...probe ? { probiert: true, imEntwurf: stand.entwurf.map(e => e.stein), inHand: stand.inHand, inHandBuchstabe: stand.inHandBuchstabe, marke: stand.marke } : {}, ...verdeckt ? { steine: [], imEntwurf: [] } : {} });
+    ...probe ? { probiert: true, imEntwurf: stand.entwurf.map(e => e.stein), inHand: stand.inHand, inHandBuchstabe: stand.inHandBuchstabe, marke: stand.marke } : {}, ...verdeckt ? { steine: [], imEntwurf: [] } : {},
+    ...stand.runde ? { sitz: 0, amZug: 0, leute: [sicht.leute[sitz]] } : {} }); // das Bänkchen kennt nur dieses Gerät, es können ja zwanzig sein
   // Beide Bänkchen sind neu, aber nur das offene ist schon gezeigt.
   if (!verdeckt) frisch = false;
   bewegen();
@@ -437,13 +442,13 @@ function ansicht({ auswahl }) {
   $("#bank-spiel").classList.toggle("ohne-brett", Boolean(seite.ohneBrett));
   // Neben dem Brett bleibt das leere Bänkchen stehen, sonst rutscht alles. Am Ende liegt dort der Zettel mit dem Ergebnis.
   const baenke = darfSpicken() && stand.phase === "legen" && !seite.ohneBrett;
-  $("#steine").hidden = Boolean(baenke || seite.ohneBrett || seite.papier || stand.phase === "nachschlagen");
+  $("#steine").hidden = Boolean(baenke || seite.ohneBrett || seite.papier || seite.liste || stand.phase === "nachschlagen");
   $("#spiel-baenke").hidden = !baenke;
   if (baenke) baenkeZeigen($("#spiel-baenke"), dabei(stand).map(i => ({ person: i, name: name(i), steine: stand.spieler[i].steine, offen: liegtOffen(i), dran: i === stand.amZug })));
   $("#beutel").classList.toggle("weg", Boolean(seite.ohneBrett || stand.phase !== "legen"));
   if (!seite.ohneBrett) for (const e of seite.lage) for (const p of [e, ...e.children]) if (p.matches("p:not(.vorschau, .grund, .hinweis)")) steineImSatz(p, stand.letzterZug?.woerter ?? []);
   ecke.papierZeigen($("#spiel-papier"), seite.papier ?? null, nachlesen, weg !== "netz" ? null : schautZu() ? stand.offen && "Das letzte Wort steht noch nicht fest." : ecke.nochZu(stand, ich));
-  return { ...seite, mitte: kopf() };
+  return { ...seite, mitte: stand.runde ? runden.kopf() : kopf() };
 }
 
 // Davor steht, was aus dem eigenen Wort wurde. Sonst wäre es weg, und da stünde nur „Toto hat gepasst.“
@@ -477,6 +482,7 @@ const liegtWas = () => stand.entwurf.length > 0;
 const mischenOderZurueck = () => liegtWas() || stand.marke ? knopf("zurueckholen", "Zurückholen") : knopf("mischen", "Mischen");
 
 function ansichtWaehlen(auswahl) {
+  if (stand.runde) return runden.ansicht();
   if (stand.phase === "nachschlagen") return nachschlagen();
   if (codeOffen()) return codeAnsicht();
   if (stand.phase === "ende") return ende();
@@ -707,6 +713,7 @@ function netzStarten(einladung, neu, raum, art) {
 
 // Wer einlädt, sagt gleich, wie viele es werden. Dann geht es von allein los, sobald alle da sind.
 function netzFragen(art) {
+  if (art === GLEICHZEITIG) return rundenFragen();
   const feld = namensFeld("Dein Name", lesen("name"), { required: true });
   const zahlen = Array.from({ length: PERSONEN_BIS - 1 }, (_, i) => i + 2);
   const anzahl = el("fieldset", { klasse: "anzahl" }, el("legend", {}, "Wie viele spielen mit?"),
@@ -746,7 +753,7 @@ function netzOeffnen(fach) {
   sichern();
   leitung = briefkasten.leitung({
     raum: netz.raum, schluessel: netz.schluessel, geduldig: () => ich === null,
-    aufStatus(offen) { imNetz = offen; if (!offen) gesendet = null; netzZeigen(); },
+    aufStatus(offen) { imNetz = offen; ersterBrief = offen; if (!offen) gesendet = null; netzZeigen(); },
     aufAngenommen(nr) {
       const vorher = netz.fach;
       fachSetzen(post.bestaetigt(netz.fach, nr));
@@ -758,7 +765,10 @@ function netzOeffnen(fach) {
   netzZeigen();
 }
 
+let ersterBrief = true; // seit dem Verbinden: Was darin steht, kann schon lange her sein
 function netzPost(p) {
+  const live = !ersterBrief && !document.hidden;
+  ersterBrief = false;
   if (p.fehler) return netzFehler(p.fehler);
   // Der Server weiß weniger als wir: Die Frist ist um, oder die Einladung stimmt nicht.
   if (p.nr < netz.fach.nr || (!p.nr && !netz.fach.offen)) return netzFehler("weg");
@@ -766,13 +776,17 @@ function netzPost(p) {
   const meine = e.verworfen ? vorherOffen.aktion : null, warte = p.stand?.phase === "lobby";
   if (meine?.typ === "beitreten") { netz.name = netz.ich = stand = null; } // jemand anderes hat den Namen oder den letzten Platz bekommen
   fachSetzen(e.fach);
-  if (meine?.typ === "beitreten" && (warte || p.stand.spieler.length > 2)) melden(warte ? "Den Namen hat gerade jemand anderes genommen." : "Die Partie hat schon ohne dich angefangen.");
+  const gleichzeitig = istRunde(p.stand);
+  zusammengestossen = gleichzeitig && Boolean(vorherOffen && !vorherOffen.hier && e.fach.offen);
+  if (gleichzeitig && meine) { if (meine.typ === "beitreten") melden("Den Namen hat gerade jemand anderes genommen."); if (meine.typ === "abgeben" && meine.steine.length) melden("Zu spät, die Runde war schon vorbei."); }
+  else if (meine?.typ === "beitreten" && (warte || p.stand.spieler.length > 2)) melden(warte ? "Den Namen hat gerade jemand anderes genommen." : "Die Partie hat schon ohne dich angefangen.");
   else if (meine?.typ === "poken") melden("Zu spät, es ging schon weiter. Deinen Poke-Otter hast du noch.");
   else if (meine && meine.typ !== "starten" && !(meine.typ === "annehmen" && p.stand.phase === "ende" && !p.stand.offen)) melden(`${p.stand.spieler.length > 2 ? "Jemand" : "Das andere Handy"} war schneller. Schau noch mal.`);
   if (meine?.typ === "wort") entwurf = entwurfVon({ ...vorherOffen.stand, entwurf: meine.steine, marke: null, inHand: null });
   gesendet = null;
   sichern();
   const jetzt = netz.fach.stand;
+  if (gleichzeitig) { netzUebernehmen(); runden.angekommen(live); return netzZeigen(); }
   revancheMelden(vorher, jetzt, aufheben(vorher, jetzt));
   if (vorher && jetzt !== vorher && jetzt?.phase === "ende" && vorher.phase !== "ende" && (ruhig() || wortKennung(jetzt) === wortKennung(vorher))) ton.klopfen(0.9);
   if (vorher && jetzt !== vorher && jetzt?.phase === "legen" && jetzt.amZug === ich && jetzt.zugNr !== vorher.zugNr) { if (ruhig() || !wortKennung(jetzt)) ton.klopfen(0.9); ticken(30); } // ein neues Wort hört man landen
@@ -799,6 +813,52 @@ function netzFehler(art) {
   netzZeigen();
 }
 
+// ---------- Alle gleichzeitig ----------
+
+const runden = rundenspiel({
+  runde: () => stand?.runde ?? null, ich: () => ich, stand: () => stand,
+  uhr(neu) { if (neu) { netz.uhr = neu; sichern({ leise: true }); } return netz.uhr ?? null; },
+  bereit: () => imNetz && !netz.fach.offen, imNetz: () => imNetz, zeigen: () => netzZeigen(),
+  einwerfen(aktion) { if (!netzEinwerfen({ ...aktion, wer: ich })) return false; if (stand) netzNachZug(aktion.typ); else netzZeigen(); return true; }
+});
+
+function rundenFragen() {
+  const feld = namensFeld("Dein Name", lesen("name"), { required: true });
+  const anzahl = el("fieldset", { klasse: "anzahl" }, el("legend", {}, "Wie viele Runden?"),
+    ...RUNDEN.map(n => el("label", {}, el("input", { type: "radio", name: "runden", value: String(n ?? 0), checked: n === 10 }), el("span", {}, n ? String(n) : "Alle Steine"))));
+  const form = el("form", { klasse: "stapel" }, feld, anzahl, el("button", { klasse: "haupt" }, "Weiter"));
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const sauber = saubererName(feld.value);
+    if (!sauber) return;
+    schreiben("name", sauber);
+    document.activeElement?.blur();
+    const neu = post.einwerfen(post.neuesFach(), { id: zufallsId(16), typ: "eroeffnen", art: GLEICHZEITIG, name: sauber, runden: Number(new FormData(form).get("runden")) || null, dauer: lesen("rundenzeit") ?? undefined }); // rundenzeit: zum Ausprobieren
+    netzOeffnen({ ...briefkasten.neueEinladung(), ich: 0, name: sauber, fach: neu.fach });
+  });
+  bank.zeigen({ typ: "blatt", otter: mitspielende([0, 1, 2]), inhalt: [titel("Alle gleichzeitig"), satz("Jede Runde haben alle dieselben Steine und zwei Minuten Zeit. Was gilt, sagt unsere Wortliste, denn zum Nachschlagen bleibt keine Zeit."), form] });
+}
+
+function rundenLobby(da) {
+  const leute = da.spieler.map(p => p.name), otter = leute.length > 1 ? mitspielende(leute.slice(0, PERSONEN_BIS).map((_, i) => i)) : "flasche";
+  if (netz.fach.offen) return bank.zeigen({ typ: "blatt", otter, inhalt: [titel(ich ? "Du bist dabei" : "Lade die anderen ein"), satz(imNetz ? "Einen Moment …" : "Warte auf Internet …")] });
+  bank.zeigen({ typ: "blatt", otter, inhalt: [titel(ich ? "Du bist dabei" : "Lade die anderen ein"),
+    satz(ich ? `${leute[0]} startet, sobald alle da sind.` : leute.length > 1 ? "Sind alle da? Wer später kommt, kann noch einsteigen." : "Sobald jemand da ist, kannst du starten."),
+    el("ul", { klasse: `dabei${leute.length > 8 ? " viele" : ""}`, "aria-label": "Wer schon da ist" }, ...leute.map(n => el("li", {}, n))),
+    ...!ich && leute.length > 1 ? [blattKnopf("rundeStarten", `Los geht’s ${leute.length < ZU_WIE_VIELT.length ? `zu ${ZU_WIE_VIELT[leute.length]}` : `mit ${leute.length} Leuten`}`, "haupt")] : [],
+    codeBild.bild.cloneNode(true),
+    blattKnopf("einladen", ich ? "Noch jemanden einladen" : "Einladung schicken", !ich && leute.length < 2 ? "haupt" : "")] });
+}
+
+async function rundenMenue() {
+  const mitten = stand && ["legen", "zeigen"].includes(stand.runde.phase);
+  const wahl = await fragen("Menü", "", [["hilfe", "So geht’s"], ["einladen", "Noch jemanden einladen"], ...geraetSchalter(), ...mitten ? [["aussteigen", "Aussteigen", "", "Die anderen spielen weiter."]] : []]);
+  if (wahl === "hilfe") hilfeZeigen({ weg: GLEICHZEITIG });
+  if (wahl === "einladen") einladungTeilen();
+  if (wahl === "aussteigen" && await fragen("Wirklich aussteigen?", "Deine Punkte bleiben stehen. Über den Link kommst du wieder hinein.", [["ja", "Ja, aussteigen", "haupt"], ["nein", "Weiterspielen"]]) === "ja" && netzEinwerfen({ typ: "aussteigen", wer: ich })) zumStart(); // die Startseite schickt es ab, siehe abgleich.js
+  geraetSchalten(wahl);
+}
+
 let gezeigt = null; // der Stand aus dem Fach, der gerade zu sehen ist
 // Ein Entwurf, der gerade nicht auf dem Brett liegen kann: nach dem Neuladen, und solange ihr ein Wort nachschlagt. Siehe entwurf.js.
 let entwurf = null;
@@ -814,13 +874,14 @@ function entwurfAuslegen() {
 function netzUebernehmen() {
   const neu = post.aktuell(netz.fach);
   if (!neu || neu.phase === "lobby") { stand = gezeigt = null; return; }
-  if (stand && neu === gezeigt) return;
+  if (stand && neu === gezeigt && !(stand.runde && stand.amZug !== (ich ?? 0))) return;
+  const bild = istRunde(neu) ? alsPartie(neu, ich) : structuredClone(neu);
   if (stand?.phase === "legen" && ich !== null) entwurf ??= entwurfVon(stand); // ein eigenes Wort, das zu spät kam, geht vor
-  if (!stand) frisch = neu.zugNr === 1 && !ablage; // lagen die Steine hier schon, kommen sie nach dem Neuladen nicht noch einmal aus dem Beutel
-  else if (neu.zugNr === 1 && stand.zugNr !== 1 && wieOftZurueck(neu) <= wieOftZurueck(stand)) frisch = true;
-  if (stand && stand.zugNr !== neu.zugNr) notiz = null;
+  if (!stand) frisch = bild.zugNr === 1 && !ablage; // lagen die Steine hier schon, kommen sie nach dem Neuladen nicht noch einmal aus dem Beutel
+  else if (bild.zugNr === 1 && stand.zugNr !== 1 && wieOftZurueck(neu) <= wieOftZurueck(stand)) frisch = true;
+  if (stand && stand.zugNr !== bild.zugNr) notiz = null;
   gezeigt = neu;
-  stand = structuredClone(neu);
+  stand = bild;
   entwurfAuslegen();
 }
 
@@ -835,9 +896,14 @@ function netzZeigen() {
   }
   netzAbschicken();
   netzUebernehmen();
-  const da = post.aktuell(netz.fach);
+  const da = post.aktuell(netz.fach), gleichzeitig = istRunde(da);
+  if (gleichzeitig && ich !== null && da.spieler[ich].raus) return bank.zeigen({ typ: "blatt", otter: "winkt", inhalt: [titel("Du bist ausgestiegen"), satz("Die anderen spielen weiter. Du kannst jederzeit wieder einsteigen."), blattKnopf("wiederDabei", "Wieder mitspielen", "haupt")] });
   if (stand && (ich !== null || netz.zuschauer && !fragtWer)) return zeigen();
   if (!da) return bank.zeigen({ typ: "blatt", otter: schlaefer(), inhalt: [titel(imNetz ? "Einen Moment …" : "Verbinde …"), ...imNetz ? [] : [satz("Dafür brauchst du Internet.")]] });
+  if (ich === null && gleichzeitig) {
+    const leute = da.spieler.filter(p => !p.raus).map(p => p.name), viele = leute.length > 4 ? `${aufzaehlen([...leute.slice(0, 3), `${leute.length - 3} weitere`])}` : aufzaehlen(leute), eins = leute.length === 1;
+    return bank.zeigen({ typ: "nameFehlt", otter: mitspielende(leute.slice(0, PERSONEN_BIS).map((_, i) => i)), dazu: vielleichtInDerApp(), text: da.phase === "lobby" ? `${leute[0]} lädt dich zu einer Partie ein. Alle legen gleichzeitig, mit denselben Steinen.` : `${viele} ${eins ? "spielt" : "spielen"} gerade. Alle legen gleichzeitig, du kannst sofort einsteigen.` });
+  }
   if (ich === null) {
     const [erste, ...weitere] = da.spieler.map(p => p.name), lobby = da.phase === "lobby";
     if (fragtWer && !lobby) return werBistDu(da);
@@ -871,6 +937,7 @@ function einladungZeigen(da) {
     const { bild } = codeBild;
     qrBild(url).then(svg => { bild.replaceChildren(svg); if (codeBild.bild === bild) netzZeigen(); }, () => {});
   }
+  if (istRunde(da)) return rundenLobby(da);
   const kopfzeile = titel(ich ? "Du bist dabei" : mehrere ? "Lade die anderen ein" : "Lade jemanden ein");
   const otter = leute.length > 1 ? mitspielende(leute.map((_, i) => i)) : "flasche"; // allein mit Flaschenpost, dann für jede Person einer
   // Vor der Bestätigung führt die Einladung noch ins Leere.
@@ -883,10 +950,17 @@ function einladungZeigen(da) {
     ...!ich && leute.length > 1 ? [el("button", { type: "button", "data-tun": "losgehen" }, `Schon zu ${ZU_WIE_VIELT[leute.length]} anfangen`)] : [],
     satz("Wer den Link hat, kann mitspielen oder zuschauen und dabei alle Steine sehen.", "hinweis")] });
 }
-const ZU_WIE_VIELT = ["", "", "zweit", "dritt", "viert", "fünft", "sechst"];
+const ZU_WIE_VIELT = ["", "", "zweit", "dritt", "viert", "fünft", "sechst", "siebt", "acht", "neunt", "zehnt", "elft", "zwölft"];
 
+// Zu zwanzigst schicken zum Ende der Runde alle gleichzeitig, und der Briefkasten nimmt von zwei Briefen nur den ersten. Wer zu spät war,
+// wartet kurz und verschieden lang, sonst stoßen alle immer wieder zusammen und der Briefkasten sperrt sie aus.
+let zusammengestossen = false, nachruecken = null;
 function netzAbschicken() {
-  if (!netz.fach.offen || !imNetz || gesendet === netz.fach.offen) return;
+  if (!netz.fach.offen || !imNetz || nachruecken || gesendet === netz.fach.offen) return;
+  if (zusammengestossen) {
+    nachruecken = setTimeout(() => { nachruecken = null; zusammengestossen = false; if (!netzStoerung) netzAbschicken(); }, Math.random() * Math.min(1800, 90 * netz.fach.offen.stand.spieler.length));
+    return;
+  }
   if (netz.fach.offen.hier) { netz.fach = post.abgeschickt(netz.fach); sichern(); }
   const { offen } = netz.fach;
   gesendet = offen;
@@ -916,7 +990,7 @@ function netzHandeln({ typ, wer: am, person, steine, gueltig }) {
 function netzNachZug(typ) {
   const vorher = stand;
   notiz = null;
-  if (["anzweifeln", "zweifelZurueckziehen", "stimmen", "annehmen", "poken"].includes(typ)) { if (stand.phase === "legen") entwurf ??= entwurfVon(stand); } else entwurf = null; // sonst ist der Entwurf gelegt oder hinfällig
+  if (["anzweifeln", "zweifelZurueckziehen", "stimmen", "annehmen", "poken", "abgeben", "auswerten"].includes(typ)) { if (stand.phase === "legen") entwurf ??= entwurfVon(stand); } else entwurf = null; // sonst ist der Entwurf gelegt oder hinfällig
   stand = null;
   netzUebernehmen();
   sichern(); // eben lag der Entwurf noch da
@@ -933,7 +1007,8 @@ async function netzName(eingabe) {
   const schon = da.spieler.find(p => p.name.toLowerCase() === name.toLowerCase());
   if (schon) {
     // Den Link im Browser geöffnet und dann noch einmal in der App: Die Person ist schon dabei.
-    if ((da.erwartet ?? 2) > 2 && await fragen("Bist du das?", `${schon.name} ist schon dabei.`, [["ja", "Ja, hier weiterspielen", "haupt"], ["nein", "Nein"]]) === "ja") return netzPlatz(schon.name);
+    if (istRunde(da) && schon.raus) { netz.name = schon.name; if (!netzEinwerfen({ typ: "beitreten", wer: 0, name: schon.name })) netz.name = null; return netzZeigen(); }
+    if ((istRunde(da) || (da.erwartet ?? 2) > 2) && await fragen("Bist du das?", `${schon.name} ist schon dabei.`, [["ja", "Ja, hier weiterspielen", "haupt"], ["nein", "Nein"]]) === "ja") return netzPlatz(schon.name);
     return fehler("Den Namen gibt es hier schon");
   }
   netz.name = name;
@@ -989,7 +1064,9 @@ function tun(was) {
       zeigen();
     },
     zuruecknehmen,
-    ...weg === "code" ? { zugLegen: legen } : {},
+    ...weg === "code" || stand?.runde ? { zugLegen: legen } : {},
+    rundeStarten: () => runden.beginnen("starten"),
+    wiederDabei() { if (netzEinwerfen({ typ: "beitreten", wer: ich, name: netz.name })) netzZeigen(); },
     gilt: () => urteilen(true),
     giltNicht: () => urteilen(false),
     revanche: () => revancheFragen(revanche),
@@ -1006,6 +1083,7 @@ function tun(was) {
     ichSpieleSchon: () => werBistDu(post.aktuell(netz.fach)),
     losgehen() { if (netzEinwerfen({ typ: "starten", wer: ich })) netzZeigen(); },
     ...weg === "reihum" && stand?.offen && dabei(stand).length > 2 ? { anzweifeln: werZweifelt } : {},
+    ...stand?.runde ? runden.taten : {},
     async neuLaden() { await (await import("./fassung.js")).neueFassungHolen(); location.reload(); }
   };
   const baenkchen = /^baenkchen(\d)$/.exec(was), platz = /^platz:(.+)$/.exec(was);
@@ -1060,10 +1138,12 @@ function urteilen(gueltig) {
 
 // Muss auch verstehen, wer noch nie von Wortotter gehört hat.
 // Läuft die Partie schon, führt derselbe Link zum Zuschauen.
-const einladungTeilen = () => linkTeilen(stand ? `${aufzaehlen(dabei(stand).map(name))} spielen gerade Wortotter. 🦦 Tippe auf den Link und schau live zu. Du brauchst keine App und keine Anmeldung.`
+const einladungTeilen = () => linkTeilen(istRunde(post.aktuell(netz.fach)) ? "Spielst du mit Wortotter? 🦦 Alle haben dieselben Steine und zwei Minuten Zeit, das beste Wort kommt aufs Brett. Tippe auf den Link und gib deinen Namen ein, einsteigen geht jederzeit. Du brauchst keine App und keine Anmeldung."
+  : stand ? `${aufzaehlen(dabei(stand).map(name))} spielen gerade Wortotter. 🦦 Tippe auf den Link und schau live zu. Du brauchst keine App und keine Anmeldung.`
   : "Lust auf eine Partie Wortotter? 🦦 Wir legen abwechselnd Wörter, wann immer es gerade passt. Tippe auf den Link und gib deinen Namen ein, dann geht es los. Du brauchst keine App und keine Anmeldung.", briefkasten.netzEinladung(netz));
 
 async function menueZeigen() {
+  if (stand?.runde) return rundenMenue();
   const letzte = stand?.phase === "ende" ? null : letzteHier(); // am Ende liegt der Zettel mit der Ecke da
   const andere = spielt() ? dabei(stand).filter(i => i !== ich).map(name) : [];
   const wahl = await fragen("Menü", spielt() && !amCode() ? "Aufgeben und auszählen geht, wenn du am Zug bist." : "", [
