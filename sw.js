@@ -148,7 +148,7 @@ const DATEIEN = {
   "nachlesezug.js": "aba455549c72db8a",
   "nebenraum.js": "59378e9be3e93f8c",
   "neigung.js": "c0901ce62376a919",
-  "neuigkeiten.js": "c56cc12ebbe00860",
+  "neuigkeiten.js": "4198a2d269311f64",
   "offline.js": "38a552939ee67a82",
   "offlinebank.js": "e73b64e1240d3aea",
   "otterbot.js": "3720b8d4095581b9",
