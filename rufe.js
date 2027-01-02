@@ -51,12 +51,6 @@ export const nochStumm = (stumm, stand, ich) => Boolean(stumm) && stand.phase !=
 
 const nurDiese = (alle, partie) => Object.entries(alle).filter(([, e]) => e.partie === partie);
 
-// Was unter dem Wort steht: [[Emoji, wie oft]], in fester Reihenfolge
-export const gezaehlt = (alle, partie, wort) => {
-  const da = nurDiese(alle, partie).filter(([, e]) => wort && e.reaktion?.[0] === wort).map(([, e]) => e.reaktion[1]);
-  return REAKTIONEN.map(r => [r, da.filter(d => d === r).length]).filter(([, n]) => n);
-};
-
 // Woran sich erkennen lässt, was hier schon zu sehen war
 export const kennungen = alle => new Set(Object.entries(alle).flatMap(([id, e]) => [...e.rufe.map(([nr]) => `${id} ${nr}`), ...e.reaktion ? [`${id} ${e.reaktion.join(" ")}`] : [], ...e.gewinn ? [`${id} gewinn ${e.gewinn[0]}`] : []]));
 

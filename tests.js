@@ -2902,8 +2902,6 @@ if (typeof document === "undefined") {
   test("Zurufe", "Je Wort eine Reaktion: eine andere ersetzt sie, dieselbe nimmt sie zurück", () => {
     const eins = reagiert(null, "🔥"), zwei = reagiert(eins, "😂");
     gleich([eins.reaktion[1], zwei.reaktion[1], reagiert(zwei, "😂").reaktion], ["🔥", "😂", null]);
-    gleich(rufe.gezaehlt({ a: eins, b: eins, c: zwei, d: reagiert(null, "🔥", "A1 7"), e: reagiert(null, "🔥", "H8 5", "9-3") }, "3-9", "H8 5"), [["😂", 1], ["🔥", 2]]);
-    gleich(rufe.gezaehlt({ a: reagiert(null, "🔥", null) }, "3-9", null), []);
   });
   test("Zurufe", "Beim Spielen: je Wort einmal 20 Sekunden, auch nach „Rückgängig“ nicht noch einmal", () => {
     const eins = rufe.fristAb(null, "A", 1000), zwei = rufe.fristAb(eins, "B", 50000);

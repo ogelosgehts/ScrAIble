@@ -425,9 +425,6 @@
 #zurufleiste .otter { height: 38px; width: auto; pointer-events: none; }
 #bank-spiel { --rufplatz: 52px; }
 .mit-zurufen #spiel-baenke, .mit-zurufen #spiel-papier { margin-top: var(--rufplatz); } .mit-zurufen #steine { margin-top: calc(var(--rufplatz) + 8px); }
-/* Am letzten Stein vom Wort. Tipps gehen hindurch, das macht schon #buehne. */
-#buehne > .reaktionen { position: absolute; z-index: 1; display: flex; gap: 5px; padding: 1px 6px; border-radius: 99px; background: rgb(44 36 27 / .9); color: #F5EBD6; box-shadow: 0 2px 5px rgb(0 0 0 / .45); font-size: max(13px, calc(var(--mass) * .5)); line-height: 1.45; white-space: nowrap; }
-.reaktionen b { margin-left: 2px; font-size: .85em; }
 #buehne > .aufsteiger { position: absolute; z-index: 2; font-size: max(30px, calc(var(--mass) * 1.2)); line-height: 1; }
 /* Beim Spielen: 20 Sekunden lang dicht über dem Bänkchen, unten läuft die Zeit ab */
 #reaktionswahl { position: fixed; z-index: 15; translate: -50% 0; display: flex; gap: 2px; padding: 2px 6px 5px; border-radius: 16px; background: var(--tisch-hell); border: 1px solid var(--linie); box-shadow: 0 4px 14px rgb(20 10 2 / .5); animation: ruf-kommt .3s var(--feder) backwards; }

@@ -117,7 +117,7 @@ const DATEIEN = {
   "entwurf.js": "3415a273c9aaa365",
   "fassung.js": "3d4ae2da2c60a17b",
   "garderobe.js": "a0e94c8987c0a6d8",
-  "hand.css": "b0a3b9b2f19e87f1",
+  "hand.css": "22c895f771597eef",
   "handpartie.js": "0eb488d31cb1c9f6",
   "hilfen.js": "d73c673b442e2fd3",
   "icons/apple-touch-icon.png": "806bd31e668c6af3",
@@ -162,7 +162,7 @@ const DATEIEN = {
   "qrbild.js": "c4ae6bbbd85713dd",
   "rechnen.js": "a9b35a4ff92220f6",
   "regeln.js": "3c4e072b85dabeac",
-  "rufe.js": "17c8815c6a5f5c09",
+  "rufe.js": "6f87f3dd097d6e97",
   "runde.js": "d6e5234557b724c3",
   "rundenbild.js": "67ed2794f10f1bcc",
   "rundenlese.js": "27c514d2daa7c1b4",
@@ -196,7 +196,7 @@ const DATEIEN = {
   "zug.js": "96ccd99f4b203dd0",
   "zuggenerator.js": "2531defb543007c6",
   "zurecht.js": "b9700651ae2cc0f1",
-  "zurufe.js": "35cef96992f6ddf1",
+  "zurufe.js": "74f2ff72a19eb300",
   "zuschauer.js": "41a694f00e84d743"
 };
 /* Ende der Liste */

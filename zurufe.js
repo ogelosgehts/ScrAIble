@@ -10,7 +10,7 @@ import { zufallsId } from "./verbindung.js";
 import { nebenraum } from "./nebenraum.js";
 import { partieVon } from "./tipps.js";
 import { wieHeisstDu, regnen } from "./tribuene.js";
-import { REAKTIONEN, RUF_BIS, REAKTION_MS, reagieren, fristAb, fristRest, rufen, gezaehlt, gewonnen as gewinnEintragen, stummBis, nochStumm, neues, kennungen, eintragPasst } from "./rufe.js";
+import { REAKTIONEN, RUF_BIS, REAKTION_MS, reagieren, fristAb, fristRest, rufen, gewonnen as gewinnEintragen, stummBis, nochStumm, neues, kennungen, eintragPasst } from "./rufe.js";
 import * as ton from "./ton.js";
 
 const SCHNELL = ["Stark!", "Uff!", "Autsch!", "Gilt das?", "Jetzt wird’s eng!", "Weiter so!"];
@@ -51,7 +51,6 @@ export function zeigen(neu) {
     raum = nebenraum({ einladung: p.netz, zweck: "zurufe", passt: eintragPasst, aufNeues: angekommen });
   }
   leisteZeichnen();
-  zaehlerZeichnen();
   auswahlZeichnen();
 }
 function raumZu() {
@@ -68,7 +67,6 @@ export function weg() {
   $("#zurufleiste").hidden = true;
   $("#bank-spiel").classList.remove("mit-zurufen");
   $("#reaktionswahl")?.remove();
-  $("#buehne .reaktionen")?.remove();
   p = null;
 }
 
@@ -83,7 +81,6 @@ function angekommen(eintraege, post) {
   // Was schon dalag, als dieses Gerät dazukam, fliegt nicht noch einmal herein.
   const neu = post && !gesehen ? null : neues(alle, gesehen ?? new Set(), partie(), wort());
   if (post || gesehen) gesehen = kennungen(alle);
-  zaehlerZeichnen();
   leisteZeichnen();
   if (!neu || document.hidden || stumm()) return;
   const schauer = neu.reaktionen.filter(r => r.spielt), leise = neu.reaktionen.filter(r => !r.spielt);
@@ -104,18 +101,8 @@ export function gewonnen(plus, gross) {
   if (name && p.da) setzen(gewinnEintragen(p.netz.ruf?.eintrag, { name, partie: partie(), plus, gross }));
 }
 
-// Die Reaktionen hängen am letzten Stein vom Wort. Liegt schon ein eigener Entwurf da, machen sie Platz.
+// Beim Zuschauen steigen die Reaktionen vom letzten Stein des Worts auf.
 const letztesFeld = () => p.stand.letzterZug?.art === "gelegt" ? p.stand.letzterZug.felder.reduce((a, f) => { const [u, v] = [feldPos(a), feldPos(f)]; return v.x + v.y > u.x + u.y ? f : a; }) : null;
-function zaehlerZeichnen() {
-  const feld = letztesFeld(), da = p.stand.entwurf.length || !feld || stumm() ? [] : gezaehlt(alle, partie(), wort()), kennung = JSON.stringify([feld, da]), alt = $("#buehne .reaktionen");
-  if (!da.length) return alt?.remove();
-  if (alt?.dataset.steht === kennung) return;
-  alt?.remove();
-  const { x, y } = feldPos(feld), links = x > 9, oben = y > 12;
-  $("#buehne").append(el("div", { klasse: "reaktionen", "data-steht": kennung, role: "img", "aria-label": `Reaktionen: ${da.map(([e, n]) => `${n} mal ${e}`).join(", ")}`,
-    style: `left:${(links ? x + 1 : x + 0.55) / 15 * 100}%;top:${(oben ? y + 0.15 : y + 0.85) / 15 * 100}%;translate:${links ? "-100%" : "0"} ${oben ? "-100%" : "0"}` },
-    ...da.map(([e, n]) => el("span", {}, e, n > 1 ? el("b", {}, String(n)) : null))));
-}
 
 function aufsteigen(emoji, warte) {
   const feld = letztesFeld();
