@@ -2905,6 +2905,18 @@ if (typeof document === "undefined") {
     gleich(rufe.gezaehlt({ a: eins, b: eins, c: zwei, d: reagiert(null, "🔥", "A1 7"), e: reagiert(null, "🔥", "H8 5", "9-3") }, "3-9", "H8 5"), [["😂", 1], ["🔥", 2]]);
     gleich(rufe.gezaehlt({ a: reagiert(null, "🔥", null) }, "3-9", null), []);
   });
+  test("Zurufe", "Beim Spielen: je Wort einmal 20 Sekunden, auch nach „Rückgängig“ nicht noch einmal", () => {
+    const eins = rufe.fristAb(null, "A", 1000), zwei = rufe.fristAb(eins, "B", 50000);
+    gleich([rufe.fristRest(null, "A", 0), rufe.fristRest(eins, "A", 1000), rufe.fristRest(eins, "A", 20000), rufe.fristRest(eins, "A", 21000)], [0, rufe.REAKTION_MS, 1000, 0]);
+    gleich([rufe.fristAb(eins, "A", 9000) === eins, rufe.fristRest(eins, "B", 1000), rufe.fristRest(zwei, "B", 50000)], [true, 0, rufe.REAKTION_MS]);
+    gleich([rufe.fristAb(zwei, "A", 60000) === zwei, rufe.fristRest(zwei, "A", 60000)], [true, 0]);
+    gleich(rufe.fristRest(eins, "A", -99999), rufe.REAKTION_MS, "Uhr zurückgestellt:");
+  });
+  test("Zurufe", "Wer mitspielt, lässt es regnen, wer zuschaut nicht", () => {
+    const e = rufe.reagieren(null, { name: "Mia", partie: "3-9", wort: "H8 5", emoji: "🔥", spielt: true });
+    gleich(rufe.neues({ a: e }, new Set(), "3-9", "H8 5").reaktionen, [{ id: "a", name: "Mia", emoji: "🔥", spielt: true }]);
+    gleich([rufe.eintragPasst(e), rufe.eintragPasst({ ...e, spielt: 1 }), "spielt" in reagiert(e, "😂")], [true, false, false]);
+  });
   test("Zurufe", "Nur die letzten drei bleiben, und dazwischen wird Luft geholt", () => {
     let e = null;
     for (let i = 0; i < 5; i++) e = ruft(e, `Ruf ${i}`, 10000 * (i + 1));
@@ -2916,7 +2928,7 @@ if (typeof document === "undefined") {
   test("Zurufe", "Herein fliegt nur, was hier noch nicht zu sehen war, der älteste zuerst", () => {
     const a = reagiert(ruft(null, "Hallo", 20000), "👏"), b = { ...ruft(null, "Uff", 10000), name: "Tom" }, alle = { a, b };
     const n = rufe.neues(alle, new Set(), "3-9", "H8 5");
-    gleich([n.rufe.map(r => r.text), n.reaktionen], [["Uff", "Hallo"], [{ id: "a", emoji: "👏" }]]);
+    gleich([n.rufe.map(r => r.text), n.reaktionen], [["Uff", "Hallo"], [{ id: "a", name: "Mia", emoji: "👏", spielt: false }]]);
     gleich(rufe.neues({ a: ruft(a, "Noch was", 30000), b }, rufe.kennungen(alle), "3-9", "H8 5"), { reaktionen: [], rufe: [{ id: "a", name: "Mia", text: "Noch was" }], gewinne: [] });
     gleich(rufe.neues(alle, new Set(), "9-3", "H8 5"), { reaktionen: [], rufe: [], gewinne: [] });
   });

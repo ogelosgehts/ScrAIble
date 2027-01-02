@@ -1,4 +1,5 @@
 // Zurufe auf dem Bildschirm: Wer übers Internet zuschaut, reagiert mit einem Emoji auf das letzte Wort oder ruft etwas herein.
+// Wer mitspielt, kann auf jedes Wort der anderen 20 Sekunden lang einmal reagieren. Das regnet dann bei allen über den Bildschirm.
 // Sehen können es alle, auch wer spielt. Dafür sitzen alle im Nebenraum „zurufe“. Was darin liegt, steht in rufe.js.
 // Die Überraschung vom Otter gehört dagegen zur Partie, siehe partie.js. Hier ist nur ihr Auftritt.
 
@@ -9,13 +10,14 @@ import { zufallsId } from "./verbindung.js";
 import { nebenraum } from "./nebenraum.js";
 import { partieVon } from "./tipps.js";
 import { wieHeisstDu, regnen } from "./tribuene.js";
-import { REAKTIONEN, RUF_BIS, reagieren, rufen, gezaehlt, gewonnen as gewinnEintragen, stummBis, nochStumm, neues, kennungen, eintragPasst } from "./rufe.js";
+import { REAKTIONEN, RUF_BIS, REAKTION_MS, reagieren, fristAb, fristRest, rufen, gezaehlt, gewonnen as gewinnEintragen, stummBis, nochStumm, neues, kennungen, eintragPasst } from "./rufe.js";
 import * as ton from "./ton.js";
 
 const SCHNELL = ["Stark!", "Uff!", "Autsch!", "Gilt das?", "Jetzt wird’s eng!", "Weiter so!"];
 const STEHT_MS = 4200, JE_ZEICHEN_MS = 45; // so lange bleibt ein Zuruf stehen
 const ZUGLEICH = 3, SCHLANGE_BIS = 6;
 const AUFSTIEG_MS = 1500;
+const TROPFEN = 34, TROPFEN_BIS = 80; // je Reaktion und höchstens, wenn mehrere zugleich kommen
 
 let p = null;             // { netz, stand, schaut, sichern, da, schenken }, kommt bei jedem Zeigen neu
 let raum = null, raumVon = null, alle = {}, gesehen = null;
@@ -39,7 +41,7 @@ export async function schalten() {
   zeigen(p);
 }
 
-// neu: { netz, stand, ich, schaut, sichern, da, schenken(name) }. schaut: Dieses Gerät sieht nur zu und darf rufen.
+// neu: { netz, stand, ich, schaut, eigenes, sichern, da, schenken(name) }. schaut: Dieses Gerät sieht nur zu und darf rufen. eigenes: Das letzte Wort hat dieses Gerät gelegt.
 export function zeigen(neu) {
   p = neu;
   if (aus() && !p.schaut) raumZu();
@@ -50,6 +52,7 @@ export function zeigen(neu) {
   }
   leisteZeichnen();
   zaehlerZeichnen();
+  auswahlZeichnen();
 }
 function raumZu() {
   raum?.beenden();
@@ -64,6 +67,7 @@ export function weg() {
   blatt?.close();
   $("#zurufleiste").hidden = true;
   $("#bank-spiel").classList.remove("mit-zurufen");
+  $("#reaktionswahl")?.remove();
   $("#buehne .reaktionen")?.remove();
   p = null;
 }
@@ -82,9 +86,11 @@ function angekommen(eintraege, post) {
   zaehlerZeichnen();
   leisteZeichnen();
   if (!neu || document.hidden || stumm()) return;
-  neu.reaktionen.slice(0, 12).forEach(({ emoji }, i) => aufsteigen(emoji, i * 90));
-  if (neu.reaktionen.length) ton.tupfen(0.5);
-  schlange = [...schlange, ...neu.rufe].slice(-SCHLANGE_BIS);
+  const schauer = neu.reaktionen.filter(r => r.spielt), leise = neu.reaktionen.filter(r => !r.spielt);
+  leise.slice(0, 12).forEach(({ emoji }, i) => aufsteigen(emoji, i * 90));
+  if (leise.length) ton.tupfen(0.5);
+  if (schauer.length) schauern(schauer.map(r => r.emoji));
+  schlange = [...schlange, ...schauer.filter(r => r.id !== p.netz.ruf?.id).map(r => ({ id: r.id, name: r.name, text: r.emoji })), ...neu.rufe].slice(-SCHLANGE_BIS);
   const [erster, ...weitere] = neu.gewinne.filter(g => g.id !== p.netz.ruf?.id);
   if (erster) {
     regnen(erster.plus, erster.gross, erster.name);
@@ -121,6 +127,22 @@ function aufsteigen(emoji, warte) {
     { duration: AUFSTIEG_MS, delay: warte, easing: "ease-out", fill: "both" }).finished.catch(() => {}).finally(() => bild.remove());
 }
 
+// Liegt über allem, aber jeder Tipp geht hindurch. Wer gerade legt, kann einfach weitermachen.
+function schauern(emojis) {
+  ton.rasseln(0.6);
+  ticken(30);
+  if (ruhig()) return;
+  const schauer = el("div", { klasse: "emojischauer", popover: "manual", "aria-hidden": "true" });
+  const laeufe = Array.from({ length: Math.min(TROPFEN_BIS, TROPFEN * emojis.length) }, (_, i) => {
+    const gr = zwischen(26, 54), weit = zwischen(-60, 60), dreh = zwischen(-200, 200), tropfen = el("span", { style: `left:${zwischen(-3, 97)}%;font-size:${gr}px` }, emojis[i % emojis.length]);
+    schauer.append(tropfen);
+    return () => tropfen.animate([{ translate: "0 -80px", rotate: "0deg" }, { translate: `${weit}px ${innerHeight + 80}px`, rotate: `${dreh}deg` }], { duration: zwischen(1500, 2500), delay: zwischen(0, 1100), easing: "cubic-bezier(.4, .1, .8, .7)", fill: "both" }).finished;
+  });
+  document.body.append(schauer);
+  schauer.showPopover?.(); // sonst läge es unter einem offenen Dialog
+  Promise.allSettled(laeufe.map(los => los())).then(() => schauer.remove());
+}
+
 // Zurufe fliegen von rechts aufs Brett, am Rand gegenüber vom letzten Wort. Jeder Tipp geht hindurch.
 function naechsterRuf() {
   if (!p || !schlange.length) return;
@@ -143,6 +165,51 @@ function naechsterRuf() {
     naechsterRuf();
   }, STEHT_MS + text.length * JE_ZEICHEN_MS);
   if (schlange.length) setTimeout(naechsterRuf, 350);
+}
+
+// ---------- Beim Spielen reagieren ----------
+
+// Die Auswahl schwebt dicht über dem eigenen Bänkchen. So verdeckt sie kein Feld, und nichts muss für sie rücken.
+const fristWort = () => `${partie()} ${wort()}`;
+const darfReagieren = () => !p.schaut && !p.eigenes && !stumm() && p.stand.phase === "legen" && Boolean(wort());
+
+// Das Wort ist hier eben zu Ende gezählt. Erst jetzt beginnt die Zeit.
+export function gelandet() {
+  if (!p || document.hidden || !darfReagieren()) return;
+  const frist = fristAb(p.netz.frist, fristWort());
+  if (frist !== p.netz.frist) { p.netz.frist = frist; p.sichern(); }
+  auswahlZeichnen();
+}
+let auswahlEnde = null;
+function auswahlZeichnen() {
+  clearTimeout(auswahlEnde);
+  const bank = $("#steine").getBoundingClientRect(), rest = darfReagieren() && bank.width ? fristRest(p.netz.frist, fristWort()) : 0, alt = $("#reaktionswahl");
+  if (!rest) return alt?.remove();
+  auswahlEnde = setTimeout(() => p && auswahlZeichnen(), rest + 20);
+  const wahl = alt?.dataset.wort === fristWort() ? alt : auswahlBauen(rest);
+  if (wahl !== alt) { alt?.remove(); document.body.append(wahl); }
+  wahl.style.left = `${bank.left + bank.width / 2}px`;
+  // Auf kleinen Handys reicht das Bänkchen mit seinem freien Platz bis ans Brett. Dann geht es gleich unter dem Brett los.
+  const brett = $("#spiel-brett").getBoundingClientRect(), darunter = brett.width && brett.bottom < bank.bottom && brett.right > bank.left ? brett.bottom + 1 : 0;
+  wahl.style.top = `${Math.max(darunter, bank.top - wahl.offsetHeight - 3)}px`;
+}
+addEventListener("resize", () => p && auswahlZeichnen());
+function auswahlBauen(rest) {
+  const wahl = el("div", { id: "reaktionswahl", role: "group", "aria-label": `Auf ${p.stand.letzterZug.woerter[0].wort} von ${p.stand.spieler[p.stand.letzterZug.wer].name} reagieren`, "data-wort": fristWort() },
+    ...REAKTIONEN.map(e => el("button", { type: "button", "data-tun": e, "aria-label": `Mit ${e} reagieren` }, e)),
+    el("button", { type: "button", klasse: "nicht", "data-tun": "nicht", "aria-label": "Nicht reagieren" }, "✕"), el("i", { klasse: "rest" }));
+  wahl.style.setProperty("--dauer", `${REAKTION_MS}ms`);
+  wahl.style.setProperty("--schon", `${rest - REAKTION_MS}ms`);
+  beiTun(wahl, was => {
+    if (!p || was !== "nicht" && keineLeitung()) return;
+    const gemeint = wahl.dataset.wort === fristWort() && fristRest(p.netz.frist, fristWort()) > 0;
+    if (gemeint) p.netz.frist = { ...p.netz.frist, bis: 0 };
+    auswahlZeichnen();
+    if (!gemeint) return;
+    if (was === "nicht") return p.sichern();
+    setzen(reagieren(p.netz.ruf?.eintrag, { name: p.netz.person ?? p.netz.name, partie: partie(), wort: wort(), emoji: was, spielt: true }));
+  });
+  return wahl;
 }
 
 // ---------- Selbst rufen ----------

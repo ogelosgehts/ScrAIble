@@ -339,7 +339,7 @@ function zeigen() {
   engStellen();
   bewegen();
   geschenkMelden();
-  if (!auftritt) tribuene.aufloesen(); // sonst erst, wenn das Wort gezählt ist
+  if (!auftritt) { tribuene.aufloesen(); zurufe.gelandet(); } // sonst erst, wenn das Wort gezählt ist
   mitschreiben(stand, wer());
   wartenErklaeren();
 }
@@ -419,6 +419,7 @@ function wortZeigen(vorher, z) {
       bank.zeichnen();
       $(".k-leute").children[z.wer]?.animate([{ scale: 1 }, { scale: 1.35, offset: 0.35 }, { scale: 1 }], { duration: 420, easing: "ease-out" });
       tribuene.aufloesen();
+      zurufe.gelandet();
       geschenkMelden();
     }
   });
@@ -661,10 +662,10 @@ function tribueneZeigen() {
 
 // ---------- Zurufe und Überraschung ----------
 
-// Alle sehen sie, rufen darf nur, wer zuschaut. Auf kleinen Handys macht die Leiste beim Miträtseln Platz, siehe hand.css.
+// Alle sehen sie, rufen darf nur, wer zuschaut. Wer spielt, kann auf die Wörter der anderen kurz reagieren. Auf kleinen Handys macht die Leiste beim Miträtseln Platz, siehe hand.css.
 function zurufeZeigen() {
   if (weg !== "netz" || stand.runde) return zurufe.weg();
-  zurufe.zeigen({ netz, stand, ich, schaut: darfSpicken(), sichern: () => sichern({ leise: true }), da: imNetz, schenken: name => { if (netzEinwerfen({ typ: "geschenk", name })) netzZeigen(); } });
+  zurufe.zeigen({ netz, stand, ich, schaut: darfSpicken(), eigenes: stand.letzterZug?.wer === ich && (!imTeam() || netz.gelegt === wortKennung(stand)), sichern: () => sichern({ leise: true }), da: imNetz, schenken: name => { if (netzEinwerfen({ typ: "geschenk", name })) netzZeigen(); } });
 }
 // Was mit der Überraschung geschieht, zeigt jedes Gerät einmal: Der Otter kommt, nach jedem Wort ein Hinweis, am Ende das Fest.
 // Sieht gerade niemand hin, holt es das beim nächsten Mal nach. Was schon zu sehen war, merkt sich das Gerät.
@@ -1267,6 +1268,7 @@ function netzNachZug(typ) {
   if (["anzweifeln", "zweifelZurueckziehen", "stimmen", "annehmen", "poken", "abgeben", "auswerten"].includes(typ)) { if (stand.phase === "legen") entwurf ??= entwurfVon(stand); } else entwurf = null; // sonst ist der Entwurf gelegt oder hinfällig
   stand = null;
   netzUebernehmen();
+  if (typ === "zugLegen") netz.gelegt = wortKennung(stand); // im Team weiß sonst niemand, wer es war
   sichern(); // eben lag der Entwurf noch da
   if (typ === "neuePartie") { frisch = true; gelesen = false; }
   if (typ === "zugLegen") rueckfristStarten(meinZug());
