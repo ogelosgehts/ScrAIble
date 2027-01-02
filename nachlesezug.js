@@ -89,13 +89,13 @@ export function zug({ buch, gehe }, { nr, frei = false, person = 0, still = fals
   const unten = el("div", { klasse: "n-unten" });
   if (stelle >= 0) {
     const vor = stellen[stelle - 1], nach = stellen[stelle + 1];
-    unten.append(knopf("‹", () => gehe(vor ? { nr: vor.nr } : { kurve: true }), "", { "aria-label": vor ? "Vorige Stelle" : "Zur Kurve" }),
+    unten.append(knopf("‹", () => gehe(vor ? { nr: vor.nr } : { kurve: true }), "", { "aria-label": vor ? "Voriger Tipp" : "Zum Verlauf" }),
       el("div", { klasse: "n-spur", role: "img", "aria-label": `Stelle ${stelle + 1} von ${stellen.length}` }, ...stellen.map((_, i) => el("i", { klasse: i <= stelle ? "da" : "" }))),
       knopf(nach ? "Weiter" : "Zum Schluss", () => gehe(nach ? { nr: nach.nr } : { schluss: true }), "haupt"));
   } else {
     unten.classList.add("frei");
     unten.append(knopf("‹", () => gehe({ nr: nr - 1, frei: true }), "", { "aria-label": leute ? "Vorige Runde" : "Voriger Zug", disabled: nr === 0 }), el("span", {}, `${leute ? "Runde" : "Zug"} ${nr + 1} von ${zuege.length}`),
-      knopf("›", () => gehe({ nr: nr + 1, frei: true }), "", { "aria-label": leute ? "Nächste Runde" : "Nächster Zug", disabled: nr === zuege.length - 1 }), knopf("Zur Kurve", () => gehe({ kurve: true }), "haupt"));
+      knopf("Weiter", () => gehe({ nr: nr + 1, frei: true }), "haupt", { "aria-label": leute ? "Weiter zur nächsten Runde" : "Weiter zum nächsten Zug", disabled: nr === zuege.length - 1 }));
   }
   const blatt = el("section", { klasse: `n-blatt n-zug ${still ? "" : "kommt"} ${leute ? "runde" : ""}` }, kopf, platz, bank, streifen, zeilen, unten);
 

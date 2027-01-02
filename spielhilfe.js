@@ -60,6 +60,7 @@ const partie = weg => [
   !weg || weg === "netz" ? ["In Teams", "Alle im Team haben dieselben Steine am eigenen Handy. „Vorschlagen“ zeigt dein Wort den anderen im Team, ein Tipp darauf legt es hin. Dann legt eine Person für alle."] : null,
   !weg ? ["Alle gleichzeitig", "Alle haben dieselben Steine und zwei Minuten Zeit. Jede Person bekommt die Punkte für ihr eigenes Wort, und das beste kommt aufs Brett."] : null,
   ["Schluss", "Alle haben zweimal hintereinander gepasst, oder der Beutel ist leer und jemand hat keine Steine mehr."],
+  weg === "offline" ? null : ["Nachlese", "Tippe am Ende auf den Punktezettel. „Otters Tipps“ zeigt die spannendsten Züge, „Alle Züge“ die ganze Partie."],
   weg ? null : ["Große Runden", "„Alle gleichzeitig“ und „In Teams“ findest du unter „Zusammen spielen“, dann „Für große Runden“."],
   weg ? null : ["An verschiedenen Orten", "Wähle „Zusammen spielen“, dann „Übers Internet“, und verschicke den Link."]
 ];
@@ -69,7 +70,7 @@ const GLEICHZEITIG = [
   ["Schon fertig?", "Haben alle abgegeben, geht es sofort weiter."],
   ["Wort fehlt?", "Kennt unsere Liste dein Wort nicht, tippst du auf „Trotzdem legen“. Nach der Runde stimmen die anderen ab, ob es gilt. Gilt es nicht, zählt dein Wort davor."],
   ["Was hatten die anderen?", `${TIPPE} nach der Runde auf eine Zeile, dann liegt das Wort auf dem Brett. In der nächsten Runde stehen die Wörter noch unter „Rangliste“: oben auf den Zettel tippen.`],
-  ["Nachlese", "Am Ende zeigt der Otter zu jeder Runde alle eure Wörter und was noch gegangen wäre."],
+  ["Nachlese", "Am Ende zeigt der Otter zu jeder Runde alle eure Wörter und was noch gegangen wäre. „Otters Tipps“ sind die spannendsten, „Alle Runden“ die ganze Partie."],
   ["Später dazu", "Mit dem Link kann man jederzeit einsteigen."]
 ];
 

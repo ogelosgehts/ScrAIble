@@ -34,6 +34,7 @@ function buchVon(partie) {
     fertig: [],          // je Zug, was auch ging, siehe blickwinkel() in rechnen.js. Wächst von vorn
     stellen: null,       // die Züge, die der Otter von sich aus zeigt, sobald alles gerechnet ist
     fehler: false, rechnet: false,
+    zuletzt: {},         // { tipps, alle }: welcher Zug unter „Otters Tipps“ und unter „Alle Züge“ zuletzt aufgeschlagen war
     aufgedeckt: new Set(), // "7-rot": Dieses Wort hat der Stift schon hingeschrieben
     angesehen: new Set(),  // Wörter, deren Merkzettel jemand aufgeklappt hat
     spruch: gemerkt(), ...muschelheft(`${zuege.map(z => z.punkte)}`)
@@ -121,15 +122,33 @@ export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu 
   // „Zurück“ am Handy schließt die Nachlese und nicht die App. Die Adresse bleibt gleich, sonst lädt app.js die Seite neu.
   const vonZurueck = () => weg(false);
 
+  // Die Reiter am Heft stehen auf jeder Seite: der Verlauf, was der Otter ausgesucht hat, und jeder Zug der Reihe nach.
+  // Wer zwischen den letzten beiden wechselt, bleibt beim selben Zug, wenn es geht. Sonst geht es dort weiter, wo man zuletzt war.
+  const register = el("nav", { klasse: "n-register", "aria-label": "Nachlese" });
+  let offenerZug = null;
+  function registerBauen() {
+    const nummern = b.stellen?.map(s => s.nr) ?? [], ohneTipps = b.fehler || b.stellen && !nummern.length;
+    const reiter = (name, text, ziel, mehr = {}) => el("button", { type: "button", ...name === hier ? { "aria-current": "page" } : {}, onclick: () => { if (name !== hier || offenerZug === null && name !== "verlauf") gehe(ziel()); }, ...mehr }, text);
+    register.replaceChildren(reiter("verlauf", "Verlauf", () => ({ kurve: true })),
+      ...ohneTipps ? [] : [reiter("tipps", "Otters Tipps", () => ({ nr: nummern.includes(offenerZug) ? offenerZug : hier === "tipps" ? nummern[0] : b.zuletzt.tipps ?? nummern[0] }), { disabled: !nummern.length })],
+      reiter("alle", b.einzeln ? "Alle Runden" : "Alle Züge", () => ({ nr: offenerZug ?? b.zuletzt.alle ?? 0, frei: true })));
+  }
+
   // ziel: { kurve: true }, { schluss: true } oder { nr, frei, person }. person: bei „Alle gleichzeitig“, wessen Wort daliegt. frei: Zug für Zug durch die ganze Partie statt von Stelle zu Stelle
+  let hier = null;
   const gehe = ziel => {
     seite?.abbauen?.();
+    const istTipp = b.stellen?.some(s => s.nr === ziel.nr) ?? false;
+    hier = ziel.kurve ? "verlauf" : ziel.schluss || istTipp && !ziel.frei ? "tipps" : "alle";
+    offenerZug = ziel.nr ?? null;
+    if (offenerZug !== null) b.zuletzt[hier] = offenerZug;
+    registerBauen();
     const mittel = { buch: b, gehe, schliessen: meine.schliessen, zurueck, revanche: revanche && (() => revancheFragen(() => { meine.schliessen(); revanche(); })) };
     seite = ziel.kurve ? kurve(mittel) : ziel.schluss ? schluss(mittel) : zug(mittel, ziel);
     const zuKnopf = schliessKnopf(meine.schliessen);
     zuKnopf.setAttribute("aria-label", "Nachlese schließen");
     seite.blatt.append(zuKnopf);
-    haupt.replaceChildren(...band ? [band] : [], seite.blatt);
+    haupt.replaceChildren(...band ? [band] : [], register, seite.blatt);
     seite.eingehaengt?.();
     haupt.focus({ preventScroll: true });
   };
@@ -140,6 +159,6 @@ export async function oeffnen(partie, { revanche = null, zurueck = "Zettel", zu 
   history.pushState({ nachlese: true }, "");
   addEventListener("popstate", vonZurueck);
   gehe({ kurve: true });
-  rechnen(b, () => { if (offen === meine) seite?.neues?.(); });
+  rechnen(b, () => { if (offen !== meine) return; if (b.stellen || b.fehler) registerBauen(); seite?.neues?.(); });
   return meine;
 }
