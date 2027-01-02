@@ -447,11 +447,11 @@ const GROSS = matchMedia("(orientation: portrait) and (min-width: 700px) and (mi
 
 const zahl = n => String(n).replace("-", "−");
 const punkteJetzt = (p, i) => zahl(p.punkte - (auftritt?.wer === i ? auftritt.punkte : 0));
-// Ist der Beutel leer, liegt unter den Punkten für jeden übrigen Stein ein winziger. Sie nehmen keinen Platz weg, siehe hand.css.
-const steinchen = n => n ? el("i", { klasse: "steinchen", "aria-hidden": "true" }, ...Array.from({ length: n }, () => el("i", {}))) : null;
+// Ist der Beutel leer, liegt neben den Punkten ein kleiner Stein. Darauf steht, wie viele Steine die Person noch hat, siehe hand.css.
+const punkteMitRest = (p, i) => { const n = steineImEndspiel(stand, i, wer()); return n ? el("span", { klasse: "mit-rest" }, punkteJetzt(p, i), el("i", { klasse: "rest" }, String(n))) : ` ${punkteJetzt(p, i)}`; };
 const nochSteine = i => { const n = steineImEndspiel(stand, i, wer()); return n ? `, noch ${steineText(n)}` : ""; };
 const leuteImKopf = () => { const kurz = kurzeNamen(stand.spieler.map(p => p.name)); return stand.spieler.map((p, i) => el("span", { klasse: p.raus ? "raus" : stand.phase !== "ende" && stand.amZug === i ? "dran" : "" },
-  el("b", {}, ...nameBauen(p.team ? ohneTeam(p.name) : p.name, kurz[i])), ` ${punkteJetzt(p, i)}`, steinchen(steineImEndspiel(stand, i, wer())))); };
+  el("b", {}, ...nameBauen(p.team ? ohneTeam(p.name) : p.name, kurz[i])), punkteMitRest(p, i))); };
 // Steht in der Leiste oben: ein Streifen vom Punktezettel. Antippen holt den ganzen hervor.
 const kopf = () => [el("button", { type: "button", "data-tun": "punktezettel", klasse: `k-leute zu${stand.spieler.length}`, "aria-label": `Punktezettel: ${stand.spieler.map((p, i) => `${p.name} ${punkteJetzt(p, i)}${nochSteine(i)}`).join(stand.beutel.length ? ", " : "; ")}. Alle Züge ansehen` }, ...leuteImKopf())];
 

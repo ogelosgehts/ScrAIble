@@ -103,14 +103,14 @@
 @media (min-width: 360px) and (max-width: 480px) { .hand .leiste:has(.zu3, .zu4, .zu5, .zu6) > button { width: 44px; padding: 0; font-size: 0; justify-content: center; } .hand .leiste:has(.zu3, .zu4, .zu5, .zu6) .menueknopf::before { content: "☰"; font-size: 19px; } }
 @media (min-width: 700px) { .k-leute, .zu3, .zu4, .zu5, .zu6 { grid-template-columns: none; grid-auto-flow: column; gap: 0 26px; font-size: 25px; } .k-leute b { font-size: 21px; } .zu4 > span { display: grid; } :is(.zu5, .zu6) { gap: 0 18px; font-size: 22px; } :is(.zu5, .zu6) > span { display: grid; } :is(.zu5, .zu6) b { font-size: 18px; } }
 
-/* Ist der Beutel leer: je übrigem Stein ein Steinchen. Die Zeile rückt dafür ein wenig hoch, alle Maße bleiben, wie sie sind. */
-.k-leute { --korn: 5px; } .k-leute:is(.zu4, .zu5, .zu6) { --korn: 4px; }
-.k-leute > span:has(.steinchen) { position: relative; top: -2px; }
-.steinchen { position: absolute; left: 0; right: 0; top: calc(100% - 2px); display: flex; justify-content: center; gap: 2px; }
-.steinchen > i { flex: none; width: var(--korn); height: var(--korn); border-radius: 1px; background: #9A6530; }
-/* Steht der Name neben den Punkten, liegen sie rechts, sonst stoßen sie an den Strich unter dem Namen. */
-@media (max-width: 699px) { :is(.zu4, .zu5, .zu6) .steinchen { justify-content: end; gap: 1px; } }
-@media (min-width: 700px) { .k-leute:is(.zu4, .zu5, .zu6) { --korn: 5px; } }
+/* Ist der Beutel leer: neben den Punkten ein kleiner Stein mit der Zahl der übrigen Steine. */
+.mit-rest { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.rest { position: relative; top: 1px; --mass: 17px; flex: none; width: var(--mass); height: var(--mass); border-radius: 3px; background: var(--stein); box-shadow: inset 0 0 0 1px var(--stein-kontur), inset 0 -2px 0 var(--stein-schatten), 0 1px 1px rgb(20 10 2 / .35); color: var(--stein-text); font: 700 13px/16px var(--rund); text-align: center; }
+@media (max-width: 699px) { :is(.zu4, .zu5, .zu6) .mit-rest { gap: 3px; padding-left: 4px; } :is(.zu4, .zu5, .zu6) .rest { --mass: 15px; font-size: 12px; line-height: 14px; } }
+/* Wo es eng ist, zählt jeder Buchstabe vom Namen mehr als die Auslassungspunkte. */
+@media (max-width: 699px) { :is(.zu5, .zu6) .mit-rest { gap: 2px; padding-left: 1px; } :is(.zu5, .zu6) .rest { --mass: 13px; font-size: 11px; line-height: 12px; } .k-leute:is(.zu5, .zu6):has(.rest) { column-gap: 7px; } .k-leute:is(.zu5, .zu6):has(.rest) b { padding-inline: 1px; text-overflow: clip; } }
+@media (max-width: 359px) { .zu4 .mit-rest { gap: 2px; padding-left: 1px; } .zu4 .rest { --mass: 13px; font-size: 11px; line-height: 12px; } .k-leute.zu4:has(.rest) { column-gap: 7px; } .k-leute.zu4:has(.rest) b { padding-inline: 1px; text-overflow: clip; } }
+@media (min-width: 700px) { .mit-rest { gap: 6px; } .rest { --mass: 20px; font-size: 15px; line-height: 19px; } }
 
 /* Der ganze Punktezettel, siehe punkteblatt.js. Schrift und Zeilen kommen vom großen auf dem iPad, siehe stil.css. */
 .punkteblatt {
