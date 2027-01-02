@@ -11,7 +11,7 @@ const NEUIGKEITEN = [
     ["besser", "Der Poke-Otter kommt wieder", "Nach einem Besuch ruht er sich mindestens zwei Runden aus, dann kannst du ihn mit etwas Glück noch einmal schicken. Und er hat viele neue Sprüche dabei."],
     ["neu", "Applaus für gute Züge", "Hat übers Internet jemand ein Wort gelegt, hast du 20 Sekunden Zeit für ein Emoji. Es regnet dann bei allen über den Bildschirm."]],
   ["2027-01-01",
-    ["neu", "Wer hat noch wie viele Steine?", "Ist der Beutel leer, siehst du am Handy unter den Punkten für jeden übrigen Stein ein kleines Steinchen. Tippe auf die Namen, dann steht dort die Zahl."],
+    ["neu", "Wer hat noch wie viele Steine?", "Ist der Beutel leer, liegt am Handy neben den Punkten ein kleiner Stein. Die Zahl darauf sagt, wie viele Steine die Person noch hat."],
     ["besser", "Anzweifeln steht beim Zug", "Der Knopf sitzt jetzt direkt hinter dem letzten Wort statt neben dem Namen. So ist klar, was du anzweifelst."],
     ["repariert", "Das Brett rutscht nicht mehr", "Bei langen Namen und auf kleinen Handys verschob es sich, sobald dein erster Stein lag. Jetzt bleibt es stehen."],
     ["besser", "Einladung schneller annehmen", "Unter der Kamera ist jetzt gleich ein Feld für den Link. Füg ihn ein, und die Partie öffnet sich von selbst."],
