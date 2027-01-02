@@ -8,6 +8,7 @@ import { el, lesen, schreiben, schliessKnopf, danebenSchliesst } from "./hilfen.
 // [Tag, ...[Art, Überschrift, Satz]]. Art: "neu", "besser" oder "repariert"
 const NEUIGKEITEN = [
   ["2027-01-02",
+    ["besser", "Der Poke-Otter kommt wieder", "Nach einem Besuch ruht er sich mindestens zwei Runden aus, dann kannst du ihn mit etwas Glück noch einmal schicken. Und er hat viele neue Sprüche dabei."],
     ["neu", "Applaus für gute Züge", "Hat übers Internet jemand ein Wort gelegt, hast du 20 Sekunden Zeit für ein Emoji. Es regnet dann bei allen über den Bildschirm."]],
   ["2027-01-01",
     ["neu", "Wer hat noch wie viele Steine?", "Ist der Beutel leer, siehst du am Handy unter den Punkten für jeden übrigen Stein ein kleines Steinchen. Tippe auf die Namen, dann steht dort die Zahl."],

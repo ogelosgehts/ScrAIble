@@ -354,7 +354,7 @@ function pokeUhrStellen() {
   const rest = pokeRest();
   if (rest > 0) pokeUhr = setTimeout(zeichnen, rest + 50);
 }
-// Steht beim Warten dort, wo am Anfang „Zug rückgängig“ war. null: noch nicht, oder schon geschickt
+// Steht beim Warten dort, wo am Anfang „Zug rückgängig“ war. null: noch nicht, oder er ruht sich aus
 export function pokeKnopf(mehr = {}) {
   const rest = pokeRest();
   if (rest === null || rest > 0) return null;
@@ -365,7 +365,7 @@ export function pokeKnopf(mehr = {}) {
 }
 async function poken() {
   const zug = zugVon(stand), name = stand.leute[stand.amZug].name;
-  if (await fragen(`${name} den Poke-Otter schicken?`, "Er quengelt, bis er weggeklickt wird. Du hast ihn nur einmal je Partie.", [["ja", "Los, Otter!", "haupt"], ["nein", "Lieber nicht"]]) !== "ja") return;
+  if (await fragen(`${name} den Poke-Otter schicken?`, "Er quengelt, bis er weggeklickt wird. Danach ruht er sich mindestens zwei Runden aus.", [["ja", "Los, Otter!", "haupt"], ["nein", "Lieber nicht"]]) !== "ja") return;
   if (!stand?.pokbar || zugVon(stand) !== zug) return melden("Zu spät, es ging schon weiter. Deinen Poke-Otter hast du noch.");
   if (senden("poken")) melden(`Der Poke-Otter ist unterwegs zu ${name}.`);
 }

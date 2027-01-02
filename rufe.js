@@ -8,6 +8,7 @@
 //   gewinn:   [Nummer, Muscheln, 1 wenn groß, sonst 0] vom letzten richtigen Tipp oder null. Er kommt erst nach dem Zug. Offene Tipps bleiben auf der Tribüne
 
 import { saubererName } from "./partie.js";
+import { wuerfel } from "./regeln.js";
 
 // Zu jedem Wort kommt aus jeder Reihe eins. Die Längen sind Primzahlen: So kommt jedes dran, egal wie viele mitspielen.
 export const REAKTIONEN = {
@@ -32,12 +33,6 @@ export const saubererRuf = roh => [...String(roh ?? "").normalize("NFC").replace
 
 const gueltiger = (eintrag, name, partie) => eintrag?.partie === partie ? { ...eintrag, name } : { name, partie, reaktion: null, rufe: [], gewinn: null };
 
-// Immer dieselben Zahlen zu demselben Text, damit die Auswahl beim Neuzeichnen und Neuladen so bleibt
-function wuerfel(text) {
-  let h = 2166136261;
-  for (const z of text) h = Math.imul(h ^ z.codePointAt(0), 16777619);
-  return n => { h = Math.imul(h ^ h >>> 15, 2246822519) + 1831565813 | 0; return ((h ^ h >>> 13) >>> 0) % n; };
-}
 function gemischt(liste, text) {
   const l = [...liste], w = wuerfel(text);
   for (let i = l.length - 1; i > 0; i--) { const j = w(i + 1); [l[i], l[j]] = [l[j], l[i]]; }

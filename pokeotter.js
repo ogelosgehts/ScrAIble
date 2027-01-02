@@ -1,6 +1,6 @@
-// Der Poke-Otter: Überlegt jemand länger als zwei Minuten, dürfen ihm alle, die warten, einmal je Partie einen ungeduldigen Otter schicken.
-// Er kommt groß auf den Bildschirm der Person am Zug, quengelt und bleibt, bis sie ihn wegklickt. Wer ihn schon geschickt hat,
-// steht im Spielstand, siehe „poken“ in partie.js. Was weggeklickt ist, merkt sich das Gerät. Den Knopf dazu zeigt baenkchen.js.
+// Der Poke-Otter: Überlegt jemand länger als zwei Minuten, dürfen ihm alle, die warten, einen ungeduldigen Otter schicken.
+// Er kommt groß auf den Bildschirm der Person am Zug, quengelt und bleibt, bis sie ihn wegklickt. Wer ihn wann geschickt hat
+// und wann er wieder mag, steht in partie.js. Was weggeklickt ist, merkt sich das Gerät. Den Knopf dazu zeigt baenkchen.js.
 
 import { $, el, lesen, schreiben, otterBild, ticken, ruhig } from "./hilfen.js";
 import * as ton from "./ton.js";
@@ -11,8 +11,14 @@ const MERKEN = 20;
 
 const SPRUECHE = ["Bist du noch da?", "Wird’s bald?", "Na, schwirrt dir schon der Kopf?", "Huhu! Jemand zu Hause?", "Tick, tack, tick, tack …", "Ich werd hier noch grau im Fell.",
   "Legst du heute noch was?", "Mein Fisch wird kalt!", "Andere bauen in der Zeit einen ganzen Damm.", "Ist das noch Denken oder schon Schlafen?", "Es muss kein Meisterwerk sein.",
-  "Soll ich dir einen Kaffee holen?", "Ich hab schon alle meine Haare gezählt.", "Die Steine legen sich nicht von allein.", "Psst! Du bist dran.", "Ich steh hier nur auf einem Bein, ja?"];
-const WEG = ["Ja, ja, ich mach ja schon!", "Husch, ab ins Wasser!", "Gleich hab ich’s!", "Nicht drängeln!"];
+  "Soll ich dir einen Kaffee holen?", "Ich hab schon alle meine Haare gezählt.", "Die Steine legen sich nicht von allein.", "Psst! Du bist dran.", "Ich steh hier nur auf einem Bein, ja?",
+  "Ich war kurz schwimmen. Hab ich was verpasst? Nein.", "Sogar die Muschel hat schon aufgemacht.", "Wir hatten mal Sommer, als du angefangen hast.", "Blinzel zweimal, wenn du Hilfe brauchst.",
+  "Eine Schnecke hat dich gerade überholt.", "Ich frag für einen Freund: Wann geht’s weiter?", "Das Q wird auch vom Anstarren nicht besser.", "Die anderen gucken schon so.",
+  "Ich hab inzwischen Junge bekommen. Zwei.", "Denk ruhig weiter. Ich tippe nur ein bisschen. Tipp. Tipp. Tipp.", "Mir ist die Pfote eingeschlafen.", "Lädst du noch?",
+  "Kleiner Tipp: Es gibt auch kurze Wörter.", "EI ist auch ein Wort. Ich mein ja nur.", "Bis du fertig bist, steht das im Duden.", "Ich hab meinen Lieblingsstein schon dreimal poliert.",
+  "Soll ich den Winterschlaf vorziehen?", "Otter halten beim Schlafen Pfötchen. Brauchst du eine?", "Wenn du jetzt legst, verrat ich’s keinem.", "Rom wurde auch nicht an … doch, das ging schneller.",
+  "Ich zähl bis drei! Eins … zwei … zweieinhalb …", "Gleich fang ich an zu singen. Das will keiner.", "Mein Bart war vorhin noch kürzer.", "Auf einer Skala von eins bis Faultier?"];
+const WEG = ["Ja, ja, ich mach ja schon!", "Husch, ab ins Wasser!", "Gleich hab ich’s!", "Nicht drängeln!", "Genie braucht Zeit!", "Nimm den Fisch und geh!", "Schon gut, schon gut!", "Pfoten weg, ich denke!"];
 
 let offen = null; // { id, d, uhr }
 

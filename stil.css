@@ -1104,6 +1104,7 @@ button:disabled .tastfeld { pointer-events: none; }
 .poke-blase::after { content: ""; position: absolute; left: 44%; top: calc(100% - 2.5px); width: 26px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'%3E%3Cpath d='M2 0C4 8 8 14 14 18C15 11 18 5 24 0' fill='%23FFFBEF' stroke='%233D3B3A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .poke-von { margin: 10px 0 12px; font-weight: 600; }
 .poke .haupt { width: 100%; min-height: 56px; font-size: 19px; }
+@media (max-height: 620px) and (orientation: portrait) { .poke .otter { height: 34dvh; } } /* sonst ragt der Knopf unten hinaus */
 @keyframes hereinschwirren { from { transform: translate(110%, -30%) rotate(38deg); } 45% { transform: translate(-14%, 5%) rotate(-12deg); } 70% { transform: translate(5%, -2%) rotate(6deg); } }
 @media (orientation: landscape) and (max-height: 480px) {
   .poke { width: min(94vw, 640px); }

@@ -2449,7 +2449,7 @@ test("Rückgängig", "40 Partien zu zweit bis zu viert: Nachlese und Punktezette
 // ---------- Poke-Otter ----------
 
 const pokt = (s, wer, id = `p${wer}`) => tu(s, "poken", wer, { id });
-test("Poke-Otter", "Jede Person hat ihn einmal je Partie, und nur, wer wartet", () => {
+test("Poke-Otter", "Nur, wer wartet, hat ihn, und nicht zweimal hintereinander", () => {
   let s = zuMehrt(3).faecher[0].stand;
   const dran = s.amZug, [b, c] = [p.naechste(s, dran), p.naechste(s, p.naechste(s, dran))], sicht = wer => p.fuerSmartphone(s, wer);
   gleich([dran, b, c].map(wer => sicht(wer).pokbar), [false, true, true]);
@@ -2466,6 +2466,21 @@ test("Poke-Otter", "Jede Person hat ihn einmal je Partie, und nur, wer wartet", 
   gleich([sicht(b).gepokt, sicht(dran).pokbar, sicht(c).pokbar], [[], true, false], "im nächsten Zug:");
   s = tu(s, "neuePartie", "ipad");
   gleich(s.gepokt, [], "Revanche:");
+});
+test("Poke-Otter", "Ruht zwei Runden, kommt dann mit halber Wahrscheinlichkeit und nach vier sicher wieder", () => {
+  const start = zuZweit().a.stand, wer = 1 - start.amZug, zurueck = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 400; i++) {
+    let s = pokt(start, wer, `otter${i}`), runde = 0;
+    while (!p.darfPoken(s, wer)) {
+      s = { ...s, zugNr: s.zugNr + 2, verlauf: [...s.verlauf, { zugNr: s.zugNr + 1, wer, art: "gepasst" }, { zugNr: s.zugNr + 2, wer: 1 - wer, art: "gepasst" }] };
+      ja(++runde <= 4, "spätestens nach vier Runden");
+    }
+    zurueck[runde]++;
+    s = pokt(s, wer, "nochmal");
+    gleich([s.gepokt.map(g => g.id), p.darfPoken(s, wer)], [["nochmal"], false]);
+  }
+  gleich(zurueck.slice(0, 2), [0, 0]);
+  ja(Math.abs(zurueck[2] - 200) < 50 && Math.abs(zurueck[3] - 100) < 40 && zurueck[4] > 60, `etwa jedes zweite Mal: ${zurueck}`);
 });
 test("Poke-Otter", "Übersteht Datei und ältere Stände, Unsinn fällt auf", () => {
   let s = zuZweit().a.stand;

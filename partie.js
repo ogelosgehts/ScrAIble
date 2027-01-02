@@ -3,7 +3,7 @@
 
 import {
   STEINSATZ, BAENKCHEN, STRAFE_ANZWEIFELN, PERSONEN_BIS, ANZAHL_STEINE, JOKER_BUCHSTABEN,
-  alleSteine, steinInfo, istJoker, feldPos, feldName, bonusAuf, mischen, zufallszahl, losRang,
+  alleSteine, steinInfo, istJoker, feldPos, feldName, bonusAuf, mischen, zufallszahl, wuerfel, losRang,
   naechstesFreiesFeld, pruefeEntwurf, schlussabrechnung, ziehen
 } from "./regeln.js";
 import { bankText, gelegtText, eintragPasst, partieAus } from "./verlauf.js";
@@ -47,7 +47,7 @@ export function neuerStand({ raum, vermittlerToken, einstellungen }) {
     erwartet: null,       // übers Internet: Sind so viele da, geht es von allein los
     offline: null,        // iPad und Handys ohne Verbindung: { kennung, nr, faellig }, siehe offline.js
     abrechnung: null,     // je Person die Punkteänderung am Ende
-    gepokt: [],           // wer in dieser Partie schon den Poke-Otter geschickt hat: { id, wer, an, zugNr }, siehe pokeotter.js
+    gepokt: [],           // wer in dieser Partie wann zuletzt den Poke-Otter geschickt hat: { id, wer, an, zugNr }, siehe pokeotter.js
     geschenk: null,       // die Überraschung, die jemand beim Zuschauen geschickt hat: { feld, art, von }, siehe darfSchenken()
     ausgezaehlt: null,    // wer die Partie mit „Jetzt auszählen“ beendet hat, siehe ausgezaehlt()
     verlauf: []           // jeder Zug, für den Punktezettel und die Nachlese, siehe verlauf.js
@@ -127,9 +127,17 @@ export function vorigesUrteil(s, wer) {
   return { gilt: urteil.art !== "abgelehnt", woerter: (eigener.woerter ?? []).map(w => String(w?.wort)) };
 }
 
-// Den Poke-Otter gibt es für jede Person einmal je Partie. Er braucht eine Leitung und jemand anderen, der ihn wegklickt.
+// Nach einem Besuch ruht sich der Poke-Otter aus, bis die Person, die ihn geschickt hat, selbst zweimal dran war.
+// Dann ist er in jeder Runde mit halber Wahrscheinlichkeit zurück, nach vier Runden sicher. Gewürfelt wird mit der Kennung, also überall gleich.
+const POKE_PAUSE = 2, POKE_SICHER = 4;
+function ausgeruht(s, { id, wer, zugNr }) {
+  const runden = s.verlauf.filter(z => z.wer === wer && z.zugNr > zugNr && ["gelegt", "getauscht", "gepasst"].includes(z.art)).length;
+  for (let r = POKE_PAUSE; r <= runden; r++) if (r >= POKE_SICHER || !wuerfel(`${id} ${r}`)(2)) return true;
+  return false;
+}
+// Er braucht eine Leitung und jemand anderen, der ihn wegklickt.
 // Ob schon lange genug überlegt wird, weiß nur das Gerät, das wartet.
-export const darfPoken = (s, wer) => s.phase === "legen" && wer !== s.amZug && !s.offline && !spieltAllein(s) && !s.spieler[wer].raus && !s.gepokt?.some(g => g.wer === wer);
+export const darfPoken = (s, wer) => s.phase === "legen" && wer !== s.amZug && !s.offline && !spieltAllein(s) && !s.spieler[wer].raus && (s.gepokt ?? []).every(g => g.wer !== wer || ausgeruht(s, g));
 
 // ---------- Überraschung vom Otter ----------
 
@@ -580,7 +588,7 @@ const AKTIONEN = {
     phasen: ["legen"], wer: "alle",
     tun(s, { wer, id }) {
       if (!darfPoken(s, wer) || !istText(id, 64)) ablehnen();
-      s.gepokt = [...s.gepokt ?? [], { id, wer, an: s.amZug, zugNr: s.zugNr }];
+      s.gepokt = [...(s.gepokt ?? []).filter(g => g.wer !== wer), { id, wer, an: s.amZug, zugNr: s.zugNr }];
     }
   },
   // Kommt von jemandem, der zuschaut, siehe anwenden() in post.js.

@@ -246,3 +246,10 @@ export const kurzeNamen = namen => namen.every(n => /^Team ./.test(n)) ? namen.m
 });
 
 export const punkteText = n => `${n} ${Math.abs(n) === 1 ? "Punkt" : "Punkte"}`;
+
+// Immer dieselben Zahlen zu demselben Text, damit es beim Neuzeichnen, Neuladen und auf jedem Gerät gleich ausgeht
+export function wuerfel(text) {
+  let h = 2166136261;
+  for (const z of text) h = Math.imul(h ^ z.codePointAt(0), 16777619);
+  return n => { h = Math.imul(h ^ h >>> 15, 2246822519) + 1831565813 | 0; return ((h ^ h >>> 13) >>> 0) % n; };
+}
