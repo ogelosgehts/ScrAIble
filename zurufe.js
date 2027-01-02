@@ -10,7 +10,7 @@ import { zufallsId } from "./verbindung.js";
 import { nebenraum } from "./nebenraum.js";
 import { partieVon } from "./tipps.js";
 import { wieHeisstDu, regnen } from "./tribuene.js";
-import { REAKTIONEN, RUF_BIS, REAKTION_MS, reagieren, fristAb, fristRest, rufen, gewonnen as gewinnEintragen, stummBis, nochStumm, neues, kennungen, eintragPasst } from "./rufe.js";
+import { mischung, RUF_BIS, REAKTION_MS, reagieren, fristAb, fristRest, rufen, gewonnen as gewinnEintragen, stummBis, nochStumm, neues, kennungen, eintragPasst } from "./rufe.js";
 import * as ton from "./ton.js";
 
 const SCHNELL = ["Stark!", "Uff!", "Autsch!", "Gilt das?", "Jetzt wird’s eng!", "Weiter so!"];
@@ -72,6 +72,12 @@ export function weg() {
 
 const partie = () => partieVon(p.stand), wort = () => wortKennung(p.stand);
 const mein = () => { const e = p.netz.ruf?.eintrag; return e?.partie === partie() ? e : null; };
+
+// Zu jedem Wort andere Emojis, auf jedem Gerät eigene
+function emojis() {
+  if (!p.netz.salz) { p.netz.salz = zufallsId(8); p.sichern(); }
+  return mischung(p.netz.salz, p.stand.zugNr);
+}
 
 // ---------- Ankommen ----------
 
@@ -183,7 +189,7 @@ function auswahlZeichnen() {
 addEventListener("resize", () => p && auswahlZeichnen());
 function auswahlBauen(rest) {
   const wahl = el("div", { id: "reaktionswahl", role: "group", "aria-label": `Auf ${p.stand.letzterZug.woerter[0].wort} von ${p.stand.spieler[p.stand.letzterZug.wer].name} reagieren`, "data-wort": fristWort() },
-    ...REAKTIONEN.map(e => el("button", { type: "button", "data-tun": e, "aria-label": `Mit ${e} reagieren` }, e)),
+    ...emojis().map(e => el("button", { type: "button", "data-tun": e, "aria-label": `Mit ${e} reagieren` }, e)),
     el("button", { type: "button", klasse: "nicht", "data-tun": "nicht", "aria-label": "Nicht reagieren" }, "✕"), el("i", { klasse: "rest" }));
   wahl.style.setProperty("--dauer", `${REAKTION_MS}ms`);
   wahl.style.setProperty("--schon", `${rest - REAKTION_MS}ms`);
@@ -203,7 +209,6 @@ function auswahlBauen(rest) {
 
 export function leisteBauen() {
   const leiste = el("div", { id: "zurufleiste", role: "group", "aria-label": "Reagieren und zurufen", hidden: true },
-    ...REAKTIONEN.map(e => el("button", { type: "button", klasse: "r-emoji", "data-tun": e, "aria-label": `Mit ${e} auf das letzte Wort reagieren` }, e)),
     el("button", { type: "button", klasse: "r-ruf", "data-tun": "rufen", "aria-label": "Etwas zurufen" }, "💬"),
     el("button", { type: "button", klasse: "r-otter", "data-tun": "schenken", "aria-label": "Otter mit einer Überraschung schicken" }, otterBild("reicht")));
   beiTun(leiste, tun);
@@ -214,6 +219,12 @@ function leisteZeichnen() {
   leiste.hidden = !da;
   $("#bank-spiel").classList.toggle("mit-zurufen", da);
   if (!da) return;
+  const auswahl = emojis();
+  if (leiste.dataset.auswahl !== auswahl.join()) {
+    leiste.dataset.auswahl = auswahl.join();
+    for (const alt of leiste.querySelectorAll(".r-emoji")) alt.remove();
+    leiste.prepend(...auswahl.map(e => el("button", { type: "button", klasse: "r-emoji", "data-tun": e, "aria-label": `Mit ${e} auf das letzte Wort reagieren` }, e)));
+  }
   for (const k of leiste.querySelectorAll(".r-emoji")) {
     const meins = Boolean(wort()) && e?.reaktion?.[0] === wort() && e.reaktion[1] === k.dataset.tun;
     k.disabled = !wort();

@@ -2910,6 +2910,20 @@ if (typeof document === "undefined") {
     gleich([rufe.fristAb(zwei, "A", 60000) === zwei, rufe.fristRest(zwei, "A", 60000)], [true, 0]);
     gleich(rufe.fristRest(eins, "A", -99999), rufe.REAKTION_MS, "Uhr zurückgestellt:");
   });
+  test("Zurufe", "Emojis: aus jeder Reihe eins, beim Neuladen dieselben, und jedes kommt dran", () => {
+    const reihen = Object.values(rufe.REAKTIONEN), alle = reihen.flat();
+    gleich(new Set(alle).size, alle.length);
+    for (const emoji of alle) ja(rufe.eintragPasst(reagiert(null, emoji)), emoji);
+    for (const nr of [1, 2, 3, 50]) gleich(reihen.map(r => rufe.mischung("a", nr).filter(e => r.includes(e)).length), reihen.map(() => 1));
+    gleich(rufe.mischung("a", 5), rufe.mischung("a", 5));
+    ja(rufe.mischung("a", 5).join() !== rufe.mischung("b", 5).join());
+    for (let leute = 1; leute <= 6; leute++) {
+      const da = Array.from({ length: 11 }, (_, i) => rufe.mischung("a", 1 + i * leute));
+      gleich(new Set(da.flat()).size, alle.length, `zu ${leute}:`);
+      for (let i = 1; i < da.length; i++) gleich(da[i].filter(e => da[i - 1].includes(e)), []);
+    }
+    for (const text of ["Hallo", "<b>", "🔥🔥", "5", ""]) gleich(rufe.eintragPasst({ ...reagiert(null, "🔥"), reaktion: ["H8 5", text] }), false, text);
+  });
   test("Zurufe", "Wer mitspielt, lässt es regnen, wer zuschaut nicht", () => {
     const e = rufe.reagieren(null, { name: "Mia", partie: "3-9", wort: "H8 5", emoji: "🔥", spielt: true });
     gleich(rufe.neues({ a: e }, new Set(), "3-9", "H8 5").reaktionen, [{ id: "a", name: "Mia", emoji: "🔥", spielt: true }]);

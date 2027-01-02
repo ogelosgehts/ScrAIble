@@ -9,7 +9,17 @@
 
 import { saubererName } from "./partie.js";
 
-export const REAKTIONEN = ["👏", "😍", "😂", "😮", "🔥"];
+// Zu jedem Wort kommt aus jeder Reihe eins. Die Längen sind Primzahlen: So kommt jedes dran, egal wie viele mitspielen.
+export const REAKTIONEN = {
+  begeistert: ["👏", "🔥", "🤩", "💪", "🏆", "🙌", "👑", "💯", "🚀", "✨", "🥇"],
+  verliebt: ["😍", "🥰", "🤗", "💖", "😘", "😻", "🌹"],
+  lustig: ["😂", "🤣", "😜", "🤪", "🙃", "😹", "🤡", "🥳", "🤭", "😎", "🦦"],
+  staunend: ["😮", "🤯", "😱", "😳", "🙀", "👀", "🧐"],
+  genervt: ["😑", "🙄", "😒", "😐", "🤨", "🥱", "😴"],
+  sauer: ["🤬", "😡", "😤", "👿", "😭", "💀", "👎"]
+};
+// Auch ein Emoji, das erst eine neuere Fassung kennt, darf herein. Text nicht.
+const EIN_EMOJI = /^\p{Extended_Pictographic}\uFE0F?$/u;
 export const RUF_BIS = 60;       // Zeichen
 const RUFE_MERKEN = 3;           // Der Nebenraum schreibt nur alle paar Sekunden. So geht keiner verloren
 const GEWINN_BIS = 999;
@@ -21,6 +31,20 @@ const FRISTEN_MERKEN = 4;        // Geht ein Wort zurück, liegt wieder das davo
 export const saubererRuf = roh => [...String(roh ?? "").normalize("NFC").replace(/[\p{Cc}\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, RUF_BIS).join("").trim();
 
 const gueltiger = (eintrag, name, partie) => eintrag?.partie === partie ? { ...eintrag, name } : { name, partie, reaktion: null, rufe: [], gewinn: null };
+
+// Immer dieselben Zahlen zu demselben Text, damit die Auswahl beim Neuzeichnen und Neuladen so bleibt
+function wuerfel(text) {
+  let h = 2166136261;
+  for (const z of text) h = Math.imul(h ^ z.codePointAt(0), 16777619);
+  return n => { h = Math.imul(h ^ h >>> 15, 2246822519) + 1831565813 | 0; return ((h ^ h >>> 13) >>> 0) % n; };
+}
+function gemischt(liste, text) {
+  const l = [...liste], w = wuerfel(text);
+  for (let i = l.length - 1; i > 0; i--) { const j = w(i + 1); [l[i], l[j]] = [l[j], l[i]]; }
+  return l;
+}
+// Aus jeder Reihe eins, in bunter Reihenfolge. salz: je Gerät anders. Von Zug zu Zug geht jede Reihe eins weiter, so wiederholt sich lange nichts.
+export const mischung = (salz, zugNr) => gemischt(Object.entries(REAKTIONEN).map(([art, reihe]) => gemischt(reihe, `${salz} ${art}`)[zugNr % reihe.length]), `${salz} ${zugNr}`);
 
 // Dasselbe Emoji noch einmal nimmt es zurück.
 export function reagieren(eintrag, { name, partie, wort, emoji, spielt = false }) {
@@ -66,7 +90,7 @@ export function neues(alle, gesehen, partie, wort) {
 
 // Wer den Link hat, kann alles schicken.
 export const eintragPasst = e => typeof e.name === "string" && e.name.length > 0 && e.name === saubererName(e.name) && typeof e.partie === "string" && e.partie.length <= 40
-  && (e.reaktion === null || Array.isArray(e.reaktion) && e.reaktion.length === 2 && typeof e.reaktion[0] === "string" && e.reaktion[0].length <= 60 && REAKTIONEN.includes(e.reaktion[1]))
+  && (e.reaktion === null || Array.isArray(e.reaktion) && e.reaktion.length === 2 && typeof e.reaktion[0] === "string" && e.reaktion[0].length <= 60 && typeof e.reaktion[1] === "string" && EIN_EMOJI.test(e.reaktion[1]))
   && [undefined, true].includes(e.spielt)
   && (e.gewinn === null || Array.isArray(e.gewinn) && e.gewinn.length === 3 && e.gewinn.every(Number.isSafeInteger) && e.gewinn[1] > 0 && e.gewinn[1] <= GEWINN_BIS && [0, 1].includes(e.gewinn[2]))
   && Array.isArray(e.rufe) && e.rufe.length <= RUFE_MERKEN && e.rufe.every(r => Array.isArray(r) && r.length === 2 && Number.isSafeInteger(r[0]) && typeof r[1] === "string" && r[1].length > 0 && r[1] === saubererRuf(r[1]));
