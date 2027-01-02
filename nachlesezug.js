@@ -38,7 +38,7 @@ export function zug({ buch, gehe }, { nr, frei = false, person = 0, still = fals
   for (const g of z.gelegt) {
     const feld = g.slice(0, -1), f = felder.get(feld);
     f.classList.add("deins");
-    f.classList.toggle("zurueck", z.art === "abgelehnt");
+    f.classList.toggle("abgelehnt", z.art === "abgelehnt");
     f.replaceChildren(stein(g.at(-1), nummer(feld)));
   }
   brett.append(teil("svg", { class: "rahmen", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, muster(), teil("path", { d: "M.2 .8C30 .2 70 1.2 99.6 .6C99.2 30 100 70 99.5 99.4C70 99.2 30 100 .5 99.3C.9 70 .1 30 .6 .2" })));
@@ -65,7 +65,7 @@ export function zug({ buch, gehe }, { nr, frei = false, person = 0, still = fals
   const eigeneZeile = {
     nichts: ["–", "Niemand fand etwas", "Niemand fand etwas"],
     gelegt: [wort, leute ? namen[z.wer] : z.bonus ? `Otter +${z.bonus}` : "Gelegt", `${wort}, gelegt, ${punkteText(z.punkte)}`],
-    abgelehnt: [wort, "Zurückgenommen", `${wort}, zurückgenommen, 0 Punkte`],
+    abgelehnt: [wort, "Zurück\u00ADgenommen", `${wort}, zurückgenommen, 0 Punkte`],
     getauscht: ["Getauscht", steineText(z.anzahl ?? 0), `Getauscht, ${steineText(z.anzahl ?? 0)}`],
     gepasst: ["Gepasst", "", "Gepasst"]
   }[z.art];

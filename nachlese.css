@@ -120,8 +120,8 @@
 .n-brett.klein .stein b { font-size: calc(var(--mass) * .66); transform: translate(-13%, -13%); }
 .n-feld.deins { z-index: 2; }
 .n-feld.deins .stein { background-image: linear-gradient(rgb(255 249 230 / .72) 0 0), url(bilder/stein.webp); background-size: auto, 340px; --schatten: 0 0 0 2px rgb(61 59 58 / .85), 0 3px 5px rgb(41 28 12 / .45); }
-.n-brett.anders .deins .stein, .n-feld.zurueck .stein { opacity: .3; scale: .9; }
-.n-feld.zurueck::after { content: ""; position: absolute; inset: 1px 0 0 1px; border: 1.5px dashed var(--graphit); border-radius: 3px; opacity: .6; }
+.n-brett.anders .deins .stein, .n-feld.abgelehnt .stein { opacity: .3; scale: .9; }
+.n-feld.abgelehnt::after { content: ""; position: absolute; inset: 1px 0 0 1px; border: 1.5px dashed var(--graphit); border-radius: 3px; opacity: .6; }
 .n-brett.anders .deins.ueberdeckt .stein { opacity: 0; }
 /* Was auch gegangen wäre: gezeichnet, nicht gelegt */
 .n-buntfeld { position: absolute; z-index: 3; inset: 1px 0 0 1px; display: grid; place-items: center; background: #FBF6E6; box-shadow: 0 0 0 1.5px var(--farbe); border-radius: 2px; }
@@ -179,9 +179,9 @@
 .n-zug .n-notiz[data-platz="oben"], .n-zug .n-notiz[data-platz="links"], .n-zug .n-notiz[data-platz="rechts"] { grid-area: brett; top: 16px; bottom: auto; }
 .n-zug .n-notiz[data-platz="unten"] { grid-area: zeilen; bottom: 0; }
 .n-zug .n-notiz[data-platz="links"] { right: 56%; } .n-zug .n-notiz[data-platz="rechts"] { left: 56%; }
-.n-spricht small:has(.n-merken) { margin-bottom: 7px !important; } /* die Wellenlinie braucht Luft */
+.n-spricht small:has(.n-merken) { display: flex; flex-wrap: wrap; column-gap: 12px; margin-bottom: 7px !important; } /* die Wellenlinie braucht Luft. Passt die Frage nicht daneben, steht sie bündig darunter */
 @keyframes n-kleben { from { opacity: 0; scale: 1.06; } }
-#nachlese .n-merken { display: inline; min-height: 0; margin: -12px 0 -12px 8px; padding: 12px 4px; font: inherit; text-decoration: underline wavy 1.5px; text-underline-offset: 4px; }
+#nachlese .n-merken { min-height: 0; margin: -12px -4px; padding: 12px 4px; font: inherit; text-decoration: underline wavy 1.5px; text-underline-offset: 4px; }
 
 /* ---------- Zum Mitnehmen ---------- */
 
